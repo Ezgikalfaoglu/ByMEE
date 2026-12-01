@@ -17,4 +17,4 @@ export type { VoiceDevSettings } from './devSettings';
 export { SampleTranscriptSwitch } from './SampleTranscriptSwitch';
 export { SimulatedSpeechEngine } from './simulatedEngine';
 export { createSpeechEngine, NoSpeechEngineError } from './engine';
-export type { SpeechEngine, SpeechLanguage, SpeechResult, SpeechState } from './types';
+export type { SpeechEngine, SpeechEngineListeners, SpeechLanguage, SpeechResult, SpeechState } from './types';

@@ -1,14 +1,16 @@
 import { Image, StyleSheet } from 'react-native';
 
 /**
- * Beemy mascot, exported from the Figma component "Beemy/Düşünüyor" with the mood
- * colour on (task and status screens). Only the moods this feature needs live here;
- * the shared <Mascot mood tinted /> component (BM-010, Melike) replaces it later.
+ * Beemy mascot, exported from the Figma components "Beemy/Düşünüyor" and
+ * "Beemy/Dinliyor" with the mood colour on (task and status screens). Only the
+ * moods Berfin's screens need live here; the shared <Mascot mood tinted />
+ * component (BM-010, Melike) replaces it later.
  */
-export type MascotMood = 'thinking';
+export type MascotMood = 'thinking' | 'listening';
 
 const images: Record<MascotMood, number> = {
   thinking: require('../assets/beemy-thinking.png'),
+  listening: require('../../assistant/assets/beemy-listening.png'),
 };
 
 /** Decorative by default (rule: "Decorative for screen readers unless the story gives a label"). */
