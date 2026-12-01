@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components';
+import { I18nProvider, useI18n } from '@/i18n';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,36 +34,49 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
   if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>
-      <ToastProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="onboarding" />
-          <Stack.Screen name="auth" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="chat" />
-          <Stack.Screen name="task" />
-          <Stack.Screen name="agents" options={{ headerShown: true, title: '', headerShadowVisible: false }} />
-          <Stack.Screen name="watch" options={{ headerShown: true, title: '', headerShadowVisible: false }} />
-          <Stack.Screen name="inbox" />
-          <Stack.Screen name="workflows" />
-          <Stack.Screen name="research" />
-        </Stack>
-      </ToastProvider>
+      <I18nProvider>
+        <ToastProvider>
+          <StatusBar style="dark" />
+          <RootStack />
+        </ToastProvider>
+      </I18nProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Waits for the saved language (BM-006) before the splash screen hides. */
+function RootStack() {
+  const { ready } = useI18n();
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="onboarding" />
+      <Stack.Screen name="auth" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="chat" />
+      <Stack.Screen name="task" />
+      <Stack.Screen name="agents" options={{ headerShown: true, title: '', headerShadowVisible: false }} />
+      <Stack.Screen name="watch" options={{ headerShown: true, title: '', headerShadowVisible: false }} />
+      <Stack.Screen name="inbox" />
+      <Stack.Screen name="workflows" />
+      <Stack.Screen name="research" />
+    </Stack>
   );
 }

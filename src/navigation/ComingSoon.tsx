@@ -1,6 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import type { Edge } from 'react-native-safe-area-context';
 import { AppText, Button, Screen } from '@/components';
+import { useI18n } from '@/i18n';
 
 export type ComingSoonLink = {
   /** Development-only shortcut, e.g. "Get started → 02". */
@@ -29,6 +30,7 @@ export type ComingSoonProps = {
  */
 export function ComingSoon({ id, name, header = false, tabBar = false, links = [] }: ComingSoonProps) {
   const router = useRouter();
+  const { t } = useI18n();
 
   const edges: Edge[] = [];
   if (!header) edges.push('top');
@@ -46,7 +48,7 @@ export function ComingSoon({ id, name, header = false, tabBar = false, links = [
       <AppText muted>
         {id} · {name}
       </AppText>
-      <AppText variant="title">Coming soon</AppText>
+      <AppText variant="title">{t('common.comingSoon')}</AppText>
       {__DEV__
         ? links.map((link) => (
             <Button key={link.label} label={link.label} variant="secondary" onPress={() => go(link)} />

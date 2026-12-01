@@ -1,0 +1,16 @@
+{
+  "tabs": {
+    "home": "Ana sayfa",
+    "tasks": "Görevler",
+    "log": "Kayıtlar",
+    "profile": "Profil"
+  },
+  "common": {
+    "comingSoon": "Yakında",
+    "simulationBadge": "Simülasyon · sentetik veri"
+  },
+  "language": {
+    "en": "English",
+    "tr": "Türkçe"
+  }
+}

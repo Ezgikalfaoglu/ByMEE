@@ -1,0 +1,16 @@
+{
+  "tabs": {
+    "home": "Home",
+    "tasks": "Tasks",
+    "log": "Log",
+    "profile": "Profile"
+  },
+  "common": {
+    "comingSoon": "Coming soon",
+    "simulationBadge": "Simulation · synthetic data"
+  },
+  "language": {
+    "en": "English",
+    "tr": "Türkçe"
+  }
+}

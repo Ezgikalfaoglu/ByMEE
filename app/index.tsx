@@ -1,12 +1,25 @@
 import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { isSetupCompleted } from '@/storage/settings';
 
 /**
  * BM-006: first-start check.
- * Rule: first start opens 01 Welcome; after setup the app always opens 09 Home (/home).
- *
- * TODO(BM-006): read "setup completed" from storage and redirect to '/home' when it is true.
- * Until then the app always starts at 01.
+ * First start opens 01 Welcome (/onboarding); after setup the app always opens 09 Home (/home).
+ * Onboarding calls markSetupCompleted() from '@/storage/settings' when it finishes.
  */
 export default function Index() {
-  return <Redirect href="/onboarding" />;
+  const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    isSetupCompleted().then((done) => {
+      if (active) setSetupCompleted(done);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (setupCompleted === null) return null;
+  return <Redirect href={setupCompleted ? '/home' : '/onboarding'} />;
 }
