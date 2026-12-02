@@ -45,3 +45,39 @@ export type AuthorityTask = {
 
 /** What the execution layer decides for one proposed action. */
 export type Decision = 'auto' | 'needs_approval' | 'blocked';
+
+/** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
+export type ActionKind = 'send' | 'book' | 'add';
+
+/** 'tap' = Approve button, 'voice' = "yes, send it" while the sheet is open. */
+export type ApprovalChannel = 'tap' | 'voice';
+
+/** A binding action waiting for the user (36 Approval before action). */
+export type ProposedAction = {
+  id: Id;
+  taskId: Id;
+  /** Shown on the dimmed task header behind the sheet, e.g. "Internship application". */
+  taskTitle: string;
+  step: { index: number; total: number };
+  kind: ActionKind;
+  /** One line under the question, e.g. "Application to Acme Software". */
+  summary: string;
+  what: string;
+  to: string;
+  file: string | null;
+  lastCheckAt: IsoDateTime;
+  lastCheckNote: string;
+  lastCheckOk: boolean;
+  status: 'proposed' | 'done' | 'blocked';
+  blockedReason?: string;
+};
+
+export type Approval = {
+  actionId: Id;
+  decision: 'approved' | 'cancelled';
+  approvedBy: 'you';
+  channel: ApprovalChannel;
+  transcript?: string;
+  transactionId: Id | null;
+  at: IsoDateTime;
+};
