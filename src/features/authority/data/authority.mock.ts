@@ -67,6 +67,13 @@ export function saveRule(rule: AuthorityRule, taskTitle: string): Promise<Result
   });
 }
 
+/** Other task screens write their log lines here too (e.g. "Task started"), so 45 Activity log has one list. */
+export function appendAuthorityLog(taskId: Id, title: string): AuthorityLogEntry {
+  const entry: AuthorityLogEntry = { id: `log-${log.length + 1}`, taskId, status: 'auto', title, at: nowIso() };
+  log.push(entry);
+  return clone(entry);
+}
+
 /** Synchronous read for the execution layer (BM-029, BM-037) and tests. */
 export function readRule(taskId: Id): AuthorityRule | null {
   const stored = rules.get(taskId);
