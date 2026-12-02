@@ -142,15 +142,17 @@ function proposalOf(actionId: Id): Proposal {
  * executor.approve(actionId, channel): runs the action once. Approving again
  * returns the same transaction id instead of running it again.
  */
-export function approve(actionId: Id, channel: ApprovalChannel, transcript?: string): Promise<Result<Approval>> {
-  return run('execution', () => approveNow(actionId, channel, transcript));
+export function approve(actionId: Id, channel: ApprovalChannel, transcript?: string, dataShared?: string[]): Promise<Result<Approval>> {
+  return run('execution', () => approveNow(actionId, channel, transcript, dataShared));
 }
 
-export function approveNow(actionId: Id, channel: ApprovalChannel, transcript?: string): Approval {
+/** `dataShared` narrows a share_data action to the items the user ticked (38); the log lists exactly those. */
+export function approveNow(actionId: Id, channel: ApprovalChannel, transcript?: string, dataShared?: string[]): Approval {
   const proposal = proposalOf(actionId);
   if (proposal.approval?.decision === 'approved') return clone(proposal.approval);
   if (proposal.status === 'blocked') throw new ExecutorError(`Blocked: ${proposal.decision.reason}`, actionId);
   if (proposal.status === 'cancelled') throw new ExecutorError('This action was cancelled', actionId);
+  if (dataShared && proposal.action.type === 'share_data') proposal.action.data = [...dataShared];
 
   const transactionId = config.dryRun ? null : nextId('tx');
   const approval: Approval = {

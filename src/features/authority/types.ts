@@ -48,7 +48,7 @@ export type AuthorityTask = {
 export type Decision = 'auto' | 'needs_approval' | 'blocked';
 
 /** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
-export type ActionKind = 'send' | 'book' | 'add' | 'pay';
+export type ActionKind = 'send' | 'book' | 'add' | 'pay' | 'share';
 
 /**
  * What an approval sheet shows for a ProposedAction (36 Approval before action,
@@ -74,6 +74,23 @@ export type ApprovalRequest = {
   blockedReason?: string;
   /** Only for kind 'pay' (37 Payment approval). Only the last 4 card digits are ever kept. */
   payment?: PaymentDetails;
+  /** Only for kind 'share' (38 Data sharing approval). */
+  share?: ShareDetails;
+};
+
+export type ShareItem = {
+  id: Id;
+  /** e.g. "Phone number" */
+  label: string;
+  /** Why it is unticked, e.g. "Not needed for this form", "Never shared without asking". */
+  hint?: string;
+  ticked: boolean;
+};
+
+export type ShareDetails = {
+  /** e.g. "Acme HR" */
+  recipient: string;
+  items: ShareItem[];
 };
 
 export type PaymentDetails = {

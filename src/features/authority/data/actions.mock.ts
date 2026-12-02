@@ -81,6 +81,44 @@ export const samplePaymentAction: ProposedAction = {
   proposedBy: 'payments',
 };
 
+/** Beemy wants to send Elif's details with the application (frame "38 · BM-038"). Home address is never pre-ticked. */
+export const sampleShareRequest: ApprovalRequest = {
+  id: 'share-demo',
+  taskId: 'demo',
+  taskTitle: 'Internship application',
+  step: { index: 3, total: 4 },
+  kind: 'share',
+  summary: 'Application details for Acme HR',
+  what: 'Personal details',
+  to: 'Acme HR',
+  file: 'CV_Elif_EN.pdf',
+  lastCheckAt: nowIso(),
+  lastCheckNote: 'posting still open',
+  lastCheckOk: true,
+  status: 'proposed',
+  share: {
+    recipient: 'Acme HR',
+    items: [
+      { id: 'name', label: 'Full name', ticked: true },
+      { id: 'email', label: 'Email', ticked: true },
+      { id: 'phone', label: 'Phone number', hint: 'Not needed for this form', ticked: false },
+      { id: 'cv', label: 'CV_Elif_EN.pdf', ticked: true },
+      { id: 'address', label: 'Home address', hint: 'Never shared without asking', ticked: false },
+    ],
+  },
+};
+
+export const sampleShareAction: ProposedAction = {
+  id: 'share-demo',
+  taskId: 'demo',
+  type: 'share_data',
+  title: 'Application details for Acme HR',
+  recipient: 'Acme HR',
+  data: ['Full name', 'Email', 'Phone number', 'CV_Elif_EN.pdf', 'Home address'],
+  payload: {},
+  proposedBy: 'messages',
+};
+
 const requests = new Map<Id, ApprovalRequest>();
 
 /** Registers a request and its action with the executor (used by seeds and other screens). */
@@ -92,12 +130,13 @@ export function registerRequest(request: ApprovalRequest, action: ProposedAction
 function stored(actionId: Id): ApprovalRequest {
   let request = requests.get(actionId);
   if (!request) {
-    // Unknown ids answer with a sample so every screen can be opened on its own: "pay…" gets the payment.
-    const payment = actionId.startsWith('pay');
-    registerRequest(
-      { ...clone(payment ? samplePaymentRequest : sampleRequest), id: actionId, lastCheckAt: nowIso() },
-      { ...clone(payment ? samplePaymentAction : sampleProposedAction), id: actionId },
-    );
+    // Unknown ids answer with a sample so every screen can be opened on its own: "pay…" payment, "share…" data sharing.
+    const [sampleReq, sampleAct] = actionId.startsWith('pay')
+      ? [samplePaymentRequest, samplePaymentAction]
+      : actionId.startsWith('share')
+        ? [sampleShareRequest, sampleShareAction]
+        : [sampleRequest, sampleProposedAction];
+    registerRequest({ ...clone(sampleReq), id: actionId, lastCheckAt: nowIso() }, { ...clone(sampleAct), id: actionId });
     request = requests.get(actionId)!;
   }
   const proposal = readProposal(actionId);
@@ -132,6 +171,16 @@ export function approveAction(actionId: Id, channel: ApprovalChannel, transcript
   return run('execution', () => {
     stored(actionId);
     const approval = approveNow(actionId, channel, transcript);
+    stored(actionId);
+    return approval;
+  });
+}
+
+/** executor.approve(actionId, {items}) for 38: shares exactly the ticked items; the log lists them. */
+export function approveShare(actionId: Id, items: string[]): Promise<Result<Approval>> {
+  return run('execution', () => {
+    stored(actionId);
+    const approval = approveNow(actionId, 'tap', undefined, items);
     stored(actionId);
     return approval;
   });

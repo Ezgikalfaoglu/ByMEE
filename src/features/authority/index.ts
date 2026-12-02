@@ -11,3 +11,6 @@ export type { Question, QuestionAnswer, QuestionOption } from './types';
 export { PaymentApprovalScreen } from './screens/PaymentApprovalScreen';
 export type { PaymentApprovalScreenProps } from './screens/PaymentApprovalScreen';
 export type { PaymentDetails } from './types';
+export { DataSharingApprovalScreen } from './screens/DataSharingApprovalScreen';
+export type { DataSharingApprovalScreenProps } from './screens/DataSharingApprovalScreen';
+export type { ShareDetails, ShareItem } from './types';

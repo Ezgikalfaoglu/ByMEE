@@ -11,6 +11,7 @@ const VERBS: Record<ActionKind, RegExp> = {
   book: /\b(book|reserve|ayırt|rezerve)\b/iu,
   add: /\b(add|ekle)\b/iu,
   pay: /\b(pay|öde)\b/iu,
+  share: /\b(share|paylaş)\b/iu,
 };
 
 export function isApproveCommand(transcript: string, kind: ActionKind): boolean {
