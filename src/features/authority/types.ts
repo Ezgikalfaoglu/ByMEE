@@ -6,6 +6,7 @@
  * payWithSavedCard (always ask), validFor ('task' | '7d' | 'always'), expiresAt.
  */
 
+import type { ApprovalChannel } from '@/execution/types';
 import type { Id, IsoDateTime, Money } from '@/types/common';
 
 /** "Valid for" on screen 35: This task / 7 days / Always. */
@@ -45,3 +46,93 @@ export type AuthorityTask = {
 
 /** What the execution layer decides for one proposed action. */
 export type Decision = 'auto' | 'needs_approval' | 'blocked';
+
+/** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
+export type ActionKind = 'send' | 'book' | 'add' | 'pay' | 'share';
+
+/**
+ * What an approval sheet shows for a ProposedAction (36 Approval before action,
+ * 37 Payment approval). The decision, approval and log live in the executor
+ * (src/execution); this is the presentation beside it.
+ */
+export type ApprovalRequest = {
+  id: Id;
+  taskId: Id;
+  /** Shown on the dimmed task header behind the sheet, e.g. "Internship application". */
+  taskTitle: string;
+  step: { index: number; total: number };
+  kind: ActionKind;
+  /** One line under the question, e.g. "Application to Acme Software". */
+  summary: string;
+  what: string;
+  to: string;
+  file: string | null;
+  lastCheckAt: IsoDateTime;
+  lastCheckNote: string;
+  lastCheckOk: boolean;
+  status: 'proposed' | 'done' | 'blocked';
+  blockedReason?: string;
+  /** Only for kind 'pay' (37 Payment approval). Only the last 4 card digits are ever kept. */
+  payment?: PaymentDetails;
+  /** Only for kind 'share' (38 Data sharing approval). */
+  share?: ShareDetails;
+};
+
+export type ShareItem = {
+  id: Id;
+  /** e.g. "Phone number" */
+  label: string;
+  /** Why it is unticked, e.g. "Not needed for this form", "Never shared without asking". */
+  hint?: string;
+  ticked: boolean;
+};
+
+export type ShareDetails = {
+  /** e.g. "Acme HR" */
+  recipient: string;
+  items: ShareItem[];
+};
+
+export type PaymentDetails = {
+  amount: Money;
+  /** e.g. "Bus to İzmir · Kamil Koç" */
+  purpose: string;
+  cardLast4: string;
+  seat: string;
+  leaves: string;
+  refund: string;
+  /** The per-action auto limit this payment is compared with, for the reason pill. */
+  autoLimit: Money;
+};
+
+/** One answer card on 39 Voice question. `voiceAliases` are the words that pick it by voice. */
+export type QuestionOption = {
+  id: Id;
+  label: string;
+  voiceAliases: string[];
+};
+
+/** A question Beemy asks when something is missing (39 Voice question). */
+export type Question = {
+  id: Id;
+  taskId: Id;
+  text: string;
+  reason: string;
+  options: QuestionOption[];
+  /** Option that matches a learned fact; shown with "Your usual". */
+  usual: Id | null;
+  status: 'open' | 'answered';
+  /** A reminder push goes out once at this time if still open (2 hours after opening). */
+  reminderDueAt: IsoDateTime;
+};
+
+export type QuestionAnswer = {
+  questionId: Id;
+  optionId: Id;
+  label: string;
+  channel: ApprovalChannel;
+  transcript?: string;
+  /** The user agreed to keep the answer as a learned fact. */
+  remember: boolean;
+  at: IsoDateTime;
+};
