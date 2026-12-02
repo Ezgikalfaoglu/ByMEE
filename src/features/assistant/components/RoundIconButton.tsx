@@ -15,6 +15,8 @@ export type RoundIconButtonProps = {
   label?: string;
   /** Violet filled button with a shadow (Done); otherwise 12% white on the dark panel. */
   filled?: boolean;
+  /** Light screens: bg-coloured circle instead of translucent white. */
+  light?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -29,6 +31,7 @@ export function RoundIconButton({
   size = 44,
   label,
   filled = false,
+  light = false,
   disabled = false,
   style,
   testID,
@@ -49,7 +52,7 @@ export function RoundIconButton({
         style={[
           styles.circle,
           { width: size, height: size, borderRadius: size / 2 },
-          filled ? styles.filled : styles.translucent,
+          filled ? styles.filled : light ? styles.light : styles.translucent,
         ]}
       >
         {children}
@@ -71,6 +74,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   circle: { alignItems: 'center', justifyContent: 'center' },
   translucent: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  light: { backgroundColor: colors.bg },
   filled: {
     backgroundColor: colors.violet,
     shadowColor: colors.nightSoft,

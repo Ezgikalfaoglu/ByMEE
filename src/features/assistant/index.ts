@@ -6,3 +6,6 @@ export { TaskSummaryScreen } from './screens/TaskSummaryScreen';
 export type { TaskSummaryScreenProps, StartTarget } from './screens/TaskSummaryScreen';
 export { createTaskFromDraft, getTask, startTask, updateDefinition } from './data/task.mock';
 export type { TaskDefinition, TaskField, TaskPatch } from './types';
+export { TypeModeScreen } from './screens/TypeModeScreen';
+export type { TypeModeScreenProps } from './screens/TypeModeScreen';
+export type { ChatMessage, ResultCard } from './data/chat.mock';

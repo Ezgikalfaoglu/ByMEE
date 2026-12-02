@@ -160,7 +160,7 @@ describe('36 · Approval before action (BM-021)', () => {
 
   it('re-checks first when the last check is older than 5 minutes', async () => {
     setLastCheck('act-demo', new Date(Date.now() - 10 * 60 * 1000).toISOString());
-    setMockDelay(30);
+    setMockDelay(250); // long enough to see "Checking…" even when the suite runs in parallel
     await renderScreen();
     expect(await screen.findByText('Checking…')).toBeTruthy();
     expect(approveButton().props.accessibilityState.disabled).toBe(true);
