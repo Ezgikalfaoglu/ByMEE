@@ -81,3 +81,35 @@ export type Approval = {
   transactionId: Id | null;
   at: IsoDateTime;
 };
+
+/** One answer card on 39 Voice question. `voiceAliases` are the words that pick it by voice. */
+export type QuestionOption = {
+  id: Id;
+  label: string;
+  voiceAliases: string[];
+};
+
+/** A question Beemy asks when something is missing (39 Voice question). */
+export type Question = {
+  id: Id;
+  taskId: Id;
+  text: string;
+  reason: string;
+  options: QuestionOption[];
+  /** Option that matches a learned fact; shown with "Your usual". */
+  usual: Id | null;
+  status: 'open' | 'answered';
+  /** A reminder push goes out once at this time if still open (2 hours after opening). */
+  reminderDueAt: IsoDateTime;
+};
+
+export type QuestionAnswer = {
+  questionId: Id;
+  optionId: Id;
+  label: string;
+  channel: ApprovalChannel;
+  transcript?: string;
+  /** The user agreed to keep the answer as a learned fact. */
+  remember: boolean;
+  at: IsoDateTime;
+};

@@ -5,3 +5,6 @@ export type { AuthorityRule, AuthorityTask, Decision, ValidFor } from './types';
 export { ApprovalBeforeActionScreen } from './screens/ApprovalBeforeActionScreen';
 export type { ApprovalBeforeActionScreenProps } from './screens/ApprovalBeforeActionScreen';
 export type { ActionKind, Approval, ApprovalChannel, ProposedAction } from './types';
+export { VoiceQuestionScreen } from './screens/VoiceQuestionScreen';
+export type { VoiceQuestionScreenProps } from './screens/VoiceQuestionScreen';
+export type { Question, QuestionAnswer, QuestionOption } from './types';

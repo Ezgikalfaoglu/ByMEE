@@ -6,13 +6,15 @@ import { Image, StyleSheet } from 'react-native';
  * moods Berfin's screens need live here; the shared <Mascot mood tinted />
  * component (BM-010, Melike) replaces it later.
  */
-export type MascotMood = 'thinking' | 'listening' | 'waiting';
+export type MascotMood = 'thinking' | 'listening' | 'waiting' | 'asking';
 
 const images: Record<MascotMood, number> = {
   thinking: require('../assets/beemy-thinking.png'),
   listening: require('../../assistant/assets/beemy-listening.png'),
   /** "Beemy/Onay bekliyor": Waiting for approval, orange. */
   waiting: require('../assets/beemy-waiting.png'),
+  /** "Beemy/Bilgi istiyor": Asking, yellow. */
+  asking: require('../assets/beemy-asking.png'),
 };
 
 /** Decorative by default (rule: "Decorative for screen readers unless the story gives a label"). */
