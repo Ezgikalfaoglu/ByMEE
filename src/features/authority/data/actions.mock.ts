@@ -1,20 +1,21 @@
 /**
- * Mock executor for the approval screens (BM-021, Berfin).
+ * Approval requests for the approval screens (BM-021, BM-030, Berfin).
  *
  * Same names as the doc's service table: get(actionId), approve(actionId,
  * channel), cancel(actionId), plus recheck(actionId) for the freshness rule.
- * Goes through `run('execution', …)` like every mock (BM-003). The sample
- * action is the one on frame "36 · BM-021 · Approval before action".
- * BM-029 (execution layer skeleton) grows the real executor out of this file.
+ * The decision, the approval and the log live in the executor (BM-029,
+ * src/execution); this file keeps what the sheet shows (what, to, file, last
+ * check) and seeds the sample action from frame "36 · BM-021".
  */
 
-import { clone, nextId, nowIso, run, type Result } from '@/services';
+import { approveNow, cancelNow, proposeNow, readApprovals as readExecutorApprovals, readProposal } from '@/execution/executor';
+import type { Approval, ApprovalChannel, ProposedAction } from '@/execution/types';
+import { clone, nowIso, run, type Result } from '@/services';
 import type { Id, IsoDateTime } from '@/types/common';
-import type { ApprovalChannel, Approval, ProposedAction } from '../types';
-import { appendAuthorityLog } from './authority.mock';
+import type { ApprovalRequest } from '../types';
 
 /** Elif applies for an internship: Beemy wants to send the application and CV to Acme Software. */
-export const sampleAction: ProposedAction = {
+export const sampleRequest: ApprovalRequest = {
   id: 'act-demo',
   taskId: 'demo',
   taskTitle: 'Internship application',
@@ -30,74 +31,76 @@ export const sampleAction: ProposedAction = {
   status: 'proposed',
 };
 
-const actions = new Map<Id, ProposedAction>();
-const approvals: Approval[] = [];
+/** The same action as the executor sees it. */
+export const sampleProposedAction: ProposedAction = {
+  id: 'act-demo',
+  taskId: 'demo',
+  type: 'send_email',
+  title: 'Application to Acme Software',
+  recipient: 'Acme Software · HR',
+  data: [],
+  payload: { file: 'CV_Elif_EN.pdf' },
+  proposedBy: 'messages',
+};
 
-function stored(actionId: Id): ProposedAction {
-  const action = actions.get(actionId);
-  if (action) return action;
-  const fresh = { ...clone(sampleAction), id: actionId, lastCheckAt: nowIso() };
-  actions.set(actionId, fresh);
-  return fresh;
+const requests = new Map<Id, ApprovalRequest>();
+
+/** Registers a request and its action with the executor (used by seeds and other screens). */
+export function registerRequest(request: ApprovalRequest, action: ProposedAction) {
+  requests.set(request.id, clone(request));
+  if (!readProposal(action.id)) proposeNow(action);
+}
+
+function stored(actionId: Id): ApprovalRequest {
+  let request = requests.get(actionId);
+  if (!request) {
+    // Unknown ids answer with the sample so every screen can be opened on its own.
+    registerRequest({ ...clone(sampleRequest), id: actionId, lastCheckAt: nowIso() }, { ...clone(sampleProposedAction), id: actionId });
+    request = requests.get(actionId)!;
+  }
+  const proposal = readProposal(actionId);
+  if (proposal?.status === 'done') request.status = 'done';
+  else if (proposal?.status === 'cancelled') {
+    request.status = 'blocked';
+    request.blockedReason = 'You cancelled this.';
+  } else if (proposal?.status === 'blocked') {
+    request.status = 'blocked';
+    request.blockedReason = proposal.decision.reason;
+  }
+  return request;
 }
 
 /** executor.get(actionId) */
-export function getAction(actionId: Id): Promise<Result<ProposedAction>> {
+export function getAction(actionId: Id): Promise<Result<ApprovalRequest>> {
   return run('execution', () => clone(stored(actionId)));
 }
 
 /** Re-check right before showing the sheet (BM-045): refreshes "Last check". */
-export function recheckAction(actionId: Id): Promise<Result<ProposedAction>> {
+export function recheckAction(actionId: Id): Promise<Result<ApprovalRequest>> {
   return run('execution', () => {
-    const action = stored(actionId);
-    action.lastCheckAt = nowIso();
-    action.lastCheckOk = true;
-    return clone(action);
+    const request = stored(actionId);
+    request.lastCheckAt = nowIso();
+    request.lastCheckOk = true;
+    return clone(request);
   });
 }
 
-/**
- * executor.approve(actionId, channel): runs the action once. A second approve
- * of the same action returns the same transaction id instead of running again.
- */
+/** executor.approve(actionId, channel): runs the action once; a second approve returns the same transaction id. */
 export function approveAction(actionId: Id, channel: ApprovalChannel, transcript?: string): Promise<Result<Approval>> {
   return run('execution', () => {
-    const action = stored(actionId);
-    const existing = approvals.find((a) => a.actionId === actionId && a.decision === 'approved');
-    if (existing) return clone(existing);
-    const approval: Approval = {
-      actionId,
-      decision: 'approved',
-      approvedBy: 'you',
-      channel,
-      transcript: channel === 'voice' ? transcript ?? '' : undefined,
-      transactionId: nextId('tx'),
-      at: nowIso(),
-    };
-    action.status = 'done';
-    approvals.push(approval);
-    appendAuthorityLog(action.taskId, `${action.summary} · approved by ${channel === 'voice' ? 'voice' : 'tap'} · ${approval.transactionId}`);
-    return clone(approval);
+    stored(actionId);
+    const approval = approveNow(actionId, channel, transcript);
+    stored(actionId);
+    return approval;
   });
 }
 
 /** executor.cancel(actionId): nothing happens; the task step becomes blocked. */
-export function cancelAction(actionId: Id): Promise<Result<Approval>> {
+export function cancelAction(actionId: Id): Promise<Result<void>> {
   return run('execution', () => {
-    const action = stored(actionId);
-    const approval: Approval = {
-      actionId,
-      decision: 'cancelled',
-      approvedBy: 'you',
-      channel: 'tap',
-      transactionId: null,
-      at: nowIso(),
-    };
-    action.status = 'blocked';
-    action.blockedReason = 'You cancelled this.';
-    approvals.push(approval);
-    appendAuthorityLog(action.taskId, `${action.summary} · cancelled`);
-    return clone(approval);
+    stored(actionId);
+    cancelNow(actionId);
+    stored(actionId);
   });
 }
 
@@ -106,17 +109,16 @@ export function setLastCheck(actionId: Id, at: IsoDateTime) {
   stored(actionId).lastCheckAt = at;
 }
 
-export function readAction(actionId: Id): ProposedAction | null {
-  const action = actions.get(actionId);
-  return action ? clone(action) : null;
+export function readAction(actionId: Id): ApprovalRequest | null {
+  const request = requests.get(actionId);
+  return request ? clone(stored(actionId)) : null;
 }
 
 export function readApprovals(): Approval[] {
-  return clone(approvals);
+  return readExecutorApprovals();
 }
 
-/** Tests call this in beforeEach. */
+/** Tests call this in beforeEach (together with resetExecutor). */
 export function resetActionsMock() {
-  actions.clear();
-  approvals.length = 0;
+  requests.clear();
 }

@@ -6,6 +6,7 @@
  * payWithSavedCard (always ask), validFor ('task' | '7d' | 'always'), expiresAt.
  */
 
+import type { ApprovalChannel } from '@/execution/types';
 import type { Id, IsoDateTime, Money } from '@/types/common';
 
 /** "Valid for" on screen 35: This task / 7 days / Always. */
@@ -49,11 +50,12 @@ export type Decision = 'auto' | 'needs_approval' | 'blocked';
 /** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
 export type ActionKind = 'send' | 'book' | 'add';
 
-/** 'tap' = Approve button, 'voice' = "yes, send it" while the sheet is open. */
-export type ApprovalChannel = 'tap' | 'voice';
-
-/** A binding action waiting for the user (36 Approval before action). */
-export type ProposedAction = {
+/**
+ * What an approval sheet shows for a ProposedAction (36 Approval before action,
+ * 37 Payment approval). The decision, approval and log live in the executor
+ * (src/execution); this is the presentation beside it.
+ */
+export type ApprovalRequest = {
   id: Id;
   taskId: Id;
   /** Shown on the dimmed task header behind the sheet, e.g. "Internship application". */
@@ -70,16 +72,6 @@ export type ProposedAction = {
   lastCheckOk: boolean;
   status: 'proposed' | 'done' | 'blocked';
   blockedReason?: string;
-};
-
-export type Approval = {
-  actionId: Id;
-  decision: 'approved' | 'cancelled';
-  approvedBy: 'you';
-  channel: ApprovalChannel;
-  transcript?: string;
-  transactionId: Id | null;
-  at: IsoDateTime;
 };
 
 /** One answer card on 39 Voice question. `voiceAliases` are the words that pick it by voice. */

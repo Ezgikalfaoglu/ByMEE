@@ -3,6 +3,7 @@ import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import type { SpeechEngine, SpeechEngineListeners, SpeechResult } from '@/voice';
 import { resetVoiceDevSettings } from '@/voice';
 import { readAction, readApprovals, resetActionsMock, setLastCheck } from '../data/actions.mock';
+import { resetExecutor } from '@/execution';
 import { readAuthorityLog, resetAuthorityMock } from '../data/authority.mock';
 import { ApprovalBeforeActionScreen } from './ApprovalBeforeActionScreen';
 
@@ -41,6 +42,7 @@ beforeEach(() => {
   resetMockConfig();
   setMockDelay(0);
   resetAuthorityMock();
+  resetExecutor();
   resetActionsMock();
   resetVoiceDevSettings();
 });
@@ -105,7 +107,7 @@ describe('36 · Approval before action (BM-021)', () => {
     expect(approval).toMatchObject({ decision: 'approved', approvedBy: 'you', channel: 'tap' });
     expect(approval.transactionId).toMatch(/^tx-/);
     expect(action.status).toBe('done');
-    expect(readAuthorityLog().at(-1)?.title).toContain(approval.transactionId);
+    expect(readAuthorityLog().at(-1)?.transactionId).toBe(approval.transactionId);
   });
 
   it('a second approve of the same action does not run it again', async () => {

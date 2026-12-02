@@ -10,7 +10,8 @@
 import { clone, nowIso, run, type Result } from '@/services';
 import { hoursAfter } from '@/services/mock/base';
 import type { Id } from '@/types/common';
-import type { ApprovalChannel, Question, QuestionAnswer } from '../types';
+import type { ApprovalChannel } from '@/execution/types';
+import type { Question, QuestionAnswer } from '../types';
 import { appendAuthorityLog } from './authority.mock';
 
 /** Reminder push after this long without an answer (story §3). */

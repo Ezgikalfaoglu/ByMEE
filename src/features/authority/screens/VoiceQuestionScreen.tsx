@@ -23,7 +23,8 @@ import { StatusPill } from '../../assistant/components/StatusPill';
 import { BeemyMascot } from '../components/BeemyMascot';
 import { questionTexts as t } from '../data/question.texts';
 import { answerQuestion, getQuestion, matchSpokenOption } from '../data/questions.mock';
-import type { ApprovalChannel, Question, QuestionAnswer, QuestionOption } from '../types';
+import type { ApprovalChannel } from '@/execution/types';
+import type { Question, QuestionAnswer, QuestionOption } from '../types';
 
 export type VoiceQuestionScreenProps = {
   taskId: Id;

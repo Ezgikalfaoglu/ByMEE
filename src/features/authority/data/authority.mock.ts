@@ -12,6 +12,8 @@
  * it moves there with Ezgi's OK, the screen keeps calling the same functions.
  */
 
+import { appendLog, readLog, resetLog } from '@/execution/log';
+import type { LogEntry } from '@/execution/types';
 import { clone, nowIso, run, type Result } from '@/services';
 import type { Id } from '@/types/common';
 import type { AuthorityRule, AuthorityTask } from '../types';
@@ -24,18 +26,11 @@ export const sampleTask: AuthorityTask = {
   endsAt: null,
 };
 
-/** A log line written when a rule is saved (status 'auto', title "Permissions set for {task}"). */
-export type AuthorityLogEntry = {
-  id: Id;
-  taskId: Id;
-  status: 'auto';
-  title: string;
-  at: string;
-};
+/** Log lines go to the shared activity log (src/execution/log); 45 Activity log reads one list. */
+export type AuthorityLogEntry = LogEntry;
 
 /** Rules are stored with the task (keyed by task id), never in the profile. */
 const rules = new Map<Id, AuthorityRule>();
-const log: AuthorityLogEntry[] = [];
 
 /** Task info for the header plus the rule saved earlier, if any. */
 export function getAuthoritySetup(taskId: Id): Promise<Result<{ task: AuthorityTask; rule: AuthorityRule | null }>> {
@@ -56,11 +51,12 @@ export function saveRule(rule: AuthorityRule, taskTitle: string): Promise<Result
     const stored: AuthorityRule = { ...clone(rule), savedAt: nowIso() };
     const key = stored.taskId ?? 'global';
     rules.set(key, stored);
-    log.push({
-      id: `log-${log.length + 1}`,
+    appendLog({
       taskId: key,
-      status: 'auto',
       title: `Permissions set for ${taskTitle}`,
+      actor: 'beemy',
+      status: 'auto',
+      ruleId: stored.id,
       at: stored.savedAt ?? nowIso(),
     });
     return clone(stored);
@@ -69,9 +65,7 @@ export function saveRule(rule: AuthorityRule, taskTitle: string): Promise<Result
 
 /** Other task screens write their log lines here too (e.g. "Task started"), so 45 Activity log has one list. */
 export function appendAuthorityLog(taskId: Id, title: string): AuthorityLogEntry {
-  const entry: AuthorityLogEntry = { id: `log-${log.length + 1}`, taskId, status: 'auto', title, at: nowIso() };
-  log.push(entry);
-  return clone(entry);
+  return appendLog({ taskId, title, actor: 'beemy', status: 'auto' });
 }
 
 /** Synchronous read for the execution layer (BM-029, BM-037) and tests. */
@@ -82,11 +76,11 @@ export function readRule(taskId: Id): AuthorityRule | null {
 
 /** Log lines written by this mock, for 45 Activity log (BM-070) and tests. */
 export function readAuthorityLog(): AuthorityLogEntry[] {
-  return clone(log);
+  return readLog();
 }
 
 /** Tests call this in beforeEach. */
 export function resetAuthorityMock() {
   rules.clear();
-  log.length = 0;
+  resetLog();
 }

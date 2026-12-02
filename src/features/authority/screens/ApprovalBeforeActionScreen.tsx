@@ -23,7 +23,8 @@ import { KeyValueRow } from '../components/KeyValueRow';
 import { approveTexts as t } from '../data/approve.texts';
 import { approveAction, cancelAction, getAction, recheckAction } from '../data/actions.mock';
 import { isApproveCommand } from '../lib/voiceCommands';
-import type { Approval, ProposedAction } from '../types';
+import type { Approval } from '@/execution/types';
+import type { ApprovalRequest } from '../types';
 
 /** A check older than this is repeated before the sheet is usable (§3 Freshness). */
 export const FRESH_FOR_MS = 5 * 60 * 1000;
@@ -31,11 +32,11 @@ export const FRESH_FOR_MS = 5 * 60 * 1000;
 export type ApprovalBeforeActionScreenProps = {
   actionId: Id;
   /** Approve → 22 Live plan or 44 Task completed. */
-  onApproved: (approval: Approval, action: ProposedAction) => void;
+  onApproved: (approval: Approval, action: ApprovalRequest) => void;
   /** Change → 21 Task summary / 30 Reply draft. */
-  onChange: (action: ProposedAction) => void;
+  onChange: (action: ApprovalRequest) => void;
   /** Cancel → 22 Live plan with the step blocked. */
-  onCancelled: (action: ProposedAction) => void;
+  onCancelled: (action: ApprovalRequest) => void;
   /** Back arrow on the dimmed header. */
   onBack: () => void;
   /** Buttons disabled with "You're offline." */
@@ -64,7 +65,7 @@ export function ApprovalBeforeActionScreen({
   engine,
   now = Date.now,
 }: ApprovalBeforeActionScreenProps) {
-  const [action, setAction] = useState<ProposedAction | null>(null);
+  const [action, setAction] = useState<ApprovalRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState<'approve' | 'cancel' | null>(null);
