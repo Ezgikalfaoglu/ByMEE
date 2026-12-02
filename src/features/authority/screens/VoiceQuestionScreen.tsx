@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppText, StateView, confirm, useToast } from '@/components';
+import { AppText, StateView, confirm } from '@/components';
 import { isServiceError } from '@/services';
 import { colors, fonts, spacing } from '@/theme';
 import type { Id } from '@/types/common';
@@ -22,6 +22,7 @@ import { RoundIconButton } from '../../assistant/components/RoundIconButton';
 import { StatusPill } from '../../assistant/components/StatusPill';
 import { BeemyMascot } from '../components/BeemyMascot';
 import { questionTexts as t } from '../data/question.texts';
+import { useToastIfAvailable } from '../lib/useToastIfAvailable';
 import { answerQuestion, getQuestion, matchSpokenOption } from '../data/questions.mock';
 import type { ApprovalChannel } from '@/execution/types';
 import type { Question, QuestionAnswer, QuestionOption } from '../types';
@@ -38,15 +39,6 @@ export type VoiceQuestionScreenProps = {
   /** Tests pass their own engine. */
   engine?: SpeechEngine;
 };
-
-/** useToast() needs the app's ToastProvider; screens rendered alone still work. */
-function useToastIfAvailable() {
-  try {
-    return useToast();
-  } catch {
-    return null;
-  }
-}
 
 export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRemember = true, offline = false, engine }: VoiceQuestionScreenProps) {
   const [question, setQuestion] = useState<Question | null>(null);

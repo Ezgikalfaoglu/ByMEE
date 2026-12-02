@@ -43,6 +43,44 @@ export const sampleProposedAction: ProposedAction = {
   proposedBy: 'messages',
 };
 
+/** Elif's bus to İzmir: ₺650 with the saved card, over the ₺500 auto limit (frame "37 · BM-030"). */
+export const samplePaymentRequest: ApprovalRequest = {
+  id: 'pay-demo',
+  taskId: 'izmir-bus',
+  taskTitle: 'Bus to İzmir',
+  step: { index: 2, total: 3 },
+  kind: 'pay',
+  summary: 'Bus to İzmir · Kamil Koç',
+  what: 'Bus ticket',
+  to: 'Kamil Koç',
+  file: null,
+  lastCheckAt: nowIso(),
+  lastCheckNote: 'seat still free',
+  lastCheckOk: true,
+  status: 'proposed',
+  payment: {
+    amount: 650,
+    purpose: 'Bus to İzmir · Kamil Koç',
+    cardLast4: '4821',
+    seat: '14 · window',
+    leaves: 'Fri 18:30',
+    refund: 'Until 2 h before',
+    autoLimit: 500,
+  },
+};
+
+export const samplePaymentAction: ProposedAction = {
+  id: 'pay-demo',
+  taskId: 'izmir-bus',
+  type: 'pay',
+  title: 'Bus to İzmir · Kamil Koç',
+  amount: 650,
+  recipient: 'Kamil Koç',
+  data: [],
+  payload: { cardLast4: '4821', seat: '14' },
+  proposedBy: 'payments',
+};
+
 const requests = new Map<Id, ApprovalRequest>();
 
 /** Registers a request and its action with the executor (used by seeds and other screens). */
@@ -54,8 +92,12 @@ export function registerRequest(request: ApprovalRequest, action: ProposedAction
 function stored(actionId: Id): ApprovalRequest {
   let request = requests.get(actionId);
   if (!request) {
-    // Unknown ids answer with the sample so every screen can be opened on its own.
-    registerRequest({ ...clone(sampleRequest), id: actionId, lastCheckAt: nowIso() }, { ...clone(sampleProposedAction), id: actionId });
+    // Unknown ids answer with a sample so every screen can be opened on its own: "pay…" gets the payment.
+    const payment = actionId.startsWith('pay');
+    registerRequest(
+      { ...clone(payment ? samplePaymentRequest : sampleRequest), id: actionId, lastCheckAt: nowIso() },
+      { ...clone(payment ? samplePaymentAction : sampleProposedAction), id: actionId },
+    );
     request = requests.get(actionId)!;
   }
   const proposal = readProposal(actionId);

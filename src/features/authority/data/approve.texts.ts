@@ -11,6 +11,7 @@ const verbs: Record<ActionKind, { verb: string; done: string }> = {
   send: { verb: 'send', done: 'sent' },
   book: { verb: 'book', done: 'booked' },
   add: { verb: 'add', done: 'added' },
+  pay: { verb: 'pay', done: 'paid' },
 };
 
 export const approveTexts = {

@@ -48,7 +48,7 @@ export type AuthorityTask = {
 export type Decision = 'auto' | 'needs_approval' | 'blocked';
 
 /** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
-export type ActionKind = 'send' | 'book' | 'add';
+export type ActionKind = 'send' | 'book' | 'add' | 'pay';
 
 /**
  * What an approval sheet shows for a ProposedAction (36 Approval before action,
@@ -72,6 +72,20 @@ export type ApprovalRequest = {
   lastCheckOk: boolean;
   status: 'proposed' | 'done' | 'blocked';
   blockedReason?: string;
+  /** Only for kind 'pay' (37 Payment approval). Only the last 4 card digits are ever kept. */
+  payment?: PaymentDetails;
+};
+
+export type PaymentDetails = {
+  amount: Money;
+  /** e.g. "Bus to İzmir · Kamil Koç" */
+  purpose: string;
+  cardLast4: string;
+  seat: string;
+  leaves: string;
+  refund: string;
+  /** The per-action auto limit this payment is compared with, for the reason pill. */
+  autoLimit: Money;
 };
 
 /** One answer card on 39 Voice question. `voiceAliases` are the words that pick it by voice. */

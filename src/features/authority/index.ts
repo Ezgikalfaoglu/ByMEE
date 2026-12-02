@@ -8,3 +8,6 @@ export type { ActionKind, ApprovalRequest } from './types';
 export { VoiceQuestionScreen } from './screens/VoiceQuestionScreen';
 export type { VoiceQuestionScreenProps } from './screens/VoiceQuestionScreen';
 export type { Question, QuestionAnswer, QuestionOption } from './types';
+export { PaymentApprovalScreen } from './screens/PaymentApprovalScreen';
+export type { PaymentApprovalScreenProps } from './screens/PaymentApprovalScreen';
+export type { PaymentDetails } from './types';
