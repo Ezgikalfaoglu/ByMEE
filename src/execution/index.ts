@@ -28,3 +28,5 @@ export type {
   LogStatus,
   ProposedAction,
 } from './types';
+export { CONTACT_DATA, HARD_CAP, check } from './checks';
+export type { CheckGlobals } from './checks';

@@ -9,17 +9,17 @@
  * Without a matching AuthorityRule the decision is needs_approval, never
  * allowed. An allowed action runs at once; needs_approval waits for 36/37/38;
  * blocked never runs. Every call writes a LogEntry (time, actor, result).
- * The checks behind the decision are the BM-013 rules (BM-037 extends them).
+ * The decision itself is `check()` in checks.ts (BM-037) over the BM-013 rules.
  * Tools are simulated: running an action only records a transaction id.
  */
 
 import { readRule } from '@/features/authority/data/authority.mock';
-import { decideBooking, decidePayment, decideShareContact } from '@/features/authority/lib/authority';
 import type { AuthorityRule } from '@/features/authority/types';
 import { clone, nextId, nowIso, run, type Result } from '@/services';
 import type { Condition, Id } from '@/types/common';
+import { HARD_CAP, check } from './checks';
 import { appendLog } from './log';
-import type { ActionStatus, Approval, ApprovalChannel, Decision, DecisionResult, ProposedAction } from './types';
+import type { ActionStatus, Approval, ApprovalChannel, Decision, ProposedAction } from './types';
 
 export type ExecutorConfig = {
   /** Where rules come from; the authority store by default. */
@@ -28,6 +28,10 @@ export type ExecutorConfig = {
   condition: Condition;
   /** Dry run: decisions and logs as usual, but nothing is marked as executed. */
   dryRun: boolean;
+  /** Above this amount nothing runs even with approval (BM-037). */
+  hardCap: number;
+  /** When set, recipients outside the list are blocked (BM-037). */
+  allowedRecipients: string[] | null;
   now: () => Date;
 };
 
@@ -35,6 +39,8 @@ const defaults: ExecutorConfig = {
   getRule: readRule,
   condition: 'B',
   dryRun: false,
+  hardCap: HARD_CAP,
+  allowedRecipients: null,
   now: () => new Date(),
 };
 
@@ -61,42 +67,9 @@ export class ExecutorError extends Error {
   }
 }
 
-const toResult = (d: 'auto' | 'needs_approval' | 'blocked'): DecisionResult => (d === 'auto' ? 'allowed' : d);
-
-/** Pure decision for an action under a rule (null = no rule). Exported for tests and BM-037. */
+/** Pure decision for an action under a rule (null = no rule): the BM-037 checks with the executor's globals. */
 export function decide(action: ProposedAction, rule: AuthorityRule | null, now: Date = config.now()): Decision {
-  const checkedAt = now.toISOString();
-  if (!rule) {
-    return { result: 'needs_approval', reason: 'No permission rule for this task', ruleId: null, checkedAt };
-  }
-  const base = { ruleId: rule.id, checkedAt };
-  switch (action.type) {
-    case 'book': {
-      const result = toResult(decideBooking(rule, action.amount ?? Number.NaN, config.condition, now));
-      const reason =
-        result === 'allowed'
-          ? 'Under the limit, booking allowed'
-          : result === 'blocked'
-            ? 'Invalid amount'
-            : config.condition === 'A'
-              ? 'Condition A asks before every action'
-              : (action.amount ?? 0) > rule.limitPerAction
-                ? 'Over the limit'
-                : 'The rule asks before booking';
-      return { result, reason, ...base };
-    }
-    case 'pay': {
-      const result = toResult(decidePayment(rule, action.amount ?? Number.NaN));
-      return { result, reason: result === 'blocked' ? 'The saved card may not be used' : 'Payments always ask first', ...base };
-    }
-    case 'share_data': {
-      const recipient = action.recipient ?? '';
-      const result = toResult(decideShareContact(rule, recipient, now));
-      return { result, reason: result === 'allowed' ? `Sharing with ${recipient} is allowed` : 'Sharing needs your approval', ...base };
-    }
-    default:
-      return { result: 'needs_approval', reason: 'This kind of action always asks', ...base };
-  }
+  return check(action, rule, { hardCap: config.hardCap, allowedRecipients: config.allowedRecipients, condition: config.condition, now });
 }
 
 /** Synchronous propose for mocks and tests; `propose` wraps it with the mock delay. */

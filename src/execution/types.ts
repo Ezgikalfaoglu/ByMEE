@@ -9,7 +9,17 @@ import type { Id, IsoDateTime, Money } from '@/types/common';
 
 export type AgentName = 'calendar' | 'flights' | 'prices' | 'booking' | 'messages' | 'payments';
 
-export type ActionType = 'book' | 'pay' | 'send_email' | 'share_data' | 'calendar_add' | 'delete' | 'offer';
+/** Payment, deposit, contract and data sharing are separate types (BM-037). */
+export type ActionType =
+  | 'book'
+  | 'pay'
+  | 'deposit'
+  | 'contract'
+  | 'send_email'
+  | 'share_data'
+  | 'calendar_add'
+  | 'delete'
+  | 'offer';
 
 export type ProposedAction = {
   id: Id;
