@@ -1,3 +1,4 @@
+import type { ActionType as ExecutorActionType } from '@/execution/types';
 import type { Condition, Id, IsoDateTime, Lang, Money } from './common';
 
 /**
@@ -13,28 +14,43 @@ import type { Condition, Id, IsoDateTime, Lang, Money } from './common';
  * - Money is in TRY (Money from common.ts). Dates are ISO 8601 strings.
  */
 
-/** What Beemy may do. Payment, deposit, contract and data sharing are separate on purpose. */
-export const ACTION_TYPES = [
-  'search',
-  'compare',
-  'draft_document',
-  'send_document',
-  'send_message',
-  'apply',
+/**
+ * Read-only steps: they change nothing outside Beemy, so the executor does not need to check them.
+ */
+export const READ_ACTIONS = ['search', 'compare', 'draft_document', 'track'] as const;
+
+/**
+ * State-changing actions. Same names as the executor's ActionType (src/execution/types.ts, BM-029),
+ * so an allowed action can be proposed as is. Payment, deposit, contract and data sharing are separate.
+ */
+export const BINDING_ACTIONS = [
   'book',
-  'cancel',
-  'calendar_add',
-  'calendar_change',
-  'track',
   'pay',
   'deposit',
-  'sign_contract',
+  'contract',
+  'send_email',
   'share_data',
-] as const;
-export type ActionType = (typeof ACTION_TYPES)[number];
+  'calendar_add',
+  'delete',
+  'offer',
+] as const satisfies readonly ExecutorActionType[];
 
-/** Actions that move money or bind the user. They are never allowed by default. */
-export const BINDING_ACTIONS: readonly ActionType[] = ['pay', 'deposit', 'sign_contract', 'share_data'];
+/** Every executor action type must be listed above (compile-time check). */
+type MissingBindingAction = Exclude<ExecutorActionType, (typeof BINDING_ACTIONS)[number]>;
+const everyExecutorActionListed: MissingBindingAction extends never ? true : false = true;
+void everyExecutorActionListed;
+
+/** What Beemy may do: read steps plus executor actions. */
+export const ACTION_TYPES = [...READ_ACTIONS, ...BINDING_ACTIONS] as const;
+export type ReadAction = (typeof READ_ACTIONS)[number];
+export type BindingAction = (typeof BINDING_ACTIONS)[number];
+export type ActionType = ReadAction | BindingAction;
+
+/** Actions that move money or sign for the user. They are never allowed by default (the profile cannot add them). */
+export const MONEY_AND_CONTRACT_ACTIONS: readonly ActionType[] = ['pay', 'deposit', 'contract'];
+
+export const isBindingAction = (action: ActionType): action is BindingAction =>
+  (BINDING_ACTIONS as readonly string[]).includes(action);
 
 /** "Valid for" on screen 35. Same values as AuthorityRule.validFor (Berfin, BM-013). */
 export type ValidFor = 'task' | '7d' | 'always';
