@@ -1,3 +1,4 @@
+import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@/i18n';
