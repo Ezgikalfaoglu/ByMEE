@@ -4,7 +4,11 @@ import { colors, fonts, radius, touchTarget } from '@/theme';
 
 export type GroupTab<K extends string> = { key: K; label: string };
 
-/** Segmented tabs from Figma ("Sekmeler"): white pill, the active tab is filled indigo. */
+/**
+ * Segmented tabs from Figma ("Sekmeler"): white pill, the active tab is filled indigo.
+ * Each tab is 36 pt high as in Figma; hitSlop makes the touch target 44 pt (requirements §6).
+ * Labels never shrink below 12 pt.
+ */
 export function GroupTabs<K extends string>({
   tabs,
   active,
@@ -25,6 +29,7 @@ export function GroupTabs<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={tab.label}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[styles.tab, selected && styles.selected]}
           >
             <AppText
@@ -33,7 +38,7 @@ export function GroupTabs<K extends string>({
               style={[styles.label, selected && styles.selectedLabel]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.8}
+              minimumFontScale={0.86}
             >
               {tab.label}
             </AppText>
