@@ -216,3 +216,20 @@ describe('19 · Type mode (BM-024)', () => {
     await screen.findByText('Find a cheap bus to İzmir on Friday evening');
   });
 });
+
+describe('19 · Attach (BM-024)', () => {
+  it('an attached file shows as a chip and goes out with the message', async () => {
+    const onAttach = jest.fn(async () => ({ name: 'menu.pdf' }));
+    await renderScreen({ chatId: 'fresh', onAttach });
+    await fireEvent.press(screen.getByTestId('attach'));
+    await act(async () => {});
+    expect(screen.getByText('menu.pdf')).toBeTruthy();
+    expect(sendButton().props.accessibilityState.disabled).toBe(false);
+
+    await fireEvent.changeText(input(), 'Here is the menu');
+    await fireEvent.press(sendButton());
+    await act(async () => {});
+    expect(screen.getByLabelText('You: Here is the menu (+ menu.pdf)')).toBeTruthy();
+    expect(screen.queryByTestId('attachments')).toBeNull();
+  });
+});

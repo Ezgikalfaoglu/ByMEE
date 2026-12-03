@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, StateView } from '@/components';
 import { isServiceError } from '@/services';
@@ -48,6 +48,11 @@ export type ApprovalBeforeActionScreenProps = {
   engine?: SpeechEngine;
   /** Tests pass a fixed clock. */
   now?: () => number;
+  /**
+   * The route opens this screen as a transparent modal over 22: dim the real task
+   * screen behind it and slide the sheet up, instead of drawing a sample header.
+   */
+  asSheet?: boolean;
 };
 
 const timeOf = (iso: string) => {
@@ -65,6 +70,7 @@ export function ApprovalBeforeActionScreen({
   listenForVoice = true,
   engine,
   now = Date.now,
+  asSheet = false,
 }: ApprovalBeforeActionScreenProps) {
   const { t: tr } = useI18n();
   const t = approveTexts(tr);
@@ -164,7 +170,9 @@ export function ApprovalBeforeActionScreen({
   } else {
     sheetBody = (
       <>
-        <BeemyMascot mood="waiting" width={110} height={96} />
+        <View style={styles.centered}>
+          <BeemyMascot mood="waiting" width={110} height={96} />
+        </View>
         <AppText style={styles.question} accessibilityRole="header">
           {t.question(action.kind)}
         </AppText>
@@ -217,6 +225,25 @@ export function ApprovalBeforeActionScreen({
     );
   }
 
+  const sheet = (
+    <SafeAreaView edges={['bottom']} style={styles.sheet} testID="approval-sheet">
+      <View style={styles.handle} {...pan.panHandlers} accessibilityLabel={t.cancel} accessibilityRole="adjustable" accessibilityHint="Swipe down to cancel" />
+      <ScrollView style={styles.sheetScrollView} contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled" bounces={false}>
+        {sheetBody}
+      </ScrollView>
+    </SafeAreaView>
+  );
+
+  if (asSheet) {
+    // Transparent modal over the real 22: dim it and slide the sheet up. Tap outside = no action (story).
+    return (
+      <View style={styles.overlay}>
+        <View style={styles.dim} />
+        {sheet}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
@@ -233,17 +260,17 @@ export function ApprovalBeforeActionScreen({
         <AppText style={styles.stepText}>{action ? `${action.step.index}/${action.step.total}` : ''}</AppText>
       </SafeAreaView>
       <View style={styles.dim} pointerEvents="none" />
-
-      <SafeAreaView edges={['bottom']} style={styles.sheet} testID="approval-sheet">
-        <View style={styles.handle} {...pan.panHandlers} accessibilityLabel={t.cancel} accessibilityRole="adjustable" accessibilityHint="Swipe down to cancel" />
-        {sheetBody}
-      </SafeAreaView>
+      {sheet}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  overlay: { flex: 1, backgroundColor: 'transparent' },
+  sheetScrollView: { alignSelf: 'stretch' },
+  sheetScroll: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 30, alignItems: 'stretch', gap: 12 },
+  centered: { alignItems: 'center' },
   header: {
     backgroundColor: colors.nightSoft,
     borderBottomLeftRadius: 44,
@@ -268,12 +295,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    maxHeight: '88%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
-    paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 30,
     alignItems: 'center',
     gap: 12,
   },

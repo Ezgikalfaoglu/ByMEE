@@ -9,7 +9,7 @@ import type { SpeechEngine, SpeechEngineListeners, SpeechLanguage, SpeechResult 
  * (still changing), everything before it is confirmed. The level follows the
  * length of the word being spoken so the voice wave on 18 moves naturally.
  */
-export const WORD_INTERVAL_MS = 250;
+export const WORD_INTERVAL_MS = 150;
 
 export type SimulatedEngineOptions = {
   text: string;

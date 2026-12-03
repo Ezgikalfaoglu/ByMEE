@@ -21,14 +21,15 @@ export class NoSpeechEngineError extends Error {
   }
 }
 
-export function createSpeechEngine(appLanguage: SpeechLanguage = 'en'): SpeechEngine {
+/** `sampleText` lets a screen replay its own sentence in sample mode (e.g. 39 answers with an option). */
+export function createSpeechEngine(appLanguage: SpeechLanguage = 'en', sampleText?: string): SpeechEngine {
   const settings = getVoiceDevSettings();
   if (settings.useSampleTranscript || !nativeEngineAvailable()) {
     if (!settings.useSampleTranscript) throw new NoSpeechEngineError();
     const sample = getSampleTranscript(settings.sampleId);
     return new SimulatedSpeechEngine({
-      text: sample.text,
-      language: sample.language === 'mixed' ? undefined : sample.language,
+      text: sampleText ?? sample.text,
+      language: sampleText ? undefined : sample.language === 'mixed' ? undefined : sample.language,
       appLanguage,
     });
   }

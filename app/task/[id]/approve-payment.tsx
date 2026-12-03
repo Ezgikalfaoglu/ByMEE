@@ -7,7 +7,7 @@ export default function PaymentApprovalRoute() {
   const { id = 'demo', actionId = 'pay-demo' } = useLocalSearchParams<{ id: string; actionId?: string }>();
   return (
     <>
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <PaymentApprovalScreen
         actionId={actionId}
         onPaid={() => router.replace(`/task/${id}/result`)}

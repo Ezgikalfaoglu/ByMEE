@@ -8,6 +8,7 @@
  * Goes through `run('tasks', …)` like every mock; subscribe polls every 3 s.
  */
 
+import { readProposal } from '@/execution/executor';
 import type { AgentName } from '@/execution/types';
 import { clone, run, type Result } from '@/services';
 import type { Id, IsoDateTime, Money } from '@/types/common';
@@ -105,14 +106,33 @@ export const samplePlan: Plan = {
 };
 
 const plans = new Map<Id, Plan>();
+const lastChange = new Map<Id, number>();
+
+/** In the app the sample plan moves by itself every few seconds; tests turn this off. */
+export const AUTO_ADVANCE_MS = 4000;
+let autoAdvance = true;
+export function setPlanAutoAdvance(on: boolean) {
+  autoAdvance = on;
+}
 
 function stored(taskId: Id): Plan {
   let plan = plans.get(taskId);
   if (!plan) {
     plan = { ...clone(samplePlan), taskId };
     plans.set(taskId, plan);
+    lastChange.set(taskId, Date.now());
   }
   return plan;
+}
+
+/** Live demo: one tick every AUTO_ADVANCE_MS while something can still move. */
+function autoTick(taskId: Id) {
+  if (!autoAdvance) return;
+  const since = Date.now() - (lastChange.get(taskId) ?? Date.now());
+  if (since < AUTO_ADVANCE_MS) return;
+  const before = JSON.stringify(stored(taskId));
+  advancePlan(taskId);
+  if (JSON.stringify(stored(taskId)) !== before) lastChange.set(taskId, Date.now());
 }
 
 /** Steps done, counting the running one as progress (the counter on 22). */
@@ -125,7 +145,10 @@ export function progressOf(plan: Plan): { done: number; total: number; minutesLe
 
 /** taskService.get(id) + agentService.plan(id) */
 export function getPlan(taskId: Id): Promise<Result<Plan>> {
-  return run('tasks', () => clone(stored(taskId)));
+  return run('tasks', () => {
+    autoTick(taskId);
+    return clone(stored(taskId));
+  });
 }
 
 /** taskService.subscribe(id): polls every `intervalMs` (3 s); returns the unsubscribe function. */
@@ -174,7 +197,11 @@ export function limitsFor(taskId: Id): AgentLimits {
   return { booking: readRule(taskId)?.limitPerAction ?? DEFAULT_LIMIT, messages: 'drafts_only', payments: 'always_asks' };
 }
 
-/** Moves the sample plan one tick: prices arrive, then the running step completes and the next starts. */
+/**
+ * Moves the sample plan one tick: prices arrive, the running step completes,
+ * a waiting step follows the executor (approved on 36 → done, next step runs;
+ * cancelled → blocked), and the last step finishes → every step done (44).
+ */
 export function advancePlan(taskId: Id): Plan {
   const plan = stored(taskId);
   const pending = plan.now?.prices.find((p) => p.price === null);
@@ -185,11 +212,35 @@ export function advancePlan(taskId: Id): Plan {
   const running = plan.steps.find((s) => s.status === 'running');
   if (running) {
     running.status = 'done';
-    running.detail = `${STEP_AGENT_LABELS[running.agent]} · 09:18`;
-    running.at = '2026-06-01T09:18:00.000Z';
+    running.detail = `${STEP_AGENT_LABELS[running.agent]} · ${running.order === 5 ? '09:31' : '09:18'}`;
+    running.at = running.order === 5 ? '2026-06-01T09:31:00.000Z' : '2026-06-01T09:18:00.000Z';
     running.logEntryId = `log-${running.order}`;
     plan.now = null;
-    plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : 'running';
+    plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : plan.steps.every((s) => s.status === 'done') ? 'done' : 'running';
+    return clone(plan);
+  }
+  const waiting = plan.steps.find((s) => s.status === 'waiting');
+  if (waiting?.actionId) {
+    const proposal = readProposal(waiting.actionId);
+    if (proposal?.status === 'done') {
+      waiting.status = 'done';
+      waiting.detail = `You approved · ${STEP_AGENT_LABELS[waiting.agent]}`;
+      waiting.at = '2026-06-01T09:25:00.000Z';
+      waiting.logEntryId = `log-${waiting.order}`;
+      const next = plan.steps.find((s) => s.status === 'next');
+      if (next) {
+        next.status = 'running';
+        next.detail = `${STEP_AGENT_LABELS[next.agent]} · now`;
+        plan.now = { agentLabel: STEP_AGENT_LABELS[next.agent], title: 'Completing the booking at Kervan', prices: [] };
+        plan.status = 'running';
+      } else {
+        plan.status = 'done';
+      }
+    } else if (proposal?.status === 'cancelled' || proposal?.status === 'blocked') {
+      waiting.status = 'blocked';
+      waiting.detail = proposal.status === 'cancelled' ? 'You cancelled this.' : proposal.decision.reason;
+      plan.status = 'stopped';
+    }
     return clone(plan);
   }
   return clone(plan);
@@ -223,4 +274,6 @@ export function readPlan(taskId: Id): Plan | null {
 /** Tests call this in beforeEach. */
 export function resetPlanMock() {
   plans.clear();
+  lastChange.clear();
+  autoAdvance = false; // tests move the plan with advancePlan()
 }

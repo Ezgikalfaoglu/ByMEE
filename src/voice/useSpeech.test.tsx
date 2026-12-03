@@ -26,12 +26,12 @@ describe('useSpeech (BM-015)', () => {
     await act(() => result.current.start());
     expect(result.current.state).toBe('listening');
 
-    await tick(300);
+    await tick(WORD_INTERVAL_MS);
     expect(result.current.partial).toBe('Book');
     expect(result.current.confirmed).toBe('');
     expect(result.current.level).toBeGreaterThan(0);
 
-    await tick(300);
+    await tick(WORD_INTERVAL_MS);
     expect(result.current.partial).toBe('Book a');
     expect(result.current.confirmed).toBe('Book');
   });

@@ -7,13 +7,14 @@ export default function ApprovalBeforeActionRoute() {
   const { id = 'demo', actionId = 'act-demo' } = useLocalSearchParams<{ id: string; actionId?: string }>();
   return (
     <>
-      <Stack.Screen options={{ headerShown: false }} />
+      <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
       <ApprovalBeforeActionScreen
         actionId={actionId}
         onApproved={() => router.back()}
         onChange={() => router.push(`/task/${id}/summary`)}
         onCancelled={() => router.back()}
         onBack={() => router.back()}
+        asSheet
       />
     </>
   );

@@ -59,8 +59,8 @@ describe('37 · Payment approval (BM-030)', () => {
     const { onPaid } = await renderScreen();
     expect(readApprovals()).toEqual([]);
 
-    // Accessible alternative to the full slide: double-tap and hold 2 s.
-    await fireEvent(knob(), 'longPress');
+    // Accessible alternative to the full slide: activate the knob with a screen reader.
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await act(async () => {});
 
     expect(onPaid).toHaveBeenCalledTimes(1);
@@ -89,7 +89,7 @@ describe('37 · Payment approval (BM-030)', () => {
   it('a failed payment shows "Payment didn\'t go through. You were not charged." and changes nothing', async () => {
     const { onPaid } = await renderScreen();
     failNextCall('execution', "Payment didn't go through. You were not charged.");
-    await fireEvent(knob(), 'longPress');
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await screen.findByText("Payment didn't go through. You were not charged.");
     expect(onPaid).not.toHaveBeenCalled();
     expect(readAction('pay-demo')?.status).toBe('proposed');
@@ -100,7 +100,7 @@ describe('37 · Payment approval (BM-030)', () => {
     const { onPaid } = await renderScreen({ offline: true });
     expect(screen.getByText("You're offline.")).toBeTruthy();
     expect(knob().props.accessibilityState.disabled).toBe(true);
-    await fireEvent(knob(), 'longPress');
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await act(async () => {});
     expect(onPaid).not.toHaveBeenCalled();
   });

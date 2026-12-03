@@ -157,12 +157,6 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
     <Screen
       edges={['bottom']}
       contentStyle={styles.screenContent}
-      header={
-        <>
-          <StatusBar style="dark" />
-          <ColourPanel background={colors.cream} title={t.title} heading={t.heading} mood="thinking" backLabel={t.back} onBack={onBack} />
-        </>
-      }
       footer={
         task ? (
           <View style={styles.footer}>
@@ -180,6 +174,8 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
         ) : null
       }
     >
+      <StatusBar style="dark" />
+      <ColourPanel background={colors.cream} title={t.title} heading={t.heading} mood="thinking" backLabel={t.back} onBack={onBack} />
       {body}
       {editingRow && task ? (
         <EditSheet

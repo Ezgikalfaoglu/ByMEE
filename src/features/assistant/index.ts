@@ -15,3 +15,4 @@ export { AgentsScreen } from './screens/AgentsScreen';
 export type { AgentsScreenProps } from './screens/AgentsScreen';
 export { getPlan, getAgents, subscribePlan, progressOf } from './data/plan.mock';
 export type { Agent, AgentLimits, AgentStatus, Plan, Step, StepStatus } from './data/plan.mock';
+export { pickAttachment } from './lib/pickAttachment';

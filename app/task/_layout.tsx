@@ -6,7 +6,11 @@ export default function TaskLayout() {
   return (
     <Stack screenOptions={{ ...subScreenOptions, title: '' }}>
       <Stack.Screen name="[id]/question" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-      <Stack.Screen name="[id]/approve" options={{ presentation: 'formSheet' }} />
+      {/* 36 draws its own sheet over the dimmed task screen (BM-021, Berfin): transparent modal, no native header. */}
+      <Stack.Screen
+        name="[id]/approve"
+        options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+      />
     </Stack>
   );
 }

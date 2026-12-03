@@ -15,6 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Screen, StateView } from '@/components';
 import { isServiceError } from '@/services';
 import { colors, fonts, spacing } from '@/theme';
@@ -117,7 +118,7 @@ export function LivePlanScreen({
   const pill = offline ? { tone: 'paused' as const, label: t.offline } : reconnecting ? { tone: 'paused' as const, label: t.reconnecting } : { tone: 'listening' as const, label: t.live };
 
   const header = (
-    <View style={styles.panel}>
+    <SafeAreaView edges={['top']} style={styles.panel}>
       <StatusBar style="light" />
       <View style={[styles.glow, styles.glowBig]} />
       <View style={[styles.glow, styles.glowSmall]} />
@@ -155,7 +156,7 @@ export function LivePlanScreen({
           ))}
         </View>
       ) : null}
-    </View>
+    </SafeAreaView>
   );
 
   let body;
@@ -165,7 +166,7 @@ export function LivePlanScreen({
     body = <StateView state="loading" message={t.loading} />;
   } else {
     body = (
-      <View style={styles.content}>
+      <View style={[styles.content, !plan.now && styles.contentNoNow]}>
         {plan.now ? (
           <Pressable
             onPress={() => onAgents(plan)}
@@ -268,7 +269,6 @@ export function LivePlanScreen({
     <Screen
       edges={['bottom']}
       contentStyle={styles.screenContent}
-      header={header}
       footer={
         plan ? (
           <View style={styles.footer}>
@@ -287,6 +287,7 @@ export function LivePlanScreen({
         ) : null
       }
     >
+      {header}
       {body}
     </Screen>
   );
@@ -294,7 +295,7 @@ export function LivePlanScreen({
 
 const styles = StyleSheet.create({
   screenContent: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
-  panel: { backgroundColor: colors.blue, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingHorizontal: spacing.lg, paddingTop: 56, paddingBottom: spacing.xl + spacing.xl, overflow: 'hidden' },
+  panel: { backgroundColor: colors.blue, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingHorizontal: spacing.lg, paddingTop: spacing.sm + 4, paddingBottom: spacing.xl + spacing.xl, overflow: 'hidden' },
   glow: { position: 'absolute', borderRadius: 999, backgroundColor: colors.surface, opacity: 0.12 },
   glowBig: { width: 280, height: 280, top: -50, left: 200 },
   glowSmall: { width: 220, height: 220, top: 70, left: 190, opacity: 0.08 },
@@ -313,6 +314,8 @@ const styles = StyleSheet.create({
   barCurrent: { backgroundColor: 'rgba(255,255,255,0.45)' },
   barRest: { backgroundColor: 'rgba(255,255,255,0.25)' },
   content: { paddingHorizontal: spacing.md, marginTop: -spacing.xl - spacing.sm, gap: spacing.md },
+  /** Without the Now card nothing overlaps the panel, so the timeline starts below it. */
+  contentNoNow: { marginTop: spacing.lg },
   nowCard: { backgroundColor: colors.surface, borderRadius: 28, paddingHorizontal: 20, paddingVertical: 18, gap: 10, shadowColor: colors.nightSoft, shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
   pressed: { opacity: 0.9 },
   nowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
