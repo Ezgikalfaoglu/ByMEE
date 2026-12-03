@@ -1,1 +1,2 @@
-export { WelcomeScreen as default } from '@/features/melike/screens';
+import { WelcomeScreen } from '@/features/start-profile';
+export default WelcomeScreen;

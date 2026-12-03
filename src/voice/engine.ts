@@ -1,0 +1,36 @@
+import { getVoiceDevSettings } from './devSettings';
+import { getSampleTranscript } from './sampleTranscripts';
+import { SimulatedSpeechEngine } from './simulatedEngine';
+import type { SpeechEngine, SpeechLanguage } from './types';
+
+/**
+ * Picks the speech engine for useSpeech() (BM-015).
+ *
+ * Expo Go cannot run native speech-to-text, so there is no native engine in
+ * the project yet. When one is added for a dev build it is returned here when
+ * the dev switch “Use sample transcript” is off; the screens do not change.
+ */
+export function nativeEngineAvailable(): boolean {
+  return false;
+}
+
+export class NoSpeechEngineError extends Error {
+  constructor() {
+    super('Speech recognition is not available on this device.');
+    this.name = 'NoSpeechEngineError';
+  }
+}
+
+export function createSpeechEngine(appLanguage: SpeechLanguage = 'en'): SpeechEngine {
+  const settings = getVoiceDevSettings();
+  if (settings.useSampleTranscript || !nativeEngineAvailable()) {
+    if (!settings.useSampleTranscript) throw new NoSpeechEngineError();
+    const sample = getSampleTranscript(settings.sampleId);
+    return new SimulatedSpeechEngine({
+      text: sample.text,
+      language: sample.language === 'mixed' ? undefined : sample.language,
+      appLanguage,
+    });
+  }
+  throw new NoSpeechEngineError();
+}

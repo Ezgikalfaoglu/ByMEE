@@ -1,7 +1,5 @@
 export { AppText } from './AppText';
 export type { AppTextProps } from './AppText';
-export { Mascot } from './Mascot';
-export type { MascotMood } from './Mascot';
 export { Button } from './Button';
 export type { ButtonProps, ButtonVariant } from './Button';
 export { Card } from './Card';

@@ -1,6 +1,25 @@
 import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { isSetupCompleted } from '@/storage/settings';
 
-/** Open the Melike welcome and onboarding flow on first launch. */
+/**
+ * BM-006: first-start check.
+ * First start opens 01 Welcome (/onboarding); after setup the app always opens 09 Home (/home).
+ * Onboarding calls markSetupCompleted() from '@/storage/settings' when it finishes.
+ */
 export default function Index() {
-  return <Redirect href="/onboarding" />;
+  const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    isSetupCompleted().then((done) => {
+      if (active) setSetupCompleted(done);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (setupCompleted === null) return null;
+  return <Redirect href={setupCompleted ? '/home' : '/onboarding'} />;
 }

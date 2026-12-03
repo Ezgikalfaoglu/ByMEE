@@ -1,2 +1,2 @@
-import { AuthScreen } from '@/features/melike/screens';
-export default function ForgotPasswordRoute() { return <AuthScreen kind="forgot" />; }
+import { ForgotPasswordScreen } from '@/features/start-profile';
+export default ForgotPasswordScreen;

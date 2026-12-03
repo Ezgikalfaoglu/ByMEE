@@ -1,2 +1,2 @@
-import { AuthScreen } from '@/features/melike/screens';
-export default function VerifyRoute() { return <AuthScreen kind="verify" />; }
+import { VerifyCodeScreen } from '@/features/start-profile';
+export default VerifyCodeScreen;

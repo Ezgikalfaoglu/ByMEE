@@ -1,1 +1,2 @@
-export { PermissionsScreen as default } from '@/features/melike/screens';
+import { PermissionsAndDataSourcesScreen } from '@/features/start-profile';
+export default PermissionsAndDataSourcesScreen;

@@ -1,1 +1,2 @@
-export { LanguageScreen as default } from '@/features/melike/screens';
+import { LanguageScreen } from '@/features/start-profile';
+export default LanguageScreen;

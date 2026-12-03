@@ -1,1 +1,2 @@
-export { AboutYouScreen as default } from '@/features/melike/screens';
+import { VoiceIntroductionScreen } from '@/features/start-profile';
+export default VoiceIntroductionScreen;

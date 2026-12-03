@@ -1,2 +1,2 @@
-import { AuthScreen } from '@/features/melike/screens';
-export default function SignUpRoute() { return <AuthScreen kind="signup" />; }
+import { SignUpScreen } from '@/features/start-profile';
+export default SignUpScreen;
