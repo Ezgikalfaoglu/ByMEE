@@ -1,16 +1,23 @@
-import { ComingSoon } from '@/navigation/ComingSoon';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { TypeModeScreen } from '@/features/assistant';
 
 /** 19 · Type mode (BM-024, Berfin). Figma frame: 19 · BM-024 · Type mode · Berfin */
 export default function TypeModeRoute() {
+  const router = useRouter();
+  const { chatId = 'demo', text } = useLocalSearchParams<{ chatId: string; text?: string }>();
   return (
-    <ComingSoon
-      id="19"
-      name="Type mode"
-      header
-      links={[
-        { label: "Mic → 18", href: "/voice" },
-        { label: "Book → 37", href: "/task/demo/approve-payment" }
-      ]}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <TypeModeScreen
+        chatId={chatId}
+        initialText={typeof text === 'string' ? text : ''}
+        onBack={() => router.back()}
+        onMic={() => router.replace('/voice')}
+        onNeedsApproval={(actionId) =>
+          router.push({ pathname: '/task/[id]/approve-payment', params: { id: chatId, actionId } })
+        }
+        onBooked={() => router.push(`/task/${chatId}`)}
+      />
+    </>
   );
 }

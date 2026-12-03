@@ -1,22 +1,27 @@
 /**
  * Texts of screen 22 Live plan (BM-034). i18n keys: livePlan.*
  *
- * Quoted texts are the exact English UI text from the story. BM-006 (Eda) adds
- * src/i18n/en.json and tr.json; these keys move there unchanged.
+ * Every text comes from src/i18n/en.json and tr.json (BM-006). Quoted English
+ * texts are the exact UI text from the story. The screen builds this object
+ * from useI18n().t so the app language applies at once.
  */
-export const livePlanTexts = {
-  back: 'Back',
-  live: 'Live',
-  timeLeft: (min: number) => `steps done · about ${min} min left`,
-  counterA11y: (done: number, total: number, min: number) => `${done} of ${total} steps done, about ${min} minutes left`,
-  now: 'Now',
-  plan: 'Plan',
-  approval: 'Approval',
-  changePlan: 'Change the plan',
-  stop: 'Stop',
-  reconnecting: 'Reconnecting…',
-  offline: 'Offline',
-  loading: 'Loading…',
-  loadError: "Couldn't load this. Try again.",
-  retry: 'Try again',
-} as const;
+import type { Translate } from '../types';
+
+export const livePlanTexts = (t: Translate) => ({
+  back: t('livePlan.back'),
+  live: t('livePlan.live'),
+  now: t('livePlan.now'),
+  plan: t('livePlan.plan'),
+  approval: t('livePlan.approval'),
+  changePlan: t('livePlan.changePlan'),
+  stop: t('livePlan.stop'),
+  reconnecting: t('livePlan.reconnecting'),
+  offline: t('livePlan.offline'),
+  loading: t('livePlan.loading'),
+  loadError: t('livePlan.loadError'),
+  retry: t('livePlan.retry'),
+  timeLeft: (min: number) => t('livePlan.timeLeft', { min }),
+  counterA11y: (done: number, total: number, min: number) => t('livePlan.counterA11y', { done, total, min }),
+});
+
+export type LivePlanTexts = ReturnType<typeof livePlanTexts>;

@@ -1,10 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nProvider } from '@/i18n';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import { colors } from '@/theme';
 import { resetAuthorityMock, saveRule } from '../../authority/data/authority.mock';
 import { createDefaultRule, setLimit } from '../../authority/lib/authority';
 import { advancePlan, resetPlanMock } from '../data/plan.mock';
 import { AgentsScreen } from './AgentsScreen';
+
+// Every screen reads its texts through useI18n(); tests render in English.
+const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
+const render: typeof rtlRender = (ui, options) => rtlRender(ui, { wrapper: I18nWrapper, ...options });
 
 jest.mock('@expo/vector-icons', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');

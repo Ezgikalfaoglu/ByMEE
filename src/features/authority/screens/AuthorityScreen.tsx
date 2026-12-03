@@ -8,6 +8,7 @@
  */
 
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, StateView } from '@/components';
@@ -20,7 +21,7 @@ import { PermissionSwitchRow } from '../components/PermissionSwitchRow';
 import { SectionLabel } from '../components/SectionLabel';
 import { SegmentedControl, type SegmentedOption } from '../components/SegmentedControl';
 import { getAuthoritySetup, saveRule } from '../data/authority.mock';
-import { authorityTexts as t } from '../data/authority.texts';
+import { authorityTexts } from '../data/authority.texts';
 import {
   LIMIT_MAX,
   LIMIT_MIN,
@@ -44,13 +45,14 @@ export type AuthorityScreenProps = {
 
 type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
 
-const validForOptions: SegmentedOption<ValidFor>[] = [
-  { value: 'task', label: t.thisTask },
-  { value: '7d', label: t.sevenDays },
-  { value: 'always', label: t.always },
-];
-
 export function AuthorityScreen({ taskId, onSaved, onBack }: AuthorityScreenProps) {
+  const { t: tr } = useI18n();
+  const t = authorityTexts(tr);
+  const validForOptions: SegmentedOption<ValidFor>[] = [
+    { value: 'task', label: t.thisTask },
+    { value: '7d', label: t.sevenDays },
+    { value: 'always', label: t.always },
+  ];
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [task, setTask] = useState<AuthorityTask | null>(null);
   const [rule, setRule] = useState<AuthorityRule | null>(null);

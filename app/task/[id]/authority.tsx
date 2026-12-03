@@ -1,15 +1,14 @@
-import { ComingSoon } from '@/navigation/ComingSoon';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { AuthorityScreen } from '@/features/authority';
 
 /** 35 · Authority setup (BM-013, Berfin). Figma frame: 35 · BM-013 · Authority setup · Berfin */
 export default function AuthoritySetupRoute() {
+  const router = useRouter();
+  const { id = 'demo' } = useLocalSearchParams<{ id: string }>();
   return (
-    <ComingSoon
-      id="35"
-      name="Authority setup"
-      header
-      links={[
-        { label: "Save permissions → 22", href: "/task/demo" }
-      ]}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AuthorityScreen taskId={id} onSaved={() => router.replace(`/task/${id}`)} onBack={() => router.back()} />
+    </>
   );
 }

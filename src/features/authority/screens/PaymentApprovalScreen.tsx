@@ -10,6 +10,7 @@
 
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,7 +23,7 @@ import { BeemyMascot } from '../components/BeemyMascot';
 import { KeyValueRow } from '../components/KeyValueRow';
 import { SlideToPay } from '../components/SlideToPay';
 import { approveAction, cancelAction, getAction } from '../data/actions.mock';
-import { paymentTexts as t } from '../data/payment.texts';
+import { paymentTexts } from '../data/payment.texts';
 import { formatLimit } from '../lib/format';
 import { useToastIfAvailable } from '../lib/useToastIfAvailable';
 import type { ApprovalRequest } from '../types';
@@ -39,6 +40,8 @@ export type PaymentApprovalScreenProps = {
 };
 
 export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonPress, offline = false }: PaymentApprovalScreenProps) {
+  const { t: tr } = useI18n();
+  const t = paymentTexts(tr);
   const [request, setRequest] = useState<ApprovalRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

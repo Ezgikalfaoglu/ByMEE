@@ -11,6 +11,7 @@
 
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ import { useToastIfAvailable } from '../../authority/lib/useToastIfAvailable';
 import { ChatBubble } from '../components/ChatBubble';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { getHistory, sendMessage, type ChatMessage, type ResultCard } from '../data/chat.mock';
-import { chatTexts as t } from '../data/chat.texts';
+import { chatTexts } from '../data/chat.texts';
 
 export type TypeModeScreenProps = {
   /** A chat belongs to one task: chatId = taskId. */
@@ -49,6 +50,8 @@ export type TypeModeScreenProps = {
 type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id } };
 
 export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onAttach, offline = false }: TypeModeScreenProps) {
+  const { t: tr } = useI18n();
+  const t = chatTexts(tr);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [text, setText] = useState(initialText);
@@ -214,7 +217,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
             {line.bookResult?.decision.result === 'blocked' ? (
               <View style={styles.blocked} accessibilityLiveRegion="polite">
                 <AppText color={colors.danger} style={styles.blockedText}>
-                  {line.bookResult.decision.reason}
+                  {t.blocked(line.bookResult.decision.reason)}
                 </AppText>
               </View>
             ) : null}

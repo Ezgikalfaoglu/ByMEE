@@ -10,6 +10,7 @@
 
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, StateView } from '@/components';
@@ -24,7 +25,7 @@ import { EditSheet } from '../components/EditSheet';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { SummaryRow } from '../components/SummaryRow';
 import { getTask, missingFields, startTask, updateDefinition } from '../data/task.mock';
-import { taskSummaryTexts as t } from '../data/taskSummary.texts';
+import { taskSummaryTexts, type TaskSummaryTexts } from '../data/taskSummary.texts';
 import type { TaskDefinition, TaskField } from '../types';
 
 /** Where "Looks good, start" goes: 35 when no rule is saved for the task yet, else 22. */
@@ -39,7 +40,7 @@ export type TaskSummaryScreenProps = {
   onBack: () => void;
 };
 
-const ROWS: Array<{ field: TaskField; label: string; question?: string; list?: boolean; numeric?: boolean }> = [
+const rowsFor = (t: TaskSummaryTexts): Array<{ field: TaskField; label: string; question?: string; list?: boolean; numeric?: boolean }> => [
   { field: 'goal', label: t.goal, question: t.missingGoal },
   { field: 'when', label: t.when, question: t.missingWhen },
   { field: 'who', label: t.who },
@@ -55,6 +56,9 @@ const rowValue = (task: TaskDefinition, field: TaskField): string | null => {
 };
 
 export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }: TaskSummaryScreenProps) {
+  const { t: tr } = useI18n();
+  const t = taskSummaryTexts(tr);
+  const ROWS = rowsFor(t);
   const [task, setTask] = useState<TaskDefinition | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

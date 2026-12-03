@@ -1,34 +1,32 @@
 /**
  * Texts of screen 35 Authority setup (BM-013). i18n keys: authority.*
  *
- * Quoted texts are the exact English UI text from the story. BM-006 (Eda) adds
- * src/i18n/en.json and tr.json; these keys move there unchanged and this file
- * becomes a thin lookup, so the screen does not change.
- * The last three lines are the standard messages from "1.2 Standard messages".
+ * Every text comes from src/i18n/en.json and tr.json (BM-006). Quoted English
+ * texts are the exact UI text from the story. The screen builds this object
+ * from useI18n().t so the app language applies at once.
  */
-export const authorityTexts = {
-  back: 'Back',
-  heading: 'How much can I do on my own?',
+import type { Translate } from '../types';
 
-  limitLabel: 'Spending limit per action',
-  drag: 'Drag to change',
-  limitZeroNote: 'Beemy will ask before every action.',
+export const authorityTexts = (t: Translate) => ({
+  back: t('authority.back'),
+  heading: t('authority.heading'),
+  limitLabel: t('authority.limitLabel'),
+  drag: t('authority.drag'),
+  limitZeroNote: t('authority.limitZeroNote'),
+  autoBook: t('authority.autoBook'),
+  shareContact: t('authority.shareContact'),
+  shareContactHint: t('authority.shareContactHint'),
+  payWithSavedCard: t('authority.payWithSavedCard'),
+  payWithSavedCardHint: t('authority.payWithSavedCardHint'),
+  validFor: t('authority.validFor'),
+  thisTask: t('authority.thisTask'),
+  sevenDays: t('authority.sevenDays'),
+  always: t('authority.always'),
+  save: t('authority.save'),
+  loading: t('authority.loading'),
+  loadError: t('authority.loadError'),
+  retry: t('authority.retry'),
+  actionFailed: t('authority.actionFailed'),
+});
 
-  autoBook: 'Book under the limit without asking',
-  shareContact: 'Share my phone and email',
-  shareContactHint: 'Only with the hotel',
-  payWithSavedCard: 'Pay with my saved card',
-  payWithSavedCardHint: 'I always ask first',
-
-  validFor: 'Valid for',
-  thisTask: 'This task',
-  sevenDays: '7 days',
-  always: 'Always',
-
-  save: 'Save permissions',
-
-  loading: 'Loading…',
-  loadError: "Couldn't load this. Try again.",
-  retry: 'Try again',
-  actionFailed: "That didn't work. Nothing was changed.",
-} as const;
+export type AuthorityTexts = ReturnType<typeof authorityTexts>;
