@@ -10,6 +10,7 @@
 
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +22,7 @@ import { useSpeech, type SpeechEngine } from '@/voice';
 import { RoundIconButton } from '../../assistant/components/RoundIconButton';
 import { StatusPill } from '../../assistant/components/StatusPill';
 import { BeemyMascot } from '../components/BeemyMascot';
-import { questionTexts as t } from '../data/question.texts';
+import { questionTexts } from '../data/question.texts';
 import { useToastIfAvailable } from '../lib/useToastIfAvailable';
 import { answerQuestion, getQuestion, matchSpokenOption } from '../data/questions.mock';
 import type { ApprovalChannel } from '@/execution/types';
@@ -41,6 +42,8 @@ export type VoiceQuestionScreenProps = {
 };
 
 export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRemember = true, offline = false, engine }: VoiceQuestionScreenProps) {
+  const { t: tr } = useI18n();
+  const t = questionTexts(tr);
   const [question, setQuestion] = useState<Question | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +156,7 @@ export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRememb
         ) : null}
         {speechState === 'denied' ? (
           <AppText color={colors.textSoft} style={styles.note}>
-            {'Microphone is off.'}
+            {t.micOff}
           </AppText>
         ) : null}
 

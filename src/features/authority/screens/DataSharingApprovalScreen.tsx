@@ -11,6 +11,7 @@
 
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, StateView } from '@/components';
@@ -20,7 +21,7 @@ import { colors, fonts, spacing } from '@/theme';
 import type { Id } from '@/types/common';
 import { ColourPanel } from '../../assistant/components/ColourPanel';
 import { approveShare, cancelAction, getAction } from '../data/actions.mock';
-import { shareDataTexts as t } from '../data/shareData.texts';
+import { shareDataTexts } from '../data/shareData.texts';
 import type { ApprovalRequest, ShareItem } from '../types';
 
 export type DataSharingApprovalScreenProps = {
@@ -33,6 +34,8 @@ export type DataSharingApprovalScreenProps = {
 };
 
 export function DataSharingApprovalScreen({ actionId, onShared, onCancelled, offline = false }: DataSharingApprovalScreenProps) {
+  const { t: tr } = useI18n();
+  const t = shareDataTexts(tr);
   const [request, setRequest] = useState<ApprovalRequest | null>(null);
   const [items, setItems] = useState<ShareItem[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);

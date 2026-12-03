@@ -1,40 +1,38 @@
 /**
  * Texts of screen 21 Task summary (BM-020). i18n keys: taskSummary.*
  *
- * Quoted texts are the exact English UI text from the story. BM-006 (Eda) adds
- * src/i18n/en.json and tr.json; these keys move there unchanged.
- * The last three lines are the standard messages from "1.2 Standard messages".
+ * Every text comes from src/i18n/en.json and tr.json (BM-006). Quoted English
+ * texts are the exact UI text from the story. The screen builds this object
+ * from useI18n().t so the app language applies at once.
  */
-export const taskSummaryTexts = {
-  back: 'Back',
-  title: 'New task',
-  heading: "Here's what I understood",
+import type { Translate } from '../types';
 
-  goal: 'Goal',
-  when: 'When',
-  who: 'Who',
-  budget: 'Budget',
-  mustHave: 'Must have',
-  avoid: 'Avoid',
-  edited: 'Edited',
-  edit: 'Edit',
+export const taskSummaryTexts = (t: Translate) => ({
+  back: t('taskSummary.back'),
+  title: t('taskSummary.title'),
+  heading: t('taskSummary.heading'),
+  goal: t('taskSummary.goal'),
+  when: t('taskSummary.when'),
+  who: t('taskSummary.who'),
+  budget: t('taskSummary.budget'),
+  mustHave: t('taskSummary.mustHave'),
+  avoid: t('taskSummary.avoid'),
+  edited: t('taskSummary.edited'),
+  edit: t('taskSummary.edit'),
+  missingGoal: t('taskSummary.missingGoal'),
+  missingWhen: t('taskSummary.missingWhen'),
+  missingBudget: t('taskSummary.missingBudget'),
+  hint: t('taskSummary.hint'),
+  mic: t('taskSummary.mic'),
+  start: t('taskSummary.start'),
+  save: t('taskSummary.save'),
+  cancel: t('taskSummary.cancel'),
+  listHint: t('taskSummary.listHint'),
+  loading: t('taskSummary.loading'),
+  loadError: t('taskSummary.loadError'),
+  retry: t('taskSummary.retry'),
+  actionFailed: t('taskSummary.actionFailed'),
+  permissionNote: (limit: string) => t('taskSummary.permissionNote', { limit }),
+});
 
-  /** The story quotes the budget question; the other two follow its form. */
-  missingGoal: "What's the goal?",
-  missingWhen: 'When is it?',
-  missingBudget: "What's the budget?",
-
-  permissionNote: (limit: string) => `I'll ask before paying anything over ${limit}.`,
-  hint: 'Something wrong? Just say it, or tap a line to fix it.',
-  mic: 'Correct by voice',
-  start: 'Looks good, start',
-
-  save: 'Save',
-  cancel: 'Cancel',
-  listHint: 'Separate items with a comma',
-
-  loading: 'Loading…',
-  loadError: "Couldn't load this. Try again.",
-  retry: 'Try again',
-  actionFailed: "That didn't work. Nothing was changed.",
-} as const;
+export type TaskSummaryTexts = ReturnType<typeof taskSummaryTexts>;

@@ -136,3 +136,6 @@ export type QuestionAnswer = {
   remember: boolean;
   at: IsoDateTime;
 };
+
+/** useI18n().t — the screens build their texts from it (BM-006 en.json / tr.json). */
+export type Translate = (key: string, params?: Record<string, string | number>) => string;

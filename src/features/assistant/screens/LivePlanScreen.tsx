@@ -12,6 +12,7 @@
 
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen, StateView } from '@/components';
@@ -21,7 +22,7 @@ import type { Id } from '@/types/common';
 import { formatMoney } from '@/utils/formatMoney';
 import { BeemyMascot } from '../../authority/components/BeemyMascot';
 import { StatusPill } from '../components/StatusPill';
-import { livePlanTexts as t } from '../data/livePlan.texts';
+import { livePlanTexts } from '../data/livePlan.texts';
 import { getPlan, progressOf, subscribePlan, type Plan, type Step } from '../data/plan.mock';
 
 export type LivePlanScreenProps = {
@@ -62,6 +63,8 @@ export function LivePlanScreen({
   offline = false,
   pollIntervalMs = 3000,
 }: LivePlanScreenProps) {
+  const { t: tr } = useI18n();
+  const t = livePlanTexts(tr);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reconnecting, setReconnecting] = useState(false);

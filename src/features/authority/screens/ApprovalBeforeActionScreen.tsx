@@ -10,6 +10,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,7 +21,7 @@ import type { Id } from '@/types/common';
 import { useSpeech, type SpeechEngine } from '@/voice';
 import { BeemyMascot } from '../components/BeemyMascot';
 import { KeyValueRow } from '../components/KeyValueRow';
-import { approveTexts as t } from '../data/approve.texts';
+import { approveTexts } from '../data/approve.texts';
 import { approveAction, cancelAction, getAction, recheckAction } from '../data/actions.mock';
 import { isApproveCommand } from '../lib/voiceCommands';
 import type { Approval } from '@/execution/types';
@@ -65,6 +66,8 @@ export function ApprovalBeforeActionScreen({
   engine,
   now = Date.now,
 }: ApprovalBeforeActionScreenProps) {
+  const { t: tr } = useI18n();
+  const t = approveTexts(tr);
   const [action, setAction] = useState<ApprovalRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);

@@ -1,15 +1,18 @@
-import { ComingSoon } from '@/navigation/ComingSoon';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { AgentsScreen } from '@/features/assistant';
 
 /** 23 · Agents (BM-035, Berfin). Figma frame: 23 · BM-035 · Agents · Berfin */
 export default function AgentsRoute() {
+  const router = useRouter();
+  const { taskId = 'demo' } = useLocalSearchParams<{ taskId?: string }>();
   return (
-    <ComingSoon
-      id="23"
-      name="Agents"
-      header
-      links={[
-        { label: "Log → 45", href: "/log" }
-      ]}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AgentsScreen
+        taskId={taskId}
+        onBack={() => router.back()}
+        onAgentPress={(agent) => router.push({ pathname: '/log', params: { agent: agent.name } })}
+      />
+    </>
   );
 }

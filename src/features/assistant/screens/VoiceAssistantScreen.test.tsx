@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nProvider } from '@/i18n';
 import { Alert, Linking } from 'react-native';
 import {
   detectLanguage,
@@ -9,6 +11,10 @@ import {
   type SpeechResult,
 } from '@/voice';
 import { VoiceAssistantScreen } from './VoiceAssistantScreen';
+
+// Every screen reads its texts through useI18n(); tests render in English.
+const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
+const render: typeof rtlRender = (ui, options) => rtlRender(ui, { wrapper: I18nWrapper, ...options });
 
 // Jest cannot load the icon fonts; the icons are decorative.
 jest.mock('@expo/vector-icons', () => {
