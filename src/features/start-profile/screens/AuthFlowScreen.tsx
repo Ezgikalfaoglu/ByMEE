@@ -12,7 +12,7 @@ import { BackTitle, C, Field, go, Label, Mascot, Page, Primary, Social, styles, 
 export function AuthScreen({ kind }: { kind: AuthKind }) {
   const { language } = useApp(); const tr = language === 'tr';
   const title = kind === 'signup' ? (tr ? 'Kaydol' : 'Sign up') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Şifreyi yenile' : 'Reset password');
-  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [showPassword, setShowPassword] = useState(false); const [terms, setTerms] = useState(false); const [busy, setBusy] = useState(false); const [unavailable, setUnavailable] = useState(false); const [errors, setErrors] = useState<FormErrors>({}); const [resendSeconds, setResendSeconds] = useState(42);
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [showPassword, setShowPassword] = useState(false); const [terms, setTerms] = useState(false); const [busy, setBusy] = useState(false); const [unavailable, setUnavailable] = useState(false); const [socialError, setSocialError] = useState(''); const [errors, setErrors] = useState<FormErrors>({}); const [resendSeconds, setResendSeconds] = useState(42);
   useEffect(() => {
     if (kind !== 'verify' || resendSeconds <= 0) return;
     const timer = setInterval(() => setResendSeconds(seconds => Math.max(0, seconds - 1)), 1000);
@@ -24,6 +24,18 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     setBusy(true);
     const result = kind === 'signup' ? await authService.signUp({ name: name.trim(), email: email.trim(), password }) : kind === 'login' ? await authService.logIn({ email: email.trim(), password }) : kind === 'verify' ? await authService.verifyCode({ email: email.trim(), code }) : await authService.requestPasswordReset({ email: email.trim() });
     setBusy(false); if (!result.ok) setUnavailable(true); else if (kind === 'signup') go('/auth/verify'); else if (kind === 'login' || kind === 'verify') go('/home'); else setUnavailable(true);
+  };
+  const signInWithProvider = async (provider: 'google' | 'apple') => {
+    setSocialError('');
+    const result = await authService.signInWithProvider(provider);
+    if (result.ok) {
+      go('/home');
+      return;
+    }
+    const providerName = provider === 'google' ? 'Google' : 'Apple';
+    setSocialError(tr
+      ? `${providerName} ile giriş henüz yapılandırılmadı. Hesabınız oluşturulmadı.`
+      : `${providerName} sign-in is not configured yet. No account was created.`);
   };
   const headerTitle = kind === 'signup' ? (tr ? 'Hesabınızı oluşturun' : 'Create your account') : kind === 'login' ? (tr ? 'Tekrar hoş geldiniz.' : 'Welcome back.') : kind === 'verify' ? (tr ? 'E-postanızı kontrol edin' : 'Check your email') : (tr ? 'Şifrenizi mi unuttunuz?' : 'Forgot your password?');
   const helper = kind === 'signup' ? (tr ? 'Bir dakika sürer. Sırada sesli tanıtım var.' : 'Takes a minute. Voice comes next.') : kind === 'login' ? (tr ? 'Kaldığımız yerden devam edelim.' : "Let's pick up where we left off.") : kind === 'verify' ? (tr ? 'E-posta adresinize 6 haneli bir kod gönderdim.' : 'I sent a 6-digit code to your email address.') : (tr ? 'Sorun değil. Size bir yenileme bağlantısı göndereyim.' : "No problem. I'll send you a reset link.");
@@ -39,7 +51,8 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     {unavailable ? <StateView state="error" message={tr ? 'Bu servis henüz yapılandırılmadı. Bilgileriniz gönderilmedi.' : 'This service is not configured yet. Your information was not submitted.'} actionLabel={tr ? 'Tekrar dene' : 'Try again'} onAction={() => void submit()} /> : null}
     <View style={styles.flexOne} />
     <Primary label={kind === 'signup' ? (tr ? 'Hesap oluştur' : 'Create account') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Yenileme bağlantısı gönder' : 'Send reset link')} onPress={() => void submit()} loading={busy} />
-    {kind === 'signup' ? <View style={styles.socialRow}><Social label="Google" icon="logo-google" onPress={() => setUnavailable(true)} /><Social label="Apple" icon="logo-apple" onPress={() => setUnavailable(true)} /></View> : null}
+    {kind === 'signup' ? <View style={styles.socialRow}><Social label="Google" icon="logo-google" onPress={() => void signInWithProvider('google')} /><Social label="Apple" icon="logo-apple" onPress={() => void signInWithProvider('apple')} /></View> : null}
+    {kind === 'signup' && socialError ? <Label color="#B42318" size={12} center>{socialError}</Label> : null}
     {kind === 'signup' ? <TextLink label={tr ? 'Zaten hesabınız var mı? Giriş yapın' : 'Already have an account? Log in'} onPress={() => go('/auth/log-in')} /> : null}
     {kind === 'login' ? <TextLink label={tr ? 'Şifremi unuttum' : 'Forgot password?'} onPress={() => go('/auth/forgot-password')} /> : null}
     {kind === 'login' ? <TextLink label={tr ? 'Yeni misiniz? Hesap oluşturun' : 'New here? Create an account'} onPress={() => go('/auth/sign-up')} /> : null}
