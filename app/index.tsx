@@ -1,15 +1,25 @@
-import { AppText, Screen } from '@/components';
+import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { isSetupCompleted } from '@/storage/settings';
 
 /**
- * Temporary start screen so the project runs.
- * BM-006 (Eda) replaces this with the first-start check:
- * first start opens 01 Welcome, after setup the app opens 03 My tasks.
+ * BM-006: first-start check.
+ * First start opens 01 Welcome (/onboarding); after setup the app always opens 09 Home (/home).
+ * Onboarding calls markSetupCompleted() from '@/storage/settings' when it finishes.
  */
 export default function Index() {
-  return (
-    <Screen>
-      <AppText variant="title">Beemy</AppText>
-      <AppText muted>Proje kuruldu. Ekranlar sprint hikâyeleriyle gelecek.</AppText>
-    </Screen>
-  );
+  const [setupCompleted, setSetupCompleted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    isSetupCompleted().then((done) => {
+      if (active) setSetupCompleted(done);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (setupCompleted === null) return null;
+  return <Redirect href={setupCompleted ? '/home' : '/onboarding'} />;
 }

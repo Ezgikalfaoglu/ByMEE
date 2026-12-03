@@ -1,0 +1,51 @@
+{
+  "tabs": {
+    "home": "Home",
+    "tasks": "Tasks",
+    "log": "Log",
+    "profile": "Profile"
+  },
+  "common": {
+    "comingSoon": "Coming soon",
+    "simulationBadge": "Simulation · synthetic data"
+  },
+  "language": {
+    "en": "English",
+    "tr": "Türkçe"
+  },
+  "myTasks": {
+    "title": "My tasks",
+    "newTask": "New task",
+    "summary": {
+      "needsOne": "1 needs you, {running} running",
+      "needsMany": "{needs} need you, {running} running",
+      "runningOnly": "{running} running",
+      "allDone": "All done"
+    },
+    "tabs": {
+      "needs_you": "Needs you · {n}",
+      "running": "Running · {n}",
+      "done": "Done · {n}"
+    },
+    "action": {
+      "approve": "Approve",
+      "answer": "Answer"
+    },
+    "step": "Step {step} of {total}",
+    "time": {
+      "now": "Just now",
+      "minutes": "{n} min ago",
+      "hours": "{n} h ago",
+      "yesterday": "Yesterday",
+      "days": "{n} days ago"
+    },
+    "empty": {
+      "needs_you": "Nothing needs you right now.",
+      "running": "No task is running.",
+      "done": "No finished tasks yet."
+    },
+    "loading": "Loading your tasks…",
+    "error": "I couldn't load your tasks.",
+    "retry": "Try again"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "tabs": {
+    "home": "Ana sayfa",
+    "tasks": "Görevler",
+    "log": "Kayıtlar",
+    "profile": "Profil"
+  },
+  "common": {
+    "comingSoon": "Yakında",
+    "simulationBadge": "Simülasyon · sentetik veri"
+  },
+  "language": {
+    "en": "English",
+    "tr": "Türkçe"
+  },
+  "myTasks": {
+    "title": "Görevlerim",
+    "newTask": "Yeni görev",
+    "summary": {
+      "needsOne": "1 seni bekliyor, {running} sürüyor",
+      "needsMany": "{needs} seni bekliyor, {running} sürüyor",
+      "runningOnly": "{running} görev sürüyor",
+      "allDone": "Hepsi tamam"
+    },
+    "tabs": {
+      "needs_you": "Bekleyen · {n}",
+      "running": "Sürüyor · {n}",
+      "done": "Bitti · {n}"
+    },
+    "action": {
+      "approve": "Onayla",
+      "answer": "Yanıtla"
+    },
+    "step": "Adım {step}/{total}",
+    "time": {
+      "now": "Az önce",
+      "minutes": "{n} dk önce",
+      "hours": "{n} sa önce",
+      "yesterday": "Dün",
+      "days": "{n} gün önce"
+    },
+    "empty": {
+      "needs_you": "Şu an seni bekleyen bir şey yok.",
+      "running": "Süren görev yok.",
+      "done": "Henüz biten görev yok."
+    },
+    "loading": "Görevlerin yükleniyor…",
+    "error": "Görevlerini yükleyemedim.",
+    "retry": "Tekrar dene"
+  }
+}
