@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { TypeModeScreen } from '@/features/assistant';
+import { TypeModeScreen, pickAttachment } from '@/features/assistant';
 
 /** 19 · Type mode (BM-024, Berfin). Figma frame: 19 · BM-024 · Type mode · Berfin */
 export default function TypeModeRoute() {
@@ -17,6 +17,7 @@ export default function TypeModeRoute() {
           router.push({ pathname: '/task/[id]/approve-payment', params: { id: chatId, actionId } })
         }
         onBooked={() => router.push(`/task/${chatId}`)}
+        onAttach={pickAttachment}
       />
     </>
   );

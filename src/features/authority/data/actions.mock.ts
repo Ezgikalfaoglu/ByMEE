@@ -119,6 +119,35 @@ export const sampleShareAction: ProposedAction = {
   proposedBy: 'messages',
 };
 
+/** The hotel the Antalya plan waits for on 22: ₺8.450 is over the ₺5.000 limit, so 36 asks. */
+export const sampleBookingRequest: ApprovalRequest = {
+  id: 'book-demo',
+  taskId: 'demo',
+  taskTitle: 'Antalya trip',
+  step: { index: 4, total: 5 },
+  kind: 'book',
+  summary: 'Kervan Hotel · Jun 12–15',
+  what: '3 nights, sea view, free cancellation',
+  to: 'Kervan Hotel · Lara',
+  file: null,
+  lastCheckAt: nowIso(),
+  lastCheckNote: 'room still available at ₺8.450',
+  lastCheckOk: true,
+  status: 'proposed',
+};
+
+export const sampleBookingAction: ProposedAction = {
+  id: 'book-demo',
+  taskId: 'demo',
+  type: 'book',
+  title: 'Kervan Hotel · Jun 12–15',
+  amount: 8450,
+  recipient: 'hotel',
+  data: [],
+  payload: { hotel: 'Kervan', nights: 3 },
+  proposedBy: 'booking',
+};
+
 const requests = new Map<Id, ApprovalRequest>();
 
 /** Registers a request and its action with the executor (used by seeds and other screens). */
@@ -135,7 +164,9 @@ function stored(actionId: Id): ApprovalRequest {
       ? [samplePaymentRequest, samplePaymentAction]
       : actionId.startsWith('share')
         ? [sampleShareRequest, sampleShareAction]
-        : [sampleRequest, sampleProposedAction];
+        : actionId.startsWith('book')
+          ? [sampleBookingRequest, sampleBookingAction]
+          : [sampleRequest, sampleProposedAction];
     registerRequest({ ...clone(sampleReq), id: actionId, lastCheckAt: nowIso() }, { ...clone(sampleAct), id: actionId });
     request = requests.get(actionId)!;
   }

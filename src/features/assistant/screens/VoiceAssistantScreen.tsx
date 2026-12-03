@@ -137,7 +137,7 @@ export function VoiceAssistantScreen({
     void start();
   }, [reset, start]);
 
-  const tone: StatusPillTone = state === 'thinking' ? 'thinking' : state === 'paused' ? 'paused' : 'listening';
+  const tone: StatusPillTone = state === 'thinking' ? 'thinking' : state === 'listening' ? 'listening' : 'paused';
   const pillLabel = tone === 'thinking' ? t.thinking : tone === 'paused' ? t.paused : t.listening;
 
   return (

@@ -23,6 +23,8 @@ export type UseSpeechOptions = {
   onEnd?: () => void;
   /** Tests pass their own engine; screens leave this out. */
   engine?: SpeechEngine;
+  /** Sample mode: replay this sentence instead of the dev-setting sample. */
+  sampleText?: string;
 };
 
 export type UseSpeechResult = {
@@ -39,7 +41,7 @@ export type UseSpeechResult = {
 };
 
 export function useSpeech(options: UseSpeechOptions = {}): UseSpeechResult {
-  const { appLanguage = 'en', onEnd, engine: injectedEngine } = options;
+  const { appLanguage = 'en', onEnd, engine: injectedEngine, sampleText } = options;
 
   const [state, setState] = useState<SpeechState>('idle');
   const [partial, setPartial] = useState('');
@@ -84,7 +86,7 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechResult {
 
     let engine: SpeechEngine;
     try {
-      engine = injectedEngine ?? createSpeechEngine(appLanguage);
+      engine = injectedEngine ?? createSpeechEngine(appLanguage, sampleText);
     } catch (e) {
       setError(e instanceof Error ? e : new Error(String(e)));
       update('idle');
@@ -109,7 +111,7 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechResult {
         onEndRef.current?.();
       },
     });
-  }, [appLanguage, injectedEngine, update]);
+  }, [appLanguage, injectedEngine, sampleText, update]);
 
   const pause = useCallback(() => {
     if (stateRef.current !== 'listening') return;

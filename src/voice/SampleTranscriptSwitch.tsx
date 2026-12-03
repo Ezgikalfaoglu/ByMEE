@@ -1,5 +1,5 @@
 import { StyleSheet, Switch, View } from 'react-native';
-import { AppText } from '@/components';
+import { AppText, Tag } from '@/components';
 import { colors, spacing } from '@/theme';
 import { setVoiceDevSettings, useVoiceDevSettings } from './devSettings';
 import { getSampleTranscript } from './sampleTranscripts';
@@ -17,9 +17,12 @@ export function SampleTranscriptSwitch() {
   return (
     <View style={styles.row} testID="sample-transcript-switch">
       <View style={styles.texts}>
-        <AppText variant="body" style={styles.title}>
-          Use sample transcript
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="body" style={styles.title}>
+            Use sample transcript
+          </AppText>
+          <Tag label="DEV" tone="info" />
+        </View>
         <AppText variant="caption" muted numberOfLines={1}>
           {sample.text}
         </AppText>
@@ -42,5 +45,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   texts: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { fontWeight: '600' },
 });

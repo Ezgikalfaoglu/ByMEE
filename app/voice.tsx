@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { VoiceAssistantScreen, createTaskFromDraft } from '@/features/assistant';
+import { VoiceAssistantScreen, createTaskFromDraft, pickAttachment } from '@/features/assistant';
 
 /** 18 · Voice assistant (BM-016, Berfin). Figma frame: 18 · BM-016 · Voice assistant · Berfin */
 export default function VoiceAssistantRoute() {
@@ -12,6 +12,7 @@ export default function VoiceAssistantRoute() {
       }}
       onKeyboard={(transcript) => router.replace({ pathname: '/chat/[chatId]', params: { chatId: 'new', text: transcript } })}
       onClose={() => router.back()}
+      onAttach={pickAttachment}
     />
   );
 }
