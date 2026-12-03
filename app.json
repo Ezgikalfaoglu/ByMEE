@@ -31,7 +31,8 @@
           "imageWidth": 160,
           "backgroundColor": "#F6F5FB"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "scheme": "bymee",
     "experiments": {
