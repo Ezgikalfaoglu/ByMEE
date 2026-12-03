@@ -12,14 +12,10 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components';
 import { colors } from '@/theme';
+import { AppProvider } from '@/features/melike/app-context';
 
 SplashScreen.preventAutoHideAsync();
 
-/**
- * Root layout (project setup by Ezgi).
- * BM-006 (Eda) adds the first-start check, the four tabs and the 30 routes here
- * (see docs/screens.md).
- */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -36,15 +32,17 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ToastProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
-      </ToastProvider>
+      <AppProvider>
+        <ToastProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          />
+        </ToastProvider>
+      </AppProvider>
     </SafeAreaProvider>
   );
 }

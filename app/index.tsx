@@ -1,15 +1,6 @@
-import { AppText, Screen } from '@/components';
+import { Redirect } from 'expo-router';
 
-/**
- * Temporary start screen so the project runs.
- * BM-006 (Eda) replaces this with the first-start check:
- * first start opens 01 Welcome, after setup the app opens 03 My tasks.
- */
+/** Open the Melike welcome and onboarding flow on first launch. */
 export default function Index() {
-  return (
-    <Screen>
-      <AppText variant="title">Beemy</AppText>
-      <AppText muted>Proje kuruldu. Ekranlar sprint hikâyeleriyle gelecek.</AppText>
-    </Screen>
-  );
+  return <Redirect href="/onboarding" />;
 }
