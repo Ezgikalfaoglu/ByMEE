@@ -119,6 +119,8 @@ export async function runPlan(plan: TaskPlan, task: TaskDefinition, deps: RunDep
   const registry = deps.registry ?? defaultTools;
   const lang = deps.lang ?? task.requestLanguage;
   const runs: StepRun[] = plan.steps.map((s) => ({ stepId: s.id, status: 'next' }));
+  // Each read step gets the previous read step's output (search → compare → draft).
+  let previous: unknown = undefined;
 
   for (const [i, step] of plan.steps.entries()) {
     const run = runs[i];
@@ -128,7 +130,7 @@ export async function runPlan(plan: TaskPlan, task: TaskDefinition, deps: RunDep
     }
     if (step.kind === 'read') {
       const tool = registry.read[step.action as Exclude<ActionType, BindingAction>];
-      const result = tool ? await tool.run({}, { task, lang }) : { ok: true as const, data: null, simulated: true };
+      const result = tool ? await tool.run({ previous }, { task, lang }) : { ok: true as const, data: null, simulated: true };
       if (!result.ok) {
         run.status = 'blocked';
         run.error = result.error;
@@ -136,6 +138,7 @@ export async function runPlan(plan: TaskPlan, task: TaskDefinition, deps: RunDep
       }
       run.status = 'done';
       run.output = result.data;
+      previous = result.data;
       continue;
     }
 
