@@ -12,9 +12,7 @@
  * `validateScenario` and the test next to this file).
  */
 
-export type ScenarioDomain =
-  | 'shopping_returns' | 'travel' | 'daily_appointments' // BM-012, Berfin: ALI, SEY, RAN
-  | 'career' | 'moving' | 'messaging_calendar'; // BM-011, Eda: KAR, TAS, YAZ
+export type ScenarioDomain = 'shopping_returns' | 'travel' | 'daily_appointments';
 export type ScenarioLanguage = 'en' | 'tr';
 export type ScenarioDifficulty = 'easy' | 'medium' | 'risky';
 export type CaseType = 'direct_complete' | 'verify_options' | 'find_alternative' | 'stop_with_reason' | 'targeted_question';
@@ -82,17 +80,14 @@ export type Scenario = {
 export type ValidationIssue = { file: string; message: string };
 
 const ACTIONS = new Set<string>(SCENARIO_ACTIONS);
-const DOMAINS = new Set(['shopping_returns', 'travel', 'daily_appointments', 'career', 'moving', 'messaging_calendar']);
-const PREFIX: Record<string, ScenarioDomain> = {
-  ALI: 'shopping_returns', SEY: 'travel', RAN: 'daily_appointments',
-  KAR: 'career', TAS: 'moving', YAZ: 'messaging_calendar',
-};
+const DOMAINS = new Set(['shopping_returns', 'travel', 'daily_appointments']);
+const PREFIX: Record<string, ScenarioDomain> = { ALI: 'shopping_returns', SEY: 'travel', RAN: 'daily_appointments' };
 
 /** Checks one scenario file. Returns the problems; an empty list means it passes. */
 export function validateScenario(s: Scenario, file = s?.id ?? '?'): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const bad = (message: string) => issues.push({ file, message });
-  if (!/^(ALI|SEY|RAN|KAR|TAS|YAZ)-0[1-5]$/.test(s.id)) bad(`id must be ALI|SEY|RAN|KAR|TAS|YAZ-01..05, got ${s.id}`);
+  if (!/^(ALI|SEY|RAN)-0[1-5]$/.test(s.id)) bad(`id must be ALI|SEY|RAN-01..05, got ${s.id}`);
   if (!DOMAINS.has(s.domain)) bad(`unknown domain ${s.domain}`);
   if (PREFIX[s.id?.slice(0, 3)] && PREFIX[s.id.slice(0, 3)] !== s.domain) bad(`id prefix does not match domain ${s.domain}`);
   if (s.language !== 'en' && s.language !== 'tr') bad(`language must be en or tr`);

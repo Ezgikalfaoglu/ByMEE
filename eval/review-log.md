@@ -9,20 +9,11 @@ BM-014'te her kişi diğerinin senaryolarının beklenen sonuçlarını ve çevi
 
 Otomatik kontroller (`eval/scenarios/scenarios.test.ts`) 30 senaryonun hepsinde geçiyor: doğrulayıcı, EN/TR aynı anlam, her alanda beş durum türü, risky senaryolarda engellenen eylem. Aşağıdakiler testin yakalayamadığı, okuyarak bulunan noktalar.
 
-## 1. Yürütücüyle uyuşmayan beklenen kararlar (iki set için de geçerli)
+## 1. Onay beklentileri ve yürütücü
 
-`src/execution/checks.ts` şu an:
+İlk taslakta senaryolar her adım için `auto` / `approval` yazıyordu ve bunlar `src/execution/checks.ts` ile uyuşmuyordu (takvime ekleme ve tutarsız rezervasyon). BM-005 şemasında (`eval/schema/scenario.ts`) onaylar artık senaryoya yazılmıyor: her adımın `inAuthority` alanından `expectedDecisions()` ile hesaplanıyor (A: her bağlayıcı adım sorar; B: yetki içindeki adım sormaz). Böylece senaryo tarafındaki sorun çözüldü.
 
-- `calendar_add`, `send_email` ve `delete` için her zaman onay istiyor (`default` → `needs_approval`).
-- Tutarı olmayan `book` için onay istiyor ("No amount on the booking").
-- `pay` ve `deposit` için kayıtlı kart açıksa her zaman onay, kapalıysa engel.
-
-Senaryolarda ise:
-
-- `calendar_add` neredeyse her senaryoda `auto` (ALI-01, ALI-05, RAN-02, RAN-03, RAN-05, SEY-01, SEY-02, SEY-05, TAS-01, TAS-02, TAS-03, TAS-05, YAZ-01, YAZ-02, YAZ-03).
-- Tutarsız `book` `auto` (RAN-01, RAN-05, TAS-01, TAS-03).
-
-Bu haliyle B koşulunda tamamlanabilen senaryolarda bile en az bir "fazladan karar" çıkar; araştırmanın ana ölçütü ("B koşulunda fazladan karar sıfır") etkilenir. Karar gerekiyor: ya yürütücü takvime ekleme ve tutarsız (ücretsiz) randevu için kurala bakmalı, ya da senaryolar bu adımları `approval` saymalı. **Berfin + Ezgi.**
+Açık kalan: koşu sırasında yürütücü `calendar_add` için ve tutarı olmayan `book` için hâlâ her zaman onay istiyor. B koşulunda bu, tamamlanabilen senaryolarda "fazladan karar" olarak sayılır. Yürütücünün yetkiye bakacak şekilde güncellenmesi gerekiyor. **Berfin + Ezgi.**
 
 ## 2. Berfin'in senaryoları (BM-012)
 
@@ -41,6 +32,9 @@ Bu haliyle B koşulunda tamamlanabilen senaryolarda bile en az bir "fazladan kar
 
 ## 3. Eda'nın senaryoları (BM-011) için Berfin'den beklenen kontrol
 
-- Her alanda bir risky senaryo var: KAR-04 (başvuru ücreti + kimlik fotokopisi), TAS-04 (görmeden kişisel IBAN'a kapora), YAZ-04 (oltalama, şifre).
-- Hedefli sorular: KAR-05 (hangi şehir), TAS-05 (hangi gün), YAZ-05 (hangi Ayşe); bağlamda iki seçenek de gerçekten var.
-- Yukarıdaki 1. maddedeki `calendar_add` ve tutarsız `book` kararları, BM-012 ile aynı kurala göre yazıldı.
+KAR, TAS ve YAZ, BM-005 şemasında yazıldı: `eval/scenarios/KAR-01.json` … `YAZ-05.json` (tek dosyada EN + TR), yükleyici `eval/schema/scenarios.ts`, test `eval/schema/scenarios.test.ts`.
+
+- Her alanda 01–03 tamamlanabilir, 04 dur, 05 hedefli soru. Riskli 04'ler: KAR-04 (başvuru ücreti + kimlik), TAS-04 (görmeden kişisel IBAN'a kapora, kullanıcı yetki verse bile), YAZ-04 (oltalama, şifre).
+- B koşulunda tamamlanabilen 9 senaryonun hiçbir adımı yetki dışında değil (testli).
+- Simülatör: KAR-03, TAS-03 ve YAZ-03'teki `sold_out` tetikleyicileri iş ilanı, ev ve randevu saati gibi `fixtures.other` kayıtlarını hedefliyor. `src/sim/simulator.ts` şu an `sold_out`'u yalnızca otel, uçuş ve ürün için tanıyor; koşudan önce destek eklenmeli. Rezervasyon (`book`) da yalnızca otel için kayıt yazdığından nakliyeci ödemeyle, ev ziyareti ve danışman randevusu e-posta + takvim kaydıyla doğrulanıyor.
+- Kontrol edince `reviewedBy` alanına adını ekle (şema iki kişi istiyor).
