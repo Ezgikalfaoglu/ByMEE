@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components';
 import { I18nProvider, useI18n } from '@/i18n';
 import { colors } from '@/theme';
+import { AppProvider } from '@/features/start-profile/app-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,7 +26,7 @@ SplashScreen.preventAutoHideAsync();
  * - task/[id]: task flow 21–22, 35–44 (Berfin) and 24–26, 28 (Eda)
  * - agents 23, watch 27, inbox 29–31, workflows 47–49
  * - research: 17, 32–34, 51 (no tab bar)
- */
+*/
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -39,10 +40,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <I18nProvider>
-        <ToastProvider>
-          <StatusBar style="dark" />
-          <RootStack />
-        </ToastProvider>
+        <AppProvider>
+          <ToastProvider>
+            <StatusBar style="dark" />
+            <RootStack />
+          </ToastProvider>
+        </AppProvider>
       </I18nProvider>
     </SafeAreaProvider>
   );

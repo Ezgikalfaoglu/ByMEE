@@ -31,11 +31,11 @@ describe('SimulatedSpeechEngine (BM-015)', () => {
     await engine.start(l);
 
     expect(WORD_INTERVAL_MS).toBeLessThanOrEqual(300);
-    jest.advanceTimersByTime(300);
+    jest.advanceTimersByTime(WORD_INTERVAL_MS);
     expect(l.partials).toEqual(['Book']);
     expect(l.confirmed).toEqual(['']);
 
-    jest.advanceTimersByTime(300);
+    jest.advanceTimersByTime(WORD_INTERVAL_MS);
     expect(l.partials.at(-1)).toBe('Book a');
     expect(l.confirmed.at(-1)).toBe('Book');
     expect(l.levels.at(-1)).toBeGreaterThan(0);

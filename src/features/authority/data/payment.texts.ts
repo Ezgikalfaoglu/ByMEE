@@ -1,27 +1,31 @@
 /**
  * Texts of screen 37 Payment approval (BM-030). i18n keys: payment.*
  *
- * Quoted texts are the exact English UI text from the story. BM-006 (Eda) adds
- * src/i18n/en.json and tr.json; these keys move there unchanged.
+ * Every text comes from src/i18n/en.json and tr.json (BM-006). Quoted English
+ * texts are the exact UI text from the story. The screen builds this object
+ * from useI18n().t so the app language applies at once.
  */
-export const paymentTexts = {
-  back: 'Back',
-  title: 'Payment',
-  overLimit: (limit: string) => `Over your ${limit} auto limit`,
-  /** Shown when the amount is under the limit but the rule still asks (wording not quoted in the story). */
-  alwaysAsks: 'Your rule asks before paying',
-  card: 'Card',
-  seat: 'Seat',
-  leaves: 'Leaves',
-  refund: 'Refund',
-  slide: (amount: string) => `Slide to pay ${amount}`,
-  slideHint: 'Slide to the end to pay, or double-tap and hold for 2 seconds',
-  paying: 'Paying…',
-  cancel: 'Cancel',
-  paid: (amount: string) => `Paid ${amount}.`,
-  failed: "Payment didn't go through. You were not charged.",
-  offline: "You're offline.",
-  loading: 'Loading…',
-  loadError: "Couldn't load this. Try again.",
-  retry: 'Try again',
-} as const;
+import type { Translate } from '../types';
+
+export const paymentTexts = (t: Translate) => ({
+  back: t('payment.back'),
+  title: t('payment.title'),
+  alwaysAsks: t('payment.alwaysAsks'),
+  card: t('payment.card'),
+  seat: t('payment.seat'),
+  leaves: t('payment.leaves'),
+  refund: t('payment.refund'),
+  slideHint: t('payment.slideHint'),
+  paying: t('payment.paying'),
+  cancel: t('payment.cancel'),
+  failed: t('payment.failed'),
+  offline: t('payment.offline'),
+  loading: t('payment.loading'),
+  loadError: t('payment.loadError'),
+  retry: t('payment.retry'),
+  overLimit: (limit: string) => t('payment.overLimit', { limit }),
+  slide: (amount: string) => t('payment.slide', { amount }),
+  paid: (amount: string) => t('payment.paid', { amount }),
+});
+
+export type PaymentTexts = ReturnType<typeof paymentTexts>;

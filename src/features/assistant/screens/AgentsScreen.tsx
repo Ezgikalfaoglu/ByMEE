@@ -10,6 +10,7 @@
 
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Screen, StateView } from '@/components';
@@ -20,7 +21,7 @@ import type { Id } from '@/types/common';
 import { IndigoPanel } from '../../authority/components/IndigoPanel';
 import { KeyValueRow } from '../../authority/components/KeyValueRow';
 import { formatLimit } from '../../authority/lib/format';
-import { agentsTexts as t } from '../data/agents.texts';
+import { agentsTexts, type AgentsTexts } from '../data/agents.texts';
 import { getAgents, type Agent, type AgentLimits, type AgentStatus } from '../data/plan.mock';
 
 export type AgentsScreenProps = {
@@ -42,14 +43,17 @@ const ICONS: Record<AgentName, React.ComponentProps<typeof Feather>['name']> = {
   payments: 'dollar-sign',
 };
 
-const TONES: Record<AgentStatus, { bg: string; fg: string; label: string }> = {
+const tonesFor = (t: AgentsTexts): Record<AgentStatus, { bg: string; fg: string; label: string }> => ({
   done: { bg: colors.successSoft, fg: colors.success, label: t.done },
   working: { bg: colors.infoSoft, fg: colors.info, label: t.working },
   needs_you: { bg: colors.amberSoft, fg: colors.amber, label: t.needsYou },
   blocked: { bg: colors.dangerSoft, fg: colors.danger, label: t.blocked },
-};
+});
 
 export function AgentsScreen({ taskId, onBack, onAgentPress, onLimitsPress }: AgentsScreenProps) {
+  const { t: tr } = useI18n();
+  const t = agentsTexts(tr);
+  const TONES = tonesFor(t);
   const [data, setData] = useState<{ agents: Agent[]; limits: AgentLimits; title: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 

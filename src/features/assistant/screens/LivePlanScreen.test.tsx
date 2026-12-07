@@ -1,7 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nProvider } from '@/i18n';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
-import { advancePlan, completePlan, failRecheck, resetPlanMock } from '../data/plan.mock';
+import { approveNow, cancelNow, proposeNow, resetExecutor } from '@/execution/executor';
+import { sampleBookingAction } from '../../authority/data/actions.mock';
+import { advancePlan, completePlan, failRecheck, readPlan, resetPlanMock } from '../data/plan.mock';
 import { LivePlanScreen } from './LivePlanScreen';
+
+// Every screen reads its texts through useI18n(); tests render in English.
+const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
+const render: typeof rtlRender = (ui, options) => rtlRender(ui, { wrapper: I18nWrapper, ...options });
 
 jest.mock('@expo/vector-icons', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -147,3 +155,33 @@ describe('22 · Live plan (BM-034)', () => {
     await screen.findByTestId('timeline');
   });
 });
+
+describe('22 · Live plan follows the approval on 36 (BM-034)', () => {
+  it('after the waiting step is approved the plan goes on and finishes; cancelling blocks it', async () => {
+    resetExecutor();
+    proposeNow(sampleBookingAction);
+    advancePlan('demo'); // prices
+    advancePlan('demo'); // hotels compared
+    advancePlan('demo'); // waiting: nothing approved yet → unchanged
+    expect(readPlanSteps().map((s) => s.status)).toEqual(['done', 'done', 'done', 'waiting', 'next']);
+
+    approveNow('book-demo', 'tap');
+    advancePlan('demo');
+    expect(readPlanSteps().map((s) => s.status)).toEqual(['done', 'done', 'done', 'done', 'running']);
+    advancePlan('demo');
+    expect(readPlanSteps().every((s) => s.status === 'done')).toBe(true);
+
+    resetPlanMock();
+    resetExecutor();
+    proposeNow(sampleBookingAction);
+    cancelNow('book-demo');
+    advancePlan('demo');
+    advancePlan('demo');
+    advancePlan('demo');
+    expect(readPlanSteps()[3]).toMatchObject({ status: 'blocked', detail: 'You cancelled this.' });
+  });
+});
+
+function readPlanSteps() {
+  return readPlan('demo')!.steps;
+}

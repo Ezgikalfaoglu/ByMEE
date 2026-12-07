@@ -10,6 +10,7 @@
 
 import { Feather } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +22,7 @@ import { useSpeech, type SpeechEngine } from '@/voice';
 import { RoundIconButton } from '../../assistant/components/RoundIconButton';
 import { StatusPill } from '../../assistant/components/StatusPill';
 import { BeemyMascot } from '../components/BeemyMascot';
-import { questionTexts as t } from '../data/question.texts';
+import { questionTexts } from '../data/question.texts';
 import { useToastIfAvailable } from '../lib/useToastIfAvailable';
 import { answerQuestion, getQuestion, matchSpokenOption } from '../data/questions.mock';
 import type { ApprovalChannel } from '@/execution/types';
@@ -41,12 +42,16 @@ export type VoiceQuestionScreenProps = {
 };
 
 export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRemember = true, offline = false, engine }: VoiceQuestionScreenProps) {
+  const { t: tr } = useI18n();
+  const t = questionTexts(tr);
   const [question, setQuestion] = useState<Question | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Id | null>(null);
   const toast = useToastIfAvailable();
-  const { state: speechState, partial, start, stop, reset } = useSpeech({ engine });
+  // In sample mode the mic replays the usual answer, so the voice path can be tried in Expo Go.
+  const sampleText = question ? `${(question.options.find((o) => o.id === question.usual) ?? question.options[0]).label}, please` : undefined;
+  const { state: speechState, partial, start, stop, reset } = useSpeech({ engine, sampleText });
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -153,11 +158,16 @@ export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRememb
         ) : null}
         {speechState === 'denied' ? (
           <AppText color={colors.textSoft} style={styles.note}>
-            {'Microphone is off.'}
+            {t.micOff}
           </AppText>
         ) : null}
 
         <View style={styles.micBlock}>
+          {partial && speechState === 'listening' ? (
+            <AppText color={colors.textSoft} style={styles.heard} accessibilityLiveRegion="polite" testID="heard">
+              {`“${partial}”`}
+            </AppText>
+          ) : null}
           <RoundIconButton
             size={84}
             filled
@@ -210,5 +220,6 @@ const styles = StyleSheet.create({
   usualPill: { backgroundColor: colors.amberSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   usualText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15, color: colors.amber },
   note: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, textAlign: 'center', marginTop: spacing.md, paddingHorizontal: spacing.lg },
-  micBlock: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: spacing.lg },
+  micBlock: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: spacing.lg, gap: spacing.md },
+  heard: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, textAlign: 'center', paddingHorizontal: spacing.lg },
 });

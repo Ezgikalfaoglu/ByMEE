@@ -1,9 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import 'react-native-gesture-handler/jestSetup';
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nProvider } from '@/i18n';
 import { resetExecutor } from '@/execution';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import { readAction, readApprovals, resetActionsMock } from '../data/actions.mock';
 import { readAuthorityLog, resetAuthorityMock } from '../data/authority.mock';
 import { PaymentApprovalScreen } from './PaymentApprovalScreen';
+
+// Every screen reads its texts through useI18n(); tests render in English.
+const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
+const render: typeof rtlRender = (ui, options) => rtlRender(ui, { wrapper: I18nWrapper, ...options });
 
 jest.mock('@expo/vector-icons', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -53,8 +60,8 @@ describe('37 · Payment approval (BM-030)', () => {
     const { onPaid } = await renderScreen();
     expect(readApprovals()).toEqual([]);
 
-    // Accessible alternative to the full slide: double-tap and hold 2 s.
-    await fireEvent(knob(), 'longPress');
+    // Accessible alternative to the full slide: activate the knob with a screen reader.
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await act(async () => {});
 
     expect(onPaid).toHaveBeenCalledTimes(1);
@@ -83,7 +90,7 @@ describe('37 · Payment approval (BM-030)', () => {
   it('a failed payment shows "Payment didn\'t go through. You were not charged." and changes nothing', async () => {
     const { onPaid } = await renderScreen();
     failNextCall('execution', "Payment didn't go through. You were not charged.");
-    await fireEvent(knob(), 'longPress');
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await screen.findByText("Payment didn't go through. You were not charged.");
     expect(onPaid).not.toHaveBeenCalled();
     expect(readAction('pay-demo')?.status).toBe('proposed');
@@ -94,7 +101,7 @@ describe('37 · Payment approval (BM-030)', () => {
     const { onPaid } = await renderScreen({ offline: true });
     expect(screen.getByText("You're offline.")).toBeTruthy();
     expect(knob().props.accessibilityState.disabled).toBe(true);
-    await fireEvent(knob(), 'longPress');
+    await fireEvent(knob(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await act(async () => {});
     expect(onPaid).not.toHaveBeenCalled();
   });

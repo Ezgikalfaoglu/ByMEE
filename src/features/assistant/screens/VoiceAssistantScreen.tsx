@@ -10,6 +10,7 @@
 
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +22,7 @@ import { FactChip } from '../components/FactChip';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { StatusPill, type StatusPillTone } from '../components/StatusPill';
 import { VoiceWave } from '../components/VoiceWave';
-import { voiceTexts as t } from '../data/voice.texts';
+import { voiceTexts } from '../data/voice.texts';
 import { draftTaskDefinition, understoodFacts, type TaskDraft } from '../lib/understoodFacts';
 
 /** Max 2 minutes per request (story assumption). */
@@ -41,7 +42,7 @@ export type VoiceAssistantScreenProps = {
    * folder stays free of native modules; resolves null when the user cancels.
    */
   onAttach?: () => Promise<Attachment | null>;
-  /** App language for the chip labels. */
+  /** App language for the chip labels; the i18n language by default. */
   appLanguage?: SpeechLanguage;
   /** Tests pass their own engine. */
   engine?: SpeechEngine;
@@ -52,9 +53,12 @@ export function VoiceAssistantScreen({
   onKeyboard,
   onClose,
   onAttach,
-  appLanguage = 'en',
+  appLanguage: appLanguageProp,
   engine,
 }: VoiceAssistantScreenProps) {
+  const { t: tr, lang } = useI18n();
+  const t = voiceTexts(tr);
+  const appLanguage: SpeechLanguage = appLanguageProp ?? lang;
   const speech = useSpeech({ appLanguage, engine });
   const { state, partial, confirmed, level, error, start, pause, stop, reset } = speech;
 
@@ -133,7 +137,7 @@ export function VoiceAssistantScreen({
     void start();
   }, [reset, start]);
 
-  const tone: StatusPillTone = state === 'thinking' ? 'thinking' : state === 'paused' ? 'paused' : 'listening';
+  const tone: StatusPillTone = state === 'thinking' ? 'thinking' : state === 'listening' ? 'listening' : 'paused';
   const pillLabel = tone === 'thinking' ? t.thinking : tone === 'paused' ? t.paused : t.listening;
 
   return (

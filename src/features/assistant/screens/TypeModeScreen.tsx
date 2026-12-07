@@ -11,6 +11,7 @@
 
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,7 +29,7 @@ import { useToastIfAvailable } from '../../authority/lib/useToastIfAvailable';
 import { ChatBubble } from '../components/ChatBubble';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { getHistory, sendMessage, type ChatMessage, type ResultCard } from '../data/chat.mock';
-import { chatTexts as t } from '../data/chat.texts';
+import { chatTexts } from '../data/chat.texts';
 
 export type TypeModeScreenProps = {
   /** A chat belongs to one task: chatId = taskId. */
@@ -49,11 +50,14 @@ export type TypeModeScreenProps = {
 type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id } };
 
 export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onAttach, offline = false }: TypeModeScreenProps) {
+  const { t: tr } = useI18n();
+  const t = chatTexts(tr);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [text, setText] = useState(initialText);
   const [typing, setTyping] = useState(false);
   const [chipsHidden, setChipsHidden] = useState(false);
+  const [attachments, setAttachments] = useState<string[]>([]);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const toast = useToastIfAvailable();
 
@@ -98,16 +102,23 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
 
   const send = useCallback(
     (raw: string) => {
-      const body = raw.trim();
+      const files = attachments;
+      const body = `${raw.trim()}${files.length ? ` (+ ${files.join(', ')})` : ''}`.trim();
       if (!body) return;
+      setAttachments([]);
       const line: Line = { id: nextId('msg'), from: 'you', text: body, at: new Date().toISOString(), status: offline ? 'queued' : 'sending' };
       setLines((list) => [...(list ?? []), line]);
       setText('');
       setChipsHidden(true);
       if (!offline) void deliver(line);
     },
-    [offline, deliver],
+    [offline, deliver, attachments],
   );
+
+  const attach = useCallback(async () => {
+    const file = await onAttach?.();
+    if (file) setAttachments((list) => [...list, file.name]);
+  }, [onAttach]);
 
   // Back online: send what was queued, in order.
   useEffect(() => {
@@ -174,7 +185,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
     [chatId, toast, onBooked, onNeedsApproval],
   );
 
-  const canSend = text.trim().length > 0;
+  const canSend = text.trim().length > 0 || attachments.length > 0;
   const last = lines?.at(-1);
   const quickReplies = !chipsHidden && last?.from === 'beemy' ? last.quickReplies ?? [] : [];
 
@@ -214,7 +225,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
             {line.bookResult?.decision.result === 'blocked' ? (
               <View style={styles.blocked} accessibilityLiveRegion="polite">
                 <AppText color={colors.danger} style={styles.blockedText}>
-                  {line.bookResult.decision.reason}
+                  {t.blocked(line.bookResult.decision.reason)}
                 </AppText>
               </View>
             ) : null}
@@ -259,6 +270,17 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.body}>
         {body}
+        {attachments.length ? (
+          <View style={styles.attachments} testID="attachments">
+            {attachments.map((name, i) => (
+              <Pressable key={`${name}-${i}`} onPress={() => setAttachments((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={name} style={styles.attachmentChip}>
+                <Feather name="paperclip" size={12} color={colors.nightSoft} />
+                <AppText style={styles.attachmentText} numberOfLines={1}>{name}</AppText>
+                <Feather name="x" size={12} color={colors.muted} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         <View style={styles.inputBar}>
           <TextInput
             value={text}
@@ -275,7 +297,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
             blurOnSubmit
             testID="input"
           />
-          <RoundIconButton accessibilityLabel={t.attach} onPress={() => void onAttach?.()} size={44} light style={styles.attach} testID="attach">
+          <RoundIconButton accessibilityLabel={t.attach} onPress={() => void attach()} size={44} light style={styles.attach} testID="attach">
             <Feather name="paperclip" size={18} color={colors.ink} />
           </RoundIconButton>
           <Pressable
@@ -337,6 +359,9 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink, maxHeight: 100, paddingVertical: 0 },
   attach: { alignSelf: 'center' },
+  attachments: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.sm },
+  attachmentChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, maxWidth: 220 },
+  attachmentText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.nightSoft, flexShrink: 1 },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.nightSoft, alignItems: 'center', justifyContent: 'center' },
   sendDisabled: { opacity: 0.4 },
 });

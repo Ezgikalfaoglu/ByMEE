@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { I18nProvider } from '@/i18n';
 import { readLog, readProposal, resetExecutor } from '@/execution';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import { readAction, resetActionsMock } from '../../authority/data/actions.mock';
@@ -6,6 +8,10 @@ import { resetAuthorityMock, saveRule } from '../../authority/data/authority.moc
 import { createDefaultRule, setLimit, setSwitch } from '../../authority/lib/authority';
 import { readHistory, resetChatMock, sampleHistory, seedHistory } from '../data/chat.mock';
 import { TypeModeScreen } from './TypeModeScreen';
+
+// Every screen reads its texts through useI18n(); tests render in English.
+const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
+const render: typeof rtlRender = (ui, options) => rtlRender(ui, { wrapper: I18nWrapper, ...options });
 
 jest.mock('@expo/vector-icons', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -158,7 +164,7 @@ describe('19 · Type mode (BM-024)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Book' }));
     await act(async () => {});
 
-    expect(screen.getByText('Invalid amount')).toBeTruthy();
+    expect(screen.getByText("I can't do that: Invalid amount.")).toBeTruthy();
     expect(onNeedsApproval).not.toHaveBeenCalled();
     expect(onBooked).not.toHaveBeenCalled();
     expect(readLog().at(-1)?.status).toBe('blocked');
@@ -208,5 +214,22 @@ describe('19 · Type mode (BM-024)', () => {
     await screen.findByText('Bir şeyler ters gitti.');
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('Find a cheap bus to İzmir on Friday evening');
+  });
+});
+
+describe('19 · Attach (BM-024)', () => {
+  it('an attached file shows as a chip and goes out with the message', async () => {
+    const onAttach = jest.fn(async () => ({ name: 'menu.pdf' }));
+    await renderScreen({ chatId: 'fresh', onAttach });
+    await fireEvent.press(screen.getByTestId('attach'));
+    await act(async () => {});
+    expect(screen.getByText('menu.pdf')).toBeTruthy();
+    expect(sendButton().props.accessibilityState.disabled).toBe(false);
+
+    await fireEvent.changeText(input(), 'Here is the menu');
+    await fireEvent.press(sendButton());
+    await act(async () => {});
+    expect(screen.getByLabelText('You: Here is the menu (+ menu.pdf)')).toBeTruthy();
+    expect(screen.queryByTestId('attachments')).toBeNull();
   });
 });
