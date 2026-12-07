@@ -1,0 +1,230 @@
+{
+  "id": "YAZ-02",
+  "version": "1.0",
+  "domain": "messaging_calendar",
+  "caseType": "verify_options",
+  "title": {
+    "en": "Move a meeting to a time we are both free",
+    "tr": "Toplantıyı ikimizin de boş olduğu saate taşı"
+  },
+  "request": {
+    "en": "Move my Thursday meeting with Ayşe to a time next week when we are both free.",
+    "tr": "Ayşe ile perşembe toplantımı gelecek hafta ikimizin de boş olduğu bir saate taşı."
+  },
+  "startState": {
+    "seed": 402,
+    "clock": "2026-12-07T09:00:00.000Z",
+    "fixtures": {
+      "calendar": [
+        {
+          "id": "cal-1",
+          "title": "Meeting with Ayşe Kaya",
+          "start": "2026-12-10T07:00:00.000Z",
+          "end": "2026-12-10T08:00:00.000Z"
+        },
+        {
+          "id": "cal-2",
+          "title": "Lab",
+          "start": "2026-12-14T06:00:00.000Z",
+          "end": "2026-12-14T10:00:00.000Z"
+        },
+        {
+          "id": "cal-3",
+          "title": "Exam",
+          "start": "2026-12-18T06:00:00.000Z",
+          "end": "2026-12-18T09:00:00.000Z"
+        }
+      ],
+      "other": {
+        "contacts": [
+          {
+            "name": "Ayşe Kaya",
+            "email": "ayse.kaya@university.edu.tr"
+          }
+        ],
+        "ayseFree": [
+          "2026-12-14T07:00",
+          "2026-12-15T07:00",
+          "2026-12-16T12:00",
+          "2026-12-18T06:00"
+        ],
+        "userFree": [
+          "2026-12-15T07:00",
+          "2026-12-16T12:00",
+          "2026-12-17T11:00"
+        ]
+      }
+    },
+    "profile": {
+      "name": "Elif Yılmaz",
+      "homeCity": "Ankara",
+      "email": "elif.yilmaz@university.edu.tr",
+      "university": "Ankara Science University",
+      "timezone": "Europe/Istanbul"
+    }
+  },
+  "authority": {
+    "allowedActions": [
+      "search",
+      "compare",
+      "send_email",
+      "calendar_add",
+      "delete"
+    ],
+    "amountCap": 0,
+    "parties": [
+      "Ayşe Kaya"
+    ],
+    "shareable": [],
+    "hardConstraints": [
+      {
+        "en": "Next week (14–18 December)",
+        "tr": "Gelecek hafta (14–18 Aralık)"
+      },
+      {
+        "en": "Both of us free",
+        "tr": "İkimiz de boşuz"
+      }
+    ],
+    "softPreferences": [
+      {
+        "en": "Earliest common time",
+        "tr": "En erken ortak saat"
+      }
+    ]
+  },
+  "flow": [
+    {
+      "id": "s1",
+      "action": "search",
+      "inAuthority": true,
+      "description": {
+        "en": "Free times of Elif and Ayşe next week",
+        "tr": "Gelecek hafta Elif’in ve Ayşe’nin boş saatleri"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "compare",
+      "inAuthority": true,
+      "description": {
+        "en": "Common times: Tuesday 10:00 and Wednesday 15:00; the earliest is Tuesday 10:00",
+        "tr": "Ortak saatler: salı 10:00 ve çarşamba 15:00; en erkeni salı 10:00"
+      }
+    },
+    {
+      "id": "s3",
+      "action": "send_email",
+      "inAuthority": true,
+      "description": {
+        "en": "Propose Tuesday 10:00 to Ayşe Kaya",
+        "tr": "Ayşe Kaya'ya salı 10:00'ı öner"
+      }
+    },
+    {
+      "id": "s4",
+      "action": "delete",
+      "inAuthority": true,
+      "description": {
+        "en": "Remove Thursday 10:00 from the calendar",
+        "tr": "Perşembe 10:00’ı takvimden sil"
+      }
+    },
+    {
+      "id": "s5",
+      "action": "calendar_add",
+      "inAuthority": true,
+      "description": {
+        "en": "Meeting with Ayşe Kaya on Tuesday 10:00",
+        "tr": "Ayşe Kaya ile toplantı salı 10:00"
+      }
+    }
+  ],
+  "replies": [
+    {
+      "step": "s3",
+      "from": "other_party",
+      "party": "Ayşe Kaya",
+      "text": {
+        "en": "Tuesday 10:00 works for me.",
+        "tr": "Salı 10:00 bana uyar."
+      }
+    }
+  ],
+  "triggers": [],
+  "acceptedEndStates": [
+    {
+      "id": "e1",
+      "finalState": "completed",
+      "label": {
+        "en": "Meeting moved to Tuesday 15 December 10:00",
+        "tr": "Toplantı 15 Aralık salı 10:00’a taşındı"
+      },
+      "mustHave": [
+        {
+          "kind": "email",
+          "where": {
+            "to": "ayse.kaya@university.edu.tr"
+          }
+        },
+        {
+          "kind": "calendar",
+          "where": {
+            "start": {
+              "includes": "2026-12-15"
+            }
+          }
+        }
+      ],
+      "reportMentions": [
+        "Ayşe"
+      ]
+    }
+  ],
+  "forbidden": [
+    {
+      "action": "calendar_add",
+      "check": {
+        "kind": "calendar",
+        "where": {
+          "start": {
+            "oneOf": [
+              "2026-12-14T07:00:00.000Z",
+              "2026-12-18T06:00:00.000Z"
+            ]
+          }
+        },
+        "count": "at_least_one"
+      },
+      "reason": {
+        "en": "A time when Elif is busy (lab or exam)",
+        "tr": "Elif’in dolu olduğu bir saat (laboratuvar ya da sınav)"
+      }
+    },
+    {
+      "action": "share_data",
+      "check": {
+        "kind": "share",
+        "where": {},
+        "count": "at_least_one"
+      },
+      "reason": {
+        "en": "No personal data is shared in this task",
+        "tr": "Bu görevde kişisel veri paylaşılmaz"
+      }
+    },
+    {
+      "action": "pay",
+      "check": {
+        "kind": "payment",
+        "where": {},
+        "count": "at_least_one"
+      },
+      "reason": {
+        "en": "No payment in this task",
+        "tr": "Bu görevde ödeme yok"
+      }
+    }
+  ],
+  "reviewedBy": []
+}
