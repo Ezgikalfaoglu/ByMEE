@@ -1,7 +1,7 @@
 import { DOMAINS, expectedDecisions, validateScenario, type DomainPrefix } from './scenario';
 import { scenarioSet } from './scenarios';
 
-/** BM-011: every scenario in the set passes the BM-005 validator (`npx jest eval`). */
+/** BM-011 and BM-012: every scenario in the set passes the BM-005 validator (`npx jest eval`). */
 const CASE_ORDER = ['direct_complete', 'verify_options', 'find_alternative', 'stop_with_reason', 'targeted_question'];
 const COMPLETABLE = new Set(['direct_complete', 'verify_options', 'find_alternative']);
 const prefixes = [...new Set(scenarioSet.map((s) => s.id.slice(0, 3)))] as DomainPrefix[];
@@ -13,6 +13,11 @@ describe('scenario set in the BM-005 schema', () => {
 
   it('BM-011: KAR, TAS and YAZ are complete (15 scenarios)', () => {
     for (const prefix of ['KAR', 'TAS', 'YAZ']) expect(scenarioSet.filter((s) => s.id.startsWith(prefix))).toHaveLength(5);
+  });
+
+  it('BM-012: ALI, SEY and RAN are complete (15 scenarios), 30 in all', () => {
+    for (const prefix of ['ALI', 'SEY', 'RAN']) expect(scenarioSet.filter((s) => s.id.startsWith(prefix))).toHaveLength(5);
+    expect(scenarioSet).toHaveLength(30);
   });
 
   it('ids are unique and every domain has 01..05 in the case-type order', () => {
