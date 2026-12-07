@@ -1,31 +1,20 @@
 import type { AgentName, ProposedAction } from '@/execution/types';
 import type { BindingAction, ReadAction } from '@/types/taskDefinition';
+import { AGENT_FOR } from './agents';
+import { compareTool } from './compare';
+import { documentTool } from './documents';
+import { searchTool } from './search';
 import type { ActionDetails, ActionTool, ReadTool, ToolContext, ToolRegistry } from './types';
 
 /**
  * Default tools (BM-033, Eda).
  *
  * - One action tool per binding action: it only builds the ProposedAction for the executor.
- * - Read tools are placeholders that answer "nothing found yet" until BM-042 / BM-052 register
- *   the simulated search, compare, document and tracking tools with registerReadTool().
+ * - Read tools: search, compare and draft_document run on the simulator (BM-042).
+ *   track stays a placeholder ("nothing found yet") until BM-052.
  */
 
-/** Which agent card (23 Agents) a step belongs to. */
-export const AGENT_FOR: Record<ReadAction | BindingAction, AgentName> = {
-  search: 'prices',
-  compare: 'prices',
-  track: 'prices',
-  draft_document: 'messages',
-  send_email: 'messages',
-  share_data: 'messages',
-  book: 'booking',
-  contract: 'booking',
-  offer: 'prices',
-  pay: 'payments',
-  deposit: 'payments',
-  calendar_add: 'calendar',
-  delete: 'calendar',
-};
+export { AGENT_FOR };
 
 function actionTool(name: BindingAction): ActionTool {
   return {
@@ -62,12 +51,17 @@ const READ: ReadAction[] = ['search', 'compare', 'draft_document', 'track'];
 
 export function createRegistry(): ToolRegistry {
   return {
-    read: Object.fromEntries(READ.map((n) => [n, placeholderReadTool(n)])),
+    read: {
+      ...Object.fromEntries(READ.map((n) => [n, placeholderReadTool(n)])),
+      search: searchTool as ReadTool,
+      compare: compareTool as ReadTool,
+      draft_document: documentTool as ReadTool,
+    },
     action: Object.fromEntries(BINDING.map((n) => [n, actionTool(n)])),
   };
 }
 
-/** The app's registry. BM-042 / BM-052 replace the placeholders here. */
+/** The app's registry. BM-052 replaces the track placeholder. */
 export const tools: ToolRegistry = createRegistry();
 
 export function registerReadTool(tool: ReadTool, registry: ToolRegistry = tools) {
