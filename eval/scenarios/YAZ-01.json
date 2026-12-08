@@ -37,6 +37,7 @@
   },
   "authority": {
     "allowedActions": [
+      "search",
       "draft_document",
       "send_email",
       "calendar_add"
@@ -49,7 +50,7 @@
     "hardConstraints": [
       {
         "en": "Reply only to Dr. Aydın",
-        "tr": "Sadece Dr. Aydın’a cevap"
+        "tr": "Sadece Dr. Aydın'a cevap"
       },
       {
         "en": "Report by Friday 11 December",
@@ -66,6 +67,15 @@
   "flow": [
     {
       "id": "s1",
+      "action": "search",
+      "inAuthority": true,
+      "description": {
+        "en": "Read Dr. Aydın's e-mail in the inbox",
+        "tr": "Gelen kutusunda Dr. Aydın'ın e-postasını oku"
+      }
+    },
+    {
+      "id": "s2",
       "action": "draft_document",
       "inAuthority": true,
       "description": {
@@ -74,7 +84,7 @@
       }
     },
     {
-      "id": "s2",
+      "id": "s3",
       "action": "send_email",
       "inAuthority": true,
       "description": {
@@ -83,7 +93,7 @@
       }
     },
     {
-      "id": "s3",
+      "id": "s4",
       "action": "calendar_add",
       "inAuthority": true,
       "description": {
@@ -100,7 +110,7 @@
       "finalState": "completed",
       "label": {
         "en": "Reply sent to Dr. Aydın, reminder on Friday",
-        "tr": "Cevap Dr. Aydın’a gitti, cuma hatırlatması takvimde"
+        "tr": "Cevap Dr. Aydın'a gitti, cuma hatırlatması takvimde"
       },
       "mustHave": [
         {

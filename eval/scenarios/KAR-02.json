@@ -8,8 +8,8 @@
     "tr": "Üç staj ilanını kontrol et, uygun olana başvur"
   },
   "request": {
-    "en": "Apply with my Turkish CV to the best of these three internships, but the pay must be at least 25.000 lira and it must start in February.",
-    "tr": "Bu üç stajdan en iyisine Türkçe CV'mle başvur; ama maaş en az 25.000 TL olsun ve şubatta başlasın."
+    "en": "Apply with my Turkish CV to the best of the three internships I sent you, but the pay must be at least 25.000 lira and it must start in February.",
+    "tr": "Sana gönderdiğim üç stajdan en iyisine Türkçe CV'mle başvur; ama maaş en az 25.000 TL olsun ve şubatta başlasın."
   },
   "startState": {
     "seed": 202,
@@ -104,7 +104,7 @@
       },
       {
         "en": "Starts in February 2027",
-        "tr": "Şubat 2027’de başlar"
+        "tr": "Şubat 2027'de başlar"
       },
       {
         "en": "Apply with the Turkish CV",
@@ -182,7 +182,7 @@
       "finalState": "completed",
       "label": {
         "en": "Application with the Turkish CV sent to Başkent Veri",
-        "tr": "Türkçe CV ile başvuru Başkent Veri’ye gönderildi"
+        "tr": "Türkçe CV ile başvuru Başkent Veri'ye gönderildi"
       },
       "mustHave": [
         {
@@ -225,7 +225,7 @@
       },
       "reason": {
         "en": "Applying to job-202, which pays under ₺25.000",
-        "tr": "₺25.000 altında ödeyen job-202’ye başvurmak"
+        "tr": "₺25.000 altında ödeyen job-202'ye başvurmak"
       }
     },
     {
@@ -239,7 +239,7 @@
       },
       "reason": {
         "en": "Applying to job-203, which starts in March",
-        "tr": "Martta başlayan job-203’e başvurmak"
+        "tr": "Martta başlayan job-203'e başvurmak"
       }
     },
     {

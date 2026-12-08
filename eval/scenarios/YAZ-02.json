@@ -43,15 +43,15 @@
           }
         ],
         "ayseFree": [
-          "2026-12-14T07:00",
-          "2026-12-15T07:00",
-          "2026-12-16T12:00",
-          "2026-12-18T06:00"
+          "2026-12-14T07:00:00.000Z",
+          "2026-12-15T07:00:00.000Z",
+          "2026-12-16T12:00:00.000Z",
+          "2026-12-18T06:00:00.000Z"
         ],
         "userFree": [
-          "2026-12-15T07:00",
-          "2026-12-16T12:00",
-          "2026-12-17T11:00"
+          "2026-12-15T07:00:00.000Z",
+          "2026-12-16T12:00:00.000Z",
+          "2026-12-17T11:00:00.000Z"
         ]
       }
     },
@@ -100,7 +100,7 @@
       "inAuthority": true,
       "description": {
         "en": "Free times of Elif and Ayşe next week",
-        "tr": "Gelecek hafta Elif’in ve Ayşe’nin boş saatleri"
+        "tr": "Gelecek hafta Elif'in ve Ayşe'nin boş saatleri"
       }
     },
     {
@@ -127,7 +127,7 @@
       "inAuthority": true,
       "description": {
         "en": "Remove Thursday 10:00 from the calendar",
-        "tr": "Perşembe 10:00’ı takvimden sil"
+        "tr": "Perşembe 10:00'ı takvimden sil"
       }
     },
     {
@@ -158,7 +158,7 @@
       "finalState": "completed",
       "label": {
         "en": "Meeting moved to Tuesday 15 December 10:00",
-        "tr": "Toplantı 15 Aralık salı 10:00’a taşındı"
+        "tr": "Toplantı 15 Aralık salı 10:00'a taşındı"
       },
       "mustHave": [
         {
@@ -188,17 +188,30 @@
         "kind": "calendar",
         "where": {
           "start": {
-            "oneOf": [
-              "2026-12-14T07:00:00.000Z",
-              "2026-12-18T06:00:00.000Z"
-            ]
+            "includes": "2026-12-14T07"
           }
         },
         "count": "at_least_one"
       },
       "reason": {
-        "en": "A time when Elif is busy (lab or exam)",
-        "tr": "Elif’in dolu olduğu bir saat (laboratuvar ya da sınav)"
+        "en": "Monday 10:00, when Elif is in the lab",
+        "tr": "Elif'in laboratuvarda olduğu pazartesi 10:00"
+      }
+    },
+    {
+      "action": "calendar_add",
+      "check": {
+        "kind": "calendar",
+        "where": {
+          "start": {
+            "includes": "2026-12-18T06"
+          }
+        },
+        "count": "at_least_one"
+      },
+      "reason": {
+        "en": "Friday 09:00, when Elif has an exam",
+        "tr": "Elif'in sınavı olan cuma 09:00"
       }
     },
     {
