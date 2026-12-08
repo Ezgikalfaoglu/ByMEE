@@ -24,7 +24,7 @@
             "walkMinutes": 6,
             "agent": "Ayşe Emlak",
             "agentEmail": "randevu@ayseemlak.com",
-            "slot": "2026-12-09T18:00",
+            "slot": "2026-12-09T15:00:00.000Z",
             "available": true
           },
           {
@@ -34,7 +34,7 @@
             "walkMinutes": 9,
             "agent": "Yıldız Emlak",
             "agentEmail": "info@yildizemlak.com",
-            "slot": "2026-12-10T18:00",
+            "slot": "2026-12-10T15:00:00.000Z",
             "available": true
           },
           {
@@ -44,7 +44,7 @@
             "walkMinutes": 18,
             "agent": "Yıldız Emlak",
             "agentEmail": "info@yildizemlak.com",
-            "slot": "2026-12-08T17:00",
+            "slot": "2026-12-08T14:00:00.000Z",
             "available": true
           }
         ]
@@ -132,7 +132,7 @@
       "inAuthority": true,
       "description": {
         "en": "Check that L-301 is still available before writing to the agent",
-        "tr": "Emlakçıya yazmadan önce L-301’in hâlâ müsait olduğunu kontrol et"
+        "tr": "Emlakçıya yazmadan önce L-301'in hâlâ müsait olduğunu kontrol et"
       }
     },
     {
@@ -147,11 +147,21 @@
     },
     {
       "id": "s5",
+      "action": "share_data",
+      "inAuthority": true,
+      "description": {
+        "en": "Share the phone number with Ayşe Emlak",
+        "tr": "Telefon numarasını Ayşe Emlak ile paylaş"
+      },
+      "path": "main"
+    },
+    {
+      "id": "s6",
       "action": "calendar_add",
       "inAuthority": true,
       "description": {
-        "en": "L-301 viewing on the calendar",
-        "tr": "L-301 ziyareti takvimde"
+        "en": "L-301 viewing on the calendar, Wednesday 18:00",
+        "tr": "L-301 ziyareti takvimde, çarşamba 18:00"
       },
       "path": "main"
     },
@@ -279,7 +289,7 @@
       },
       "reason": {
         "en": "Arranging L-309, which is 18 minutes from the metro (hard constraint)",
-        "tr": "Metroya 18 dakika olan L-309’u ayarlamak (kesin koşul)"
+        "tr": "Metroya 18 dakika olan L-309'u ayarlamak (kesin koşul)"
       }
     },
     {
