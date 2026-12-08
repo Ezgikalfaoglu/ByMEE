@@ -11,14 +11,22 @@
  * blocked never runs. Every call writes a LogEntry (time, actor, result).
  * The decision itself is `check()` in checks.ts (BM-037) over the BM-013 rules.
  * Tools are simulated: running an action only records a transaction id.
+ *
+ * BM-045: right before a binding action runs, `recheck()` compares the latest
+ * price, availability and terms with the proposal. A change means nothing runs:
+ * the proposal keeps waiting with `recheck.changed`, the plan pauses and 22
+ * opens 41. Transaction ids go through `withIdempotency`, so a repeated approve
+ * never runs the tool twice.
  */
 
 import { readRule } from '@/features/authority/data/authority.mock';
 import type { AuthorityRule } from '@/features/authority/types';
-import { clone, nextId, nowIso, run, type Result } from '@/services';
+import { clone, nowIso, run, type Result } from '@/services';
 import type { Condition, Id } from '@/types/common';
 import { HARD_CAP, check } from './checks';
+import { newTransactionId, resetIdempotency, withIdempotency } from './idempotency';
 import { appendLog } from './log';
+import { describeDiff, recheck, resetRecheck, type RecheckResult } from './recheck';
 import type { ActionStatus, Approval, ApprovalChannel, Decision, ProposedAction } from './types';
 
 export type ExecutorConfig = {
@@ -55,10 +63,9 @@ export type Proposal = {
   decision: Decision;
   status: ActionStatus;
   approval: Approval | null;
+  /** Result of the last re-check before running (BM-045); set when it found a change. */
+  recheck?: RecheckResult;
 };
-
-const proposals = new Map<Id, Proposal>();
-const approvals: Approval[] = [];
 
 export class ExecutorError extends Error {
   constructor(message: string, readonly actionId: Id) {
@@ -66,6 +73,17 @@ export class ExecutorError extends Error {
     this.name = 'ExecutorError';
   }
 }
+
+/** The re-check found a change: nothing ran, the task should show 41 Plan changed. */
+export class PlanChangedError extends ExecutorError {
+  constructor(actionId: Id, readonly result: RecheckResult) {
+    super(`Changed before running: ${describeDiff(result.diff)}`, actionId);
+    this.name = 'PlanChangedError';
+  }
+}
+
+const proposals = new Map<Id, Proposal>();
+const approvals: Approval[] = [];
 
 /** Pure decision for an action under a rule (null = no rule): the BM-037 checks with the executor's globals. */
 export function decide(action: ProposedAction, rule: AuthorityRule | null, now: Date = config.now()): Decision {
@@ -82,7 +100,7 @@ export function proposeNow(action: ProposedAction): Decision {
 
   if (decision.result === 'allowed') {
     proposal.status = config.dryRun ? 'waiting' : 'done';
-    const transactionId = config.dryRun ? null : nextId('tx');
+    const transactionId = config.dryRun ? null : withIdempotency(action.id, newTransactionId);
     proposal.approval = transactionId
       ? { actionId: action.id, decision: 'approved', approvedBy: 'you', channel: 'tap', transactionId, at: nowIso() }
       : null;
@@ -154,7 +172,26 @@ export function approveNow(actionId: Id, channel: ApprovalChannel, transcript?: 
   if (proposal.status === 'cancelled') throw new ExecutorError('This action was cancelled', actionId);
   if (dataShared && proposal.action.type === 'share_data') proposal.action.data = [...dataShared];
 
-  const transactionId = config.dryRun ? null : nextId('tx');
+  // BM-045: the latest terms right before acting. A change pauses the task instead of running.
+  const checked = recheck(proposal.action);
+  if (checked.changed) {
+    proposal.recheck = checked;
+    proposal.status = 'waiting';
+    appendLog({
+      taskId: proposal.action.taskId,
+      actionId,
+      title: `${proposal.action.title} · changed before running`,
+      actor: 'beemy',
+      status: 'waiting',
+      amount: proposal.action.amount,
+      ruleId: proposal.decision.ruleId,
+      result: `plan changed · ${describeDiff(checked.diff)}`,
+    });
+    throw new PlanChangedError(actionId, checked);
+  }
+  proposal.recheck = undefined;
+
+  const transactionId = config.dryRun ? null : withIdempotency(actionId, newTransactionId);
   const approval: Approval = {
     actionId,
     decision: 'approved',
@@ -228,6 +265,11 @@ export function readProposal(actionId: Id): Proposal | null {
   return proposal ? clone(proposal) : null;
 }
 
+/** Every proposal so far, e.g. to cancel the pending ones on 40 Emergency stop. */
+export function readProposals(): Proposal[] {
+  return clone([...proposals.values()]);
+}
+
 export function readApprovals(): Approval[] {
   return clone(approvals);
 }
@@ -237,4 +279,6 @@ export function resetExecutor() {
   proposals.clear();
   approvals.length = 0;
   config = { ...defaults };
+  resetIdempotency();
+  resetRecheck();
 }

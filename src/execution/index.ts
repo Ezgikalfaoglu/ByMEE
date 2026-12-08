@@ -1,5 +1,6 @@
 export {
   ExecutorError,
+  PlanChangedError,
   approve,
   approveNow,
   cancel,
@@ -11,8 +12,12 @@ export {
   proposeNow,
   readApprovals,
   readProposal,
+  readProposals,
   resetExecutor,
 } from './executor';
+export { FRESH_FOR_MS, configureRecheck, describeDiff, isFresh, recheck, resetRecheck, setLatestTerms } from './recheck';
+export type { LatestTerms, RecheckConfig, RecheckDiff, RecheckField, RecheckResult } from './recheck';
+export { hasRun, newTransactionId, resetIdempotency, withIdempotency } from './idempotency';
 export type { ExecutorConfig, Proposal } from './executor';
 export { appendLog, readLog, readLogEntry, resetLog } from './log';
 export type { LogInput } from './log';

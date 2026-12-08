@@ -138,4 +138,49 @@ export type QuestionAnswer = {
 };
 
 /** useI18n().t — the screens build their texts from it (BM-006 en.json / tr.json). */
+/** One row of "This will stop" on 40 Emergency stop (BM-047). */
+export type StoppableTask = {
+  id: Id;
+  title: string;
+  /** Second line: what the task is doing. 'watch' shows "{n} items". */
+  kind: 'booking' | 'payment' | 'watch';
+  count?: number;
+  status: 'running' | 'waiting';
+};
+
+/** What taskService.stopAll did (BM-047). */
+export type StopResult = {
+  stopped: StoppableTask[];
+  /** Tasks that did not stop; the screen shows them with "Some tasks didn't stop." */
+  failed: StoppableTask[];
+  /** Pending executor actions that were cancelled. */
+  cancelledActions: Id[];
+  /** The single "Emergency stop" log entry. */
+  logEntryId: Id;
+};
+
+/** One constraint on 42 No valid option (BM-048): why it blocked, or "Fine". */
+export type Blocker = {
+  id: Id;
+  constraint: string;
+  reason: string;
+  status: 'blocked' | 'ok';
+};
+
+/** A chip on 42: one constraint Beemy could relax, only if the user picks it. */
+export type Suggestion = {
+  id: Id;
+  label: string;
+  kind: 'time' | 'place' | 'budget';
+  /** Budget chips: the new per-person or total amount; above the rule's limit it goes through 43. */
+  amount?: Money;
+};
+
+export type TaskBlockers = {
+  taskId: Id;
+  title: string;
+  blockers: Blocker[];
+  suggestions: Suggestion[];
+};
+
 export type Translate = (key: string, params?: Record<string, string | number>) => string;

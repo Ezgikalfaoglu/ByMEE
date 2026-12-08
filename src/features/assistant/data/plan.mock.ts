@@ -44,11 +44,14 @@ export type NowCard = {
 export type Plan = {
   taskId: Id;
   title: string;
-  status: 'running' | 'waiting' | 'done' | 'changed' | 'stopped';
+  /** 'paused' after 40 Emergency stop; 'stopped' after 42 or a cancelled step. */
+  status: 'running' | 'waiting' | 'done' | 'changed' | 'stopped' | 'paused';
   steps: Step[];
   now: NowCard | null;
   /** Set by the re-check (BM-045) when the plan no longer holds → 41 Plan changed. */
   recheckFailed: boolean;
+  /** Nothing fits the constraints → 42 No valid option (BM-048). Optional: the planner (BM-033) does not set it. */
+  noValidOption?: boolean;
 };
 
 export type AgentStatus = 'done' | 'working' | 'needs_you' | 'blocked';
@@ -103,6 +106,7 @@ export const samplePlan: Plan = {
     ],
   },
   recheckFailed: false,
+  noValidOption: false,
 };
 
 const plans = new Map<Id, Plan>();
@@ -204,6 +208,7 @@ export function limitsFor(taskId: Id): AgentLimits {
  */
 export function advancePlan(taskId: Id): Plan {
   const plan = stored(taskId);
+  if (plan.status === 'paused' || plan.status === 'stopped' || plan.noValidOption) return clone(plan);
   const pending = plan.now?.prices.find((p) => p.price === null);
   if (pending) {
     pending.price = 9870;
@@ -222,7 +227,12 @@ export function advancePlan(taskId: Id): Plan {
   const waiting = plan.steps.find((s) => s.status === 'waiting');
   if (waiting?.actionId) {
     const proposal = readProposal(waiting.actionId);
-    if (proposal?.status === 'done') {
+    if (proposal?.recheck?.changed) {
+      // BM-045: the re-check right before running found a change → 41 Plan changed.
+      waiting.detail = `Changed: ${proposal.recheck.diff.map((d) => d.field).join(', ')}`;
+      plan.recheckFailed = true;
+      plan.status = 'changed';
+    } else if (proposal?.status === 'done') {
       waiting.status = 'done';
       waiting.detail = `You approved · ${STEP_AGENT_LABELS[waiting.agent]}`;
       waiting.at = '2026-06-01T09:25:00.000Z';
@@ -256,6 +266,55 @@ export function completePlan(taskId: Id): Plan {
   plan.now = null;
   plan.status = 'done';
   return clone(plan);
+}
+
+/** Test and demo helper: nothing fits the constraints → the screen opens 42 No valid option (BM-048). */
+export function failOptions(taskId: Id): Plan {
+  const plan = stored(taskId);
+  plan.noValidOption = true;
+  plan.status = 'stopped';
+  plan.now = null;
+  return clone(plan);
+}
+
+/** 40 Emergency stop: every running or waiting plan pauses. Returns the ids that changed. */
+export function pausePlans(): Id[] {
+  const paused: Id[] = [];
+  for (const plan of plans.values()) {
+    if (plan.status === 'running' || plan.status === 'waiting') {
+      plan.status = 'paused';
+      paused.push(plan.taskId);
+    }
+  }
+  return paused;
+}
+
+/** "Resume all" after an emergency stop: paused plans run again (waiting if a step still waits). */
+export function resumePlans(): Id[] {
+  const resumed: Id[] = [];
+  for (const plan of plans.values()) {
+    if (plan.status !== 'paused') continue;
+    plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : 'running';
+    lastChange.set(plan.taskId, Date.now());
+    resumed.push(plan.taskId);
+  }
+  return resumed;
+}
+
+/** 42 "Stop this task": the task ends with status stopped. */
+export function stopPlan(taskId: Id): Plan {
+  const plan = stored(taskId);
+  plan.status = 'stopped';
+  plan.now = null;
+  return clone(plan);
+}
+
+/** 42 "Try with these changes": the plan starts over with the new definition. */
+export function restartPlan(taskId: Id): Plan {
+  const fresh: Plan = { ...clone(samplePlan), taskId, title: stored(taskId).title };
+  plans.set(taskId, fresh);
+  lastChange.set(taskId, Date.now());
+  return clone(fresh);
 }
 
 /** Test helper: the re-check (BM-045) failed → 41 Plan changed. */

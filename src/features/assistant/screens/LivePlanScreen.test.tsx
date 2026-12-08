@@ -4,7 +4,7 @@ import { I18nProvider } from '@/i18n';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import { approveNow, cancelNow, proposeNow, resetExecutor } from '@/execution/executor';
 import { sampleBookingAction } from '../../authority/data/actions.mock';
-import { advancePlan, completePlan, failRecheck, readPlan, resetPlanMock } from '../data/plan.mock';
+import { advancePlan, completePlan, failOptions, failRecheck, readPlan, resetPlanMock } from '../data/plan.mock';
 import { LivePlanScreen } from './LivePlanScreen';
 
 // Every screen reads its texts through useI18n(); tests render in English.
@@ -33,7 +33,7 @@ afterEach(async () => {
 function handlers() {
   return {
     onBack: jest.fn(), onAgents: jest.fn(), onApprove: jest.fn(), onLogEntry: jest.fn(), onChangePlan: jest.fn(),
-    onStop: jest.fn(), onCompleted: jest.fn(), onPlanChanged: jest.fn(), onNeedsApproval: jest.fn(),
+    onStop: jest.fn(), onCompleted: jest.fn(), onPlanChanged: jest.fn(), onNoValidOption: jest.fn(), onNeedsApproval: jest.fn(),
   };
 }
 
@@ -126,6 +126,16 @@ describe('22 · Live plan (BM-034)', () => {
       await new Promise((r) => setTimeout(r, 80));
     });
     expect(h.onPlanChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing fits the constraints → 42 No valid option (BM-048)', async () => {
+    const h = await renderScreen({ pollIntervalMs: 30 });
+    failOptions('demo');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+    expect(h.onNoValidOption).toHaveBeenCalledTimes(1);
+    expect(h.onPlanChanged).not.toHaveBeenCalled();
   });
 
   it('a failed poll keeps the last state and shows "Reconnecting…"', async () => {
