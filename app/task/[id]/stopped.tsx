@@ -1,15 +1,20 @@
-import { ComingSoon } from '@/navigation/ComingSoon';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { NoValidOptionScreen } from '@/features/authority';
 
 /** 42 · No valid option (BM-048, Berfin). Figma frame: 42 · BM-048 · No valid option · Berfin */
 export default function NoValidOptionRoute() {
+  const router = useRouter();
+  const { id = 'demo' } = useLocalSearchParams<{ id: string }>();
   return (
-    <ComingSoon
-      id="42"
-      name="No valid option"
-      header
-      links={[
-        { label: "Try with these changes → 22", href: "/task/demo" }
-      ]}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <NoValidOptionScreen
+        taskId={id}
+        onBack={() => router.back()}
+        onTried={() => router.replace(`/task/${id}`)}
+        onStopped={() => router.replace('/tasks')}
+        onNeedsLimit={() => router.push(`/task/${id}/new-limit`)}
+      />
+    </>
   );
 }

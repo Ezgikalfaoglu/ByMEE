@@ -1,15 +1,19 @@
-import { ComingSoon } from '@/navigation/ComingSoon';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { EmergencyStopScreen } from '@/features/authority';
 
 /** 40 · Emergency stop (BM-047, Berfin). Figma frame: 40 · BM-047 · Emergency stop · Berfin */
 export default function EmergencyStopRoute() {
+  const router = useRouter();
+  const { id = 'demo' } = useLocalSearchParams<{ id: string }>();
   return (
-    <ComingSoon
-      id="40"
-      name="Emergency stop"
-      header
-      links={[
-        { label: "Cancel → 22", href: "/task/demo" }
-      ]}
-    />
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <EmergencyStopScreen
+        taskId={id}
+        onCancel={() => router.back()}
+        onResumed={() => router.back()}
+        onDone={() => router.replace('/home')}
+      />
+    </>
   );
 }

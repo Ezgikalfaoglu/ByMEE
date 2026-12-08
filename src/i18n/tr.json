@@ -260,5 +260,52 @@
     "loading": "Yükleniyor…",
     "loadError": "Yükleyemedim. Tekrar dene.",
     "retry": "Tekrar dene"
+  },
+  "stop": {
+    "back": "Geri",
+    "title": "Acil durdurma",
+    "question": "Her şeyi durdurayım mı?",
+    "explanation": "Tüm görevleri hemen duraklatır, geri alabildiklerimi geri alırım.",
+    "hold": "2 saniye basılı tut",
+    "holdA11y": "Her şeyi durdur. 2 saniye basılı tut ya da çift dokunup basılı tut.",
+    "willStop": "Durdurulacaklar",
+    "kind": {
+      "booking": "Rezervasyon",
+      "payment": "Ödeme",
+      "watch": "{n} öğe"
+    },
+    "status": {
+      "running": "Çalışıyor",
+      "waiting": "Bekliyor",
+      "paused": "Duraklatıldı"
+    },
+    "cancel": "Vazgeç",
+    "stopping": "Durduruluyor…",
+    "paused": "Her şey duraklatıldı.",
+    "pausedNote": "Bekleyen işlemler iptal edildi. Geri alabildiklerimi geri aldım; liste kayıtta.",
+    "resumeAll": "Hepsini sürdür",
+    "done": "Tamam",
+    "error": "Bazı görevler durmadı. Tekrar dene.",
+    "loading": "Yükleniyor…",
+    "loadError": "Görevler yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "offline": "Çevrimdışısın."
+  },
+  "noOption": {
+    "back": "Geri",
+    "heading": "Uygun bir seçenek bulamadım",
+    "blocked": "Neye takıldı",
+    "fine": "Uygun",
+    "suggest": "Şöyle deneyeyim mi…",
+    "tryChanges": "Bu değişikliklerle dene",
+    "stopTask": "Bu görevi durdur",
+    "trying": "Deneniyor…",
+    "tryFailed": "Olmadı. Hiçbir şey değişmedi.",
+    "stopFailed": "Olmadı. Görev hâlâ açık.",
+    "stopped": "Görev durduruldu.",
+    "loading": "Yükleniyor…",
+    "loadError": "Yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "offline": "Çevrimdışısın."
   }
 }

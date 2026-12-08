@@ -260,5 +260,52 @@
     "loading": "Loading…",
     "loadError": "Couldn't load this. Try again.",
     "retry": "Try again"
+  },
+  "stop": {
+    "back": "Back",
+    "title": "Emergency stop",
+    "question": "Stop everything?",
+    "explanation": "I'll pause all tasks right away and undo what I can.",
+    "hold": "Hold for 2 seconds",
+    "holdA11y": "Stop everything. Press and hold for 2 seconds, or double-tap and hold.",
+    "willStop": "This will stop",
+    "kind": {
+      "booking": "Booking",
+      "payment": "Payment",
+      "watch": "{n} items"
+    },
+    "status": {
+      "running": "Running",
+      "waiting": "Waiting",
+      "paused": "Paused"
+    },
+    "cancel": "Cancel",
+    "stopping": "Stopping…",
+    "paused": "Everything is paused.",
+    "pausedNote": "Pending actions are cancelled. I undid what I could; the log has the list.",
+    "resumeAll": "Resume all",
+    "done": "Done",
+    "error": "Some tasks didn't stop. Try again.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load the tasks. Try again.",
+    "retry": "Try again",
+    "offline": "You're offline."
+  },
+  "noOption": {
+    "back": "Back",
+    "heading": "I couldn't find a match",
+    "blocked": "What blocked it",
+    "fine": "Fine",
+    "suggest": "Should I try with…",
+    "tryChanges": "Try with these changes",
+    "stopTask": "Stop this task",
+    "trying": "Trying…",
+    "tryFailed": "That didn't work. Nothing changed.",
+    "stopFailed": "That didn't work. The task is still open.",
+    "stopped": "Task stopped.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load this. Try again.",
+    "retry": "Try again",
+    "offline": "You're offline."
   }
 }

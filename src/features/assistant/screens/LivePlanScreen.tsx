@@ -6,8 +6,8 @@
  * with the agent and live price chips; the plan timeline (done, running,
  * waiting for approval with the amber "Approval" badge, next); "Change the
  * plan" and the red stop. Subscribes to task updates (polling in the mock),
- * replaces itself with 44 when every step is done and opens 41 when the
- * re-check fails. Nothing stops until 40 is confirmed.
+ * replaces itself with 44 when every step is done, opens 41 when the
+ * re-check fails and 42 when nothing fits. Nothing stops until 40 is confirmed.
  */
 
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -43,6 +43,8 @@ export type LivePlanScreenProps = {
   onCompleted: (plan: Plan) => void;
   /** Re-check failed → 41 Plan changed. */
   onPlanChanged: (plan: Plan) => void;
+  /** Nothing fits the constraints → 42 No valid option. */
+  onNoValidOption?: (plan: Plan) => void;
   /** A step started waiting for approval: the route sends the push (BM-006). */
   onNeedsApproval?: (step: Step) => void;
   offline?: boolean;
@@ -60,6 +62,7 @@ export function LivePlanScreen({
   onStop,
   onCompleted,
   onPlanChanged,
+  onNoValidOption,
   onNeedsApproval,
   offline = false,
   pollIntervalMs = 3000,
@@ -86,12 +89,15 @@ export function LivePlanScreen({
       if (next.recheckFailed) {
         navigated.current = true;
         onPlanChanged(next);
+      } else if (next.noValidOption && onNoValidOption) {
+        navigated.current = true;
+        onNoValidOption(next);
       } else if (next.steps.length && next.steps.every((s) => s.status === 'done')) {
         navigated.current = true;
         onCompleted(next);
       }
     },
-    [onCompleted, onPlanChanged, onNeedsApproval],
+    [onCompleted, onPlanChanged, onNoValidOption, onNeedsApproval],
   );
 
   const load = useCallback(async () => {
