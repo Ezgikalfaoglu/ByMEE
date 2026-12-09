@@ -16,6 +16,7 @@ export const livePlanTexts = (t: Translate) => ({
   changePlan: t('livePlan.changePlan'),
   stop: t('livePlan.stop'),
   reconnecting: t('livePlan.reconnecting'),
+  checking: t('livePlan.checking'),
   offline: t('livePlan.offline'),
   loading: t('livePlan.loading'),
   loadError: t('livePlan.loadError'),

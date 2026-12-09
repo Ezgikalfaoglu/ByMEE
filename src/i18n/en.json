@@ -240,7 +240,8 @@
     "offline": "Offline",
     "loading": "Loading…",
     "loadError": "Couldn't load this. Try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "checking": "Checking the booking…"
   },
   "agents": {
     "back": "Back",
@@ -307,5 +308,53 @@
     "loadError": "Couldn't load this. Try again.",
     "retry": "Try again",
     "offline": "You're offline."
+  },
+  "replan": {
+    "back": "Back",
+    "heading": "The plan changed",
+    "before": "Before",
+    "beforeA11y": "Was {value}",
+    "now": "Now",
+    "changes": "What this changes",
+    "accept": "Accept the new plan",
+    "others": "Show other flights",
+    "accepting": "Accepting…",
+    "failed": "That didn't work. Nothing changed.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load this. Try again.",
+    "retry": "Try again",
+    "offline": "You're offline."
+  },
+  "newLimit": {
+    "back": "Back",
+    "heading": "This needs a higher limit",
+    "now": "Now",
+    "new": "New",
+    "label": "New limit",
+    "onlyThisTask": "Only for this task",
+    "expires": "Expires in 24 hours",
+    "globalWarning": "This changes your limit for all tasks.",
+    "note": "The ticket is {amount}. I'll still ask before paying.",
+    "set": "Set {amount}",
+    "keep": "Keep {amount}",
+    "failed": "That didn't work. Your limit didn't change.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load this. Try again.",
+    "retry": "Try again",
+    "offline": "You're offline."
+  },
+  "result": {
+    "done": "Done!",
+    "summary": "Your {title} is booked. I saved you {h} h {m} min of work.",
+    "confirmed": "Confirmed",
+    "paid": "Paid",
+    "saved": "Saved by price tracking",
+    "learned": "I learned",
+    "seeLog": "See the log",
+    "home": "Home",
+    "checking": "Checking the booking…",
+    "loading": "Loading…",
+    "loadError": "Couldn't load this. Try again.",
+    "retry": "Try again"
   }
 }

@@ -231,6 +231,13 @@ export function setLastCheck(actionId: Id, at: IsoDateTime) {
   stored(actionId).lastCheckAt = at;
 }
 
+/** 43 New limit: the payment's auto limit follows the raised limit, so 37's reason pill updates. */
+export function updatePaymentLimit(actionId: Id, autoLimit: number) {
+  const request = stored(actionId);
+  if (request.payment) request.payment.autoLimit = autoLimit;
+  requests.set(actionId, request);
+}
+
 export function readAction(actionId: Id): ApprovalRequest | null {
   const request = requests.get(actionId);
   return request ? clone(stored(actionId)) : null;

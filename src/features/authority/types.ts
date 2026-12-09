@@ -183,4 +183,66 @@ export type TaskBlockers = {
   suggestions: Suggestion[];
 };
 
+/** One line of "What this changes" on 41 Plan changed (BM-056). */
+export type PlanImpact = {
+  id: Id;
+  title: string;
+  detail: string;
+  /** done = still fits / moved without cost; waiting = needs your OK. */
+  status: 'done' | 'waiting';
+};
+
+/** taskService.getChange(taskId): PlanChange {before, after, diff, impacts[]} (BM-056). */
+export type PlanChange = {
+  taskId: Id;
+  title: string;
+  /** e.g. "Your airline cancelled TK 2412." */
+  reason: string;
+  before: { label: string; amount: Money };
+  after: { label: string; amount: Money };
+  /** after − before, TRY (the pill "+₺120"). */
+  diff: Money;
+  impacts: PlanImpact[];
+};
+
+/** What "Accept the new plan" led to: the plan runs again, or the extra cost goes through 37. */
+export type AcceptResult = { next: 'plan' } | { next: 'payment'; actionId: Id };
+
+/** What 43 New limit needs (BM-057). */
+export type LimitContext = {
+  taskId: Id;
+  title: string;
+  /** The per-action limit now, e.g. ₺500. */
+  current: Money;
+  /** The smallest limit that works, rounded up, e.g. ₺700. */
+  suggested: Money;
+  min: Money;
+  max: Money;
+  step: Money;
+  /** The amount that hit the limit, e.g. the ₺650 ticket. */
+  itemAmount: Money;
+  actionId: Id | null;
+};
+
+export type RaiseLimitOptions = { onlyThisTask: boolean; expiresIn24h: boolean; actionId?: Id | null };
+
+/** One fact Beemy learned from a task; the user can remove it in 12 What I learned. */
+export type LearnedFact = { id: Id; text: string; source: string; at: IsoDateTime };
+
+/** taskService.getResult(taskId): TaskResult {items[], paid, saved, timeSavedMin, learnedFact?} (BM-058). */
+export type TaskResult = {
+  taskId: Id;
+  title: string;
+  /** The simulator / executor record of the booking is there (honest results). */
+  verified: boolean;
+  booking: { kind: string; name: string; dates: string; status: 'confirmed' };
+  paid: Money;
+  saved: Money;
+  items: { label: string; value: string }[];
+  timeSavedMin: number;
+  learnedFact: LearnedFact | null;
+  /** The log entry of the booking (receipt → 46). */
+  receiptLogEntryId: Id | null;
+};
+
 export type Translate = (key: string, params?: Record<string, string | number>) => string;

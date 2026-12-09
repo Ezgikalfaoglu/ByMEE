@@ -128,6 +128,19 @@ describe('22 · Live plan (BM-034)', () => {
     expect(h.onPlanChanged).toHaveBeenCalledTimes(1);
   });
 
+  it('honest results: every step done but the record not verified → "Checking the booking…", no 44', async () => {
+    const verified = { value: false };
+    const h = await renderScreen({ pollIntervalMs: 30, isVerified: () => verified.value });
+    completePlan('demo');
+    await screen.findByText('Checking the booking…');
+    expect(h.onCompleted).not.toHaveBeenCalled();
+    verified.value = true;
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 80));
+    });
+    expect(h.onCompleted).toHaveBeenCalledTimes(1);
+  });
+
   it('nothing fits the constraints → 42 No valid option (BM-048)', async () => {
     const h = await renderScreen({ pollIntervalMs: 30 });
     failOptions('demo');

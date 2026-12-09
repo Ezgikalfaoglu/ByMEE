@@ -45,6 +45,8 @@ export type LivePlanScreenProps = {
   onPlanChanged: (plan: Plan) => void;
   /** Nothing fits the constraints → 42 No valid option. */
   onNoValidOption?: (plan: Plan) => void;
+  /** Honest results (BM-058): 44 opens only when this says the booking record is there; until then "Checking the booking…". */
+  isVerified?: (plan: Plan) => boolean;
   /** A step started waiting for approval: the route sends the push (BM-006). */
   onNeedsApproval?: (step: Step) => void;
   offline?: boolean;
@@ -63,6 +65,7 @@ export function LivePlanScreen({
   onCompleted,
   onPlanChanged,
   onNoValidOption,
+  isVerified,
   onNeedsApproval,
   offline = false,
   pollIntervalMs = 3000,
@@ -74,6 +77,7 @@ export function LivePlanScreen({
   const [reconnecting, setReconnecting] = useState(false);
   const notified = useRef<Set<Id>>(new Set());
   const navigated = useRef(false);
+  const [checking, setChecking] = useState(false);
 
   const apply = useCallback(
     (next: Plan) => {
@@ -93,11 +97,16 @@ export function LivePlanScreen({
         navigated.current = true;
         onNoValidOption(next);
       } else if (next.steps.length && next.steps.every((s) => s.status === 'done')) {
+        if (isVerified && !isVerified(next)) {
+          setChecking(true);
+          return;
+        }
+        setChecking(false);
         navigated.current = true;
         onCompleted(next);
       }
     },
-    [onCompleted, onPlanChanged, onNoValidOption, onNeedsApproval],
+    [onCompleted, onPlanChanged, onNoValidOption, onNeedsApproval, isVerified],
   );
 
   const load = useCallback(async () => {
@@ -121,7 +130,13 @@ export function LivePlanScreen({
   }, [taskId, apply, offline, pollIntervalMs]);
 
   const progress = plan ? progressOf(plan) : null;
-  const pill = offline ? { tone: 'paused' as const, label: t.offline } : reconnecting ? { tone: 'paused' as const, label: t.reconnecting } : { tone: 'listening' as const, label: t.live };
+  const pill = offline
+    ? { tone: 'paused' as const, label: t.offline }
+    : reconnecting
+      ? { tone: 'paused' as const, label: t.reconnecting }
+      : checking
+        ? { tone: 'thinking' as const, label: t.checking }
+        : { tone: 'listening' as const, label: t.live };
 
   const header = (
     <SafeAreaView edges={['top']} style={styles.panel}>

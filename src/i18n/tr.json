@@ -240,7 +240,8 @@
     "offline": "Çevrimdışı",
     "loading": "Yükleniyor…",
     "loadError": "Yükleyemedim. Tekrar dene.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "checking": "Rezervasyon kontrol ediliyor…"
   },
   "agents": {
     "back": "Geri",
@@ -307,5 +308,53 @@
     "loadError": "Yüklenemedi. Tekrar dene.",
     "retry": "Tekrar dene",
     "offline": "Çevrimdışısın."
+  },
+  "replan": {
+    "back": "Geri",
+    "heading": "Plan değişti",
+    "before": "Önce",
+    "beforeA11y": "Önceki: {value}",
+    "now": "Şimdi",
+    "changes": "Bu neyi değiştiriyor",
+    "accept": "Yeni planı kabul et",
+    "others": "Diğer uçuşları göster",
+    "accepting": "Kabul ediliyor…",
+    "failed": "Olmadı. Hiçbir şey değişmedi.",
+    "loading": "Yükleniyor…",
+    "loadError": "Yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "offline": "Çevrimdışısın."
+  },
+  "newLimit": {
+    "back": "Geri",
+    "heading": "Bunun için daha yüksek limit gerekiyor",
+    "now": "Şimdi",
+    "new": "Yeni",
+    "label": "Yeni limit",
+    "onlyThisTask": "Sadece bu görev için",
+    "expires": "24 saat sonra bitsin",
+    "globalWarning": "Bu, tüm görevlerdeki limitini değiştirir.",
+    "note": "Bilet {amount}. Ödemeden önce yine sana soracağım.",
+    "set": "{amount} yap",
+    "keep": "{amount} kalsın",
+    "failed": "Olmadı. Limitin değişmedi.",
+    "loading": "Yükleniyor…",
+    "loadError": "Yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "offline": "Çevrimdışısın."
+  },
+  "result": {
+    "done": "Tamam!",
+    "summary": "{title} ayarlandı. Sana {h} sa {m} dk iş kazandırdım.",
+    "confirmed": "Onaylandı",
+    "paid": "Ödenen",
+    "saved": "Fiyat takibiyle tasarruf",
+    "learned": "Öğrendim",
+    "seeLog": "Kayda bak",
+    "home": "Ana sayfa",
+    "checking": "Rezervasyon kontrol ediliyor…",
+    "loading": "Yükleniyor…",
+    "loadError": "Yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene"
   }
 }
