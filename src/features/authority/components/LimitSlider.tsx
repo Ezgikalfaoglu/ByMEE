@@ -21,6 +21,10 @@ export type LimitSliderProps = {
   format: (value: number) => string;
   /** Screen-reader value, e.g. "5,000 lira". */
   spoken: (value: number) => string;
+  /** Fill, knob ring and value colour: indigo on 35, amber on 43. */
+  accent?: string;
+  /** Colour of the value on the right of the label (35: primary). */
+  valueColor?: string;
 };
 
 const KNOB = 22;
@@ -31,7 +35,7 @@ const TRACK = 8;
  * (1.1 Element types). Drag or tap anywhere on the track; the value snaps to `step`.
  * Screen readers adjust it with the increment / decrement actions.
  */
-export function LimitSlider({ value, min, max, step, onChange, label, format, spoken }: LimitSliderProps) {
+export function LimitSlider({ value, min, max, step, onChange, label, format, spoken, accent = colors.nightSoft, valueColor = colors.primary }: LimitSliderProps) {
   const [width, setWidth] = useState(0);
   const latest = useRef({ value, min, max, step, width, onChange });
   latest.current = { value, min, max, step, width, onChange };
@@ -73,7 +77,7 @@ export function LimitSlider({ value, min, max, step, onChange, label, format, sp
     <View style={styles.wrap}>
       <View style={styles.labelRow}>
         <AppText style={styles.label}>{label}</AppText>
-        <AppText color={colors.primary} style={styles.value}>
+        <AppText color={valueColor} style={styles.value}>
           {format(value)}
         </AppText>
       </View>
@@ -89,8 +93,8 @@ export function LimitSlider({ value, min, max, step, onChange, label, format, sp
         onAccessibilityAction={onAccessibilityAction}
       >
         <View style={styles.rail} />
-        <View style={[styles.fill, { width: Math.max(0, ratio * width) }]} />
-        <View style={[styles.knob, { left: knobLeft }]} />
+        <View style={[styles.fill, { width: Math.max(0, ratio * width), backgroundColor: accent }]} />
+        <View style={[styles.knob, { left: knobLeft, borderColor: accent }]} />
       </View>
       <View style={styles.ends}>
         <AppText variant="caption" muted style={styles.end}>

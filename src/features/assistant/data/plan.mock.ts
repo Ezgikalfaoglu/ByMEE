@@ -208,7 +208,7 @@ export function limitsFor(taskId: Id): AgentLimits {
  */
 export function advancePlan(taskId: Id): Plan {
   const plan = stored(taskId);
-  if (plan.status === 'paused' || plan.status === 'stopped' || plan.noValidOption) return clone(plan);
+  if (plan.status === 'paused' || plan.status === 'stopped' || plan.noValidOption || plan.recheckFailed) return clone(plan);
   const pending = plan.now?.prices.find((p) => p.price === null);
   if (pending) {
     pending.price = 9870;
@@ -315,6 +315,15 @@ export function restartPlan(taskId: Id): Plan {
   plans.set(taskId, fresh);
   lastChange.set(taskId, Date.now());
   return clone(fresh);
+}
+
+/** 41 "Accept the new plan" within the limit: the plan runs again (BM-056). */
+export function acceptChangedPlan(taskId: Id): Plan {
+  const plan = stored(taskId);
+  plan.recheckFailed = false;
+  plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : 'running';
+  lastChange.set(taskId, Date.now());
+  return clone(plan);
 }
 
 /** Test helper: the re-check (BM-045) failed → 41 Plan changed. */

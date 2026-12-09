@@ -12,7 +12,7 @@ export default function PaymentApprovalRoute() {
         actionId={actionId}
         onPaid={() => router.replace(`/task/${id}/result`)}
         onCancelled={() => router.back()}
-        onReasonPress={() => router.push(`/task/${id}/new-limit`)}
+        onReasonPress={() => router.push({ pathname: '/task/[id]/new-limit', params: { id, actionId } })}
       />
     </>
   );

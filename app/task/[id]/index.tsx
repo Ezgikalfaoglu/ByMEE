@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { LivePlanScreen } from '@/features/assistant';
+import { isResultVerified } from '@/features/authority';
 
 /** 22 · Live plan (BM-034, Berfin). Figma frame: 22 · BM-034 · Live plan · Berfin */
 export default function LivePlanRoute() {
@@ -17,6 +18,7 @@ export default function LivePlanRoute() {
         onChangePlan={() => router.push(`/task/${id}/summary`)}
         onStop={() => router.push(`/task/${id}/stop`)}
         onCompleted={() => router.replace(`/task/${id}/result`)}
+        isVerified={() => isResultVerified()}
         onPlanChanged={() => router.push(`/task/${id}/replan`)}
         onNoValidOption={() => router.replace(`/task/${id}/stopped`)}
       />

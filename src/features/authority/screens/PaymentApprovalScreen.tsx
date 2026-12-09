@@ -94,6 +94,9 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
     }
   }, [request, busy, onCancelled]);
 
+  // 43 New limit helps only when the limit is what blocks; "always asks" is not a limit problem.
+  const overLimit = !!payment && payment.amount > payment.autoLimit;
+  const openLimit = overLimit && onReasonPress && request ? () => onReasonPress(request) : undefined;
   const reason = payment
     ? payment.amount > payment.autoLimit
       ? t.overLimit(formatLimit(payment.autoLimit))
@@ -118,9 +121,9 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
             </AppText>
             <AppText style={styles.purpose}>{payment.purpose}</AppText>
             <Pressable
-              onPress={onReasonPress && request ? () => onReasonPress(request) : undefined}
-              disabled={!onReasonPress}
-              accessibilityRole={onReasonPress ? 'button' : 'text'}
+              onPress={openLimit}
+              disabled={!openLimit}
+              accessibilityRole={openLimit ? 'button' : 'text'}
               accessibilityLabel={reason}
               style={styles.reasonPill}
               testID="reason-pill"

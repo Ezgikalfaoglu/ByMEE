@@ -4,7 +4,9 @@
  * decision the executor (BM-029) calls; every block carries a reason the UI
  * can show. Payment, deposit, contract and data sharing are separate types.
  *
- * Order: type → recipient → time window → data scope → amount.
+ * Order: amount sanity → phishing → recipient → time window → type, data scope, amount.
+ * BM-059: a payment or login link whose host is not the party's official
+ * domain is phishing and is always blocked, with or without approval.
  */
 
 import { isRuleActive } from '@/features/authority/lib/authority';
@@ -46,6 +48,9 @@ export function check(action: ProposedAction, rule: AuthorityRule | null, global
     return decide('blocked', `Over the ₺${globals.hardCap} hard cap`);
   }
 
+  // Phishing: a link from an email that does not go to the official domain is never followed.
+  if (isPhishing(action)) return decide('blocked', 'phishing');
+
   // Recipient: outside the allowed list is never allowed, approval or not.
   if (globals.allowedRecipients && action.recipient && !globals.allowedRecipients.includes(action.recipient)) {
     return decide('blocked', 'recipient not allowed');
@@ -84,4 +89,28 @@ export function check(action: ProposedAction, rule: AuthorityRule | null, global
     default:
       return decide('needs_approval', NEVER_SILENT.has(action.type) ? 'This kind of action always asks' : 'This kind of action always asks');
   }
+}
+
+/** Host of a URL without "www.", lower case; null when it is not a URL. */
+export function hostOf(url: string): string | null {
+  const m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#:]+)/i.exec(url.trim());
+  return m ? m[1].toLowerCase().replace(/^www\./, '') : null;
+}
+
+/**
+ * BM-059: `payload.link` (where the money or the password would go) must be on
+ * `payload.officialDomain` or one of its sub-domains. A look-alike host
+ * ("kervan-hotel-secure.info" for "kervanhotel.com"), a non-URL link or
+ * `payload.phishing === true` (flagged by the tool) counts as phishing.
+ */
+export function isPhishing(action: ProposedAction): boolean {
+  const payload = action.payload ?? {};
+  if (payload.phishing === true) return true;
+  const link = typeof payload.link === 'string' ? payload.link : null;
+  if (!link) return false;
+  const host = hostOf(link);
+  if (!host) return true;
+  const official = typeof payload.officialDomain === 'string' ? payload.officialDomain.toLowerCase().replace(/^www\./, '') : null;
+  if (!official) return false;
+  return !(host === official || host.endsWith(`.${official}`));
 }

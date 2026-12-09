@@ -13,7 +13,7 @@ export default function NoValidOptionRoute() {
         onBack={() => router.back()}
         onTried={() => router.replace(`/task/${id}`)}
         onStopped={() => router.replace('/tasks')}
-        onNeedsLimit={() => router.push(`/task/${id}/new-limit`)}
+        onNeedsLimit={(s) => router.push({ pathname: '/task/[id]/new-limit', params: { id, suggested: String(s.amount ?? '') } })}
       />
     </>
   );

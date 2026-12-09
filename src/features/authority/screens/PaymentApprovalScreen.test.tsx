@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { I18nProvider } from '@/i18n';
 import { resetExecutor } from '@/execution';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
-import { readAction, readApprovals, resetActionsMock } from '../data/actions.mock';
+import { readAction, readApprovals, registerRequest, resetActionsMock, samplePaymentAction, samplePaymentRequest } from '../data/actions.mock';
 import { readAuthorityLog, resetAuthorityMock } from '../data/authority.mock';
 import { PaymentApprovalScreen } from './PaymentApprovalScreen';
 
@@ -111,6 +111,15 @@ describe('37 · Payment approval (BM-030)', () => {
     await renderScreen({ onReasonPress });
     await fireEvent.press(screen.getByTestId('reason-pill'));
     expect(onReasonPress).toHaveBeenCalledWith(expect.objectContaining({ id: 'pay-demo' }));
+  });
+
+  it('under the limit the pill only explains ("Your rule asks before paying") and does not open 43', async () => {
+    registerRequest({ ...samplePaymentRequest, id: 'pay-low', payment: { ...samplePaymentRequest.payment!, amount: 620, autoLimit: 6450 } }, { ...samplePaymentAction, id: 'pay-low', amount: 620 });
+    const onReasonPress = jest.fn();
+    await render(<PaymentApprovalScreen actionId="pay-low" onPaid={jest.fn()} onCancelled={jest.fn()} onReasonPress={onReasonPress} />);
+    await screen.findByText('₺620');
+    await fireEvent.press(screen.getByTestId('reason-pill'));
+    expect(onReasonPress).not.toHaveBeenCalled();
   });
 
   it('shows the loading state, then the error state with retry', async () => {
