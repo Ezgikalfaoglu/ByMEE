@@ -8,4 +8,11 @@ export { default as PermissionsAndDataSourcesScreen } from './screens/Permission
 export { default as VoiceIntroductionScreen } from './screens/VoiceIntroductionScreen';
 export { default as HomeScreen } from './screens/HomeScreen';
 export { default as ProfileScreen } from './screens/ProfileScreen';
+export { default as WhatILearnedScreen } from './screens/WhatILearnedScreen';
+export { default as ConnectedSourcesScreen } from './screens/ConnectedSourcesScreen';
+export { default as SettingsAndAccountScreen } from './screens/SettingsAndAccountScreen';
+export { default as ForYouScreen } from './screens/ForYouScreen';
+export { default as DecisionTwinScreen } from './screens/DecisionTwinScreen';
+export { default as NotificationAndAutomationRulesScreen } from './screens/NotificationAndAutomationRulesScreen';
+export { rankOptions, readDecisionValues } from './data/personalization';
 export { AuthScreen } from './screens/AuthFlowScreen';
