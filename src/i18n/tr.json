@@ -520,5 +520,44 @@
     "retry": "Tekrar dene",
     "notFound": "Bu e-posta burada cevaplanamaz.",
     "draftLabel": "Cevap metni, düzenleyebilirsin"
+  },
+  "travel": {
+    "header": "Gezi planı",
+    "title": {
+      "one": "{place} · 1 gece",
+      "many": "{place} · {n} gece"
+    },
+    "range": "{from}–{to} {month}",
+    "subtitle": "{range} · {adults} yetişkin",
+    "weekday": {
+      "sun": "Paz",
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Çar",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt"
+    },
+    "dayTab": "{weekday} {day}",
+    "dayA11y": "{label}, {n} etkinlik",
+    "itemA11y": "{time}, {title}. {detail}. {status}.",
+    "booked": "Ayrıldı",
+    "planned": "Planlandı",
+    "total": "Toplam",
+    "under": "Bütçenin altında",
+    "over": "Bütçeyi aşıyor",
+    "share": "Paylaş",
+    "addToCalendar": "Takvime ekle",
+    "inCalendar": "Takviminde",
+    "added": "{n} etkinlik takvimine eklendi.",
+    "clash": "{title}, takvimindeki “{with}” ile çakışıyor; onu eklemedim.",
+    "nothing": "Eklenecek bir şey yok: her etkinlik takviminle çakışıyor.",
+    "blocked": "Beemy bunu takvimine ekleyemiyor: {reason}",
+    "back": "Geri",
+    "loading": "Gezin yükleniyor…",
+    "error": "Gezi yüklenemedi.",
+    "retry": "Tekrar dene",
+    "empty": "Bu gün için henüz bir plan yok.",
+    "shareError": "Paylaşım açılamadı."
   }
 }

@@ -520,5 +520,44 @@
     "retry": "Try again",
     "notFound": "This email can't be answered here.",
     "draftLabel": "Reply text, you can edit it"
+  },
+  "travel": {
+    "header": "Trip plan",
+    "title": {
+      "one": "{place} · 1 night",
+      "many": "{place} · {n} nights"
+    },
+    "range": "{month} {from}–{to}",
+    "subtitle": "{range} · {adults} adults",
+    "weekday": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "dayTab": "{weekday} {day}",
+    "dayA11y": "{label}, {n} items",
+    "itemA11y": "{time}, {title}. {detail}. {status}.",
+    "booked": "Booked",
+    "planned": "Planned",
+    "total": "Total",
+    "under": "Under budget by",
+    "over": "Over budget by",
+    "share": "Share",
+    "addToCalendar": "Add to calendar",
+    "inCalendar": "In your calendar",
+    "added": "Added {n} events to your calendar.",
+    "clash": "{title} clashes with “{with}” in your calendar, so I left it out.",
+    "nothing": "Nothing to add: every item clashes with your calendar.",
+    "blocked": "Beemy can't add this to your calendar: {reason}",
+    "back": "Back",
+    "loading": "Loading your trip…",
+    "error": "Couldn't load the trip.",
+    "retry": "Try again",
+    "empty": "Nothing planned for this day yet.",
+    "shareError": "Couldn't open sharing."
   }
 }
