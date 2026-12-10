@@ -21,6 +21,8 @@ export type SearchOption = {
   id: Id;
   kind: OptionKind;
   name: string;
+  /** Short name for narrow places such as the columns of 25, e.g. "Kervan". Default: the first word of `name`. */
+  short?: string;
   /** Per night (hotel), per ticket (flight) or per item (shop), in TRY. */
   price: Money;
   available: boolean;

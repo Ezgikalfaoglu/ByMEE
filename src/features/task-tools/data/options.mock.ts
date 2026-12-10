@@ -65,12 +65,13 @@ export function demoTask(lang: Lang, id: Id = DEMO_ID): TaskDefinition {
   };
 }
 
-/** The three hotels on frame 24 (synthetic). `price` is for the whole stay. */
+/** The three hotels on frames 24 and 25 (synthetic). `price` is for the whole stay. */
 export const demoHotels: SearchOption[] = [
   {
     id: 'hotel-kervan',
     kind: 'hotel',
     name: 'Lara Kervan Otel',
+    short: 'Kervan',
     price: 8450,
     available: true,
     facts: { city: 'Antalya', sea_view: true, free_cancel: true, near_sea: true, quiet: true, pool: false, rating: 4.6, rooms_left: 2, beach_minutes: 2 },
@@ -80,18 +81,20 @@ export const demoHotels: SearchOption[] = [
     id: 'hotel-sealife',
     kind: 'hotel',
     name: 'Sealife Resort',
+    short: 'Sealife',
     price: 9120,
     available: true,
-    facts: { city: 'Antalya', sea_view: true, free_cancel: false, near_sea: true, quiet: false, pool: true, rating: 4.4, rooms_left: 5, beach_minutes: 4 },
+    facts: { city: 'Antalya', sea_view: true, free_cancel: false, near_sea: true, quiet: false, pool: true, rating: 4.4, rooms_left: 5, beach_minutes: 8 },
     simulated: true,
   },
   {
     id: 'hotel-rixos',
     kind: 'hotel',
     name: 'Rixos Park',
+    short: 'Rixos',
     price: 11800,
     available: true,
-    facts: { city: 'Antalya', sea_view: true, free_cancel: true, near_sea: true, quiet: false, pool: true, all_inclusive: true, rating: 4.7, rooms_left: 1, beach_minutes: 6 },
+    facts: { city: 'Antalya', sea_view: true, free_cancel: true, near_sea: true, quiet: false, pool: true, all_inclusive: true, rating: 4.7, rooms_left: 1, beach_minutes: 1 },
     simulated: true,
   },
 ];
