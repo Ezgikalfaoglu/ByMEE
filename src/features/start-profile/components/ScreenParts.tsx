@@ -12,9 +12,9 @@ export const C = { bg: '#F6F5FB', ink: '#1B1530', muted: '#6B6880', soft: '#B4AE
 export const go = (path: string) => router.push(path as never);
 export type MascotMood = Extract<StartProfileMascotMood, 'welcome' | 'language' | 'signup' | 'verify' | 'login' | 'forgot' | 'permissions' | 'voice' | 'home' | 'profile'>;
 
-export function Page({ children, dark = false, scroll = true }: { children: React.ReactNode; dark?: boolean; scroll?: boolean }) {
+export function Page({ children, dark = false, scroll = true, statusBarStyle }: { children: React.ReactNode; dark?: boolean; scroll?: boolean; statusBarStyle?: 'light' | 'dark' }) {
   const content = scroll ? <ScrollView contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <View style={styles.pageContent}>{children}</View>;
-  return <SafeAreaView edges={['bottom']} style={[styles.page, dark && styles.darkPage]}><StatusBar style={dark ? 'light' : 'dark'} />{content}</SafeAreaView>;
+  return <SafeAreaView edges={['bottom']} style={[styles.page, dark && styles.darkPage]}><StatusBar style={statusBarStyle ?? (dark ? 'light' : 'dark')} />{content}</SafeAreaView>;
 }
 export function Mascot({ mood, width, style }: { mood: MascotMood; width: number; style?: object }) {
   return <BeemyIllustration mood={mood} width={width} label={`Beemy ${mood}`} style={style} />;
