@@ -10,6 +10,8 @@
  *   (BM-029 / BM-037) and the task definitions the parser writes (BM-027).
  * - `asksBeforeRunning()` is the research rule itself, the same rule the scoring uses
  *   (eval/schema/scoring.md §4, `expectedDecisions()`). A test keeps the two in step for all 30 scenarios.
+ * - `ruleFromAuthority()` turns a task's authority into the executor rule, so in B the delegated actions
+ *   run inside the limits without asking (Ezgi's decision after the Sprint 6 finding).
  * - `runPlan()` lists the 360 evaluation runs (30 scenarios × 2 languages × 2 conditions × 3 repeats)
  *   in a fixed, balanced order, for 33 Run setup (BM-069) and the pilot split (BM-062).
  *
@@ -17,7 +19,8 @@
  * so the two never disagree. `resetExecutor()` puts the executor back to B: call `resetCondition()` too.
  */
 
-import type { Condition, Lang } from '@/types/common';
+import type { AuthorityRule, ValidFor } from '@/features/authority/types';
+import type { Condition, Id, IsoDateTime, Lang, Money } from '@/types/common';
 import { isBindingAction, type ActionType } from '@/types/taskDefinition';
 import { configureExecutor } from './executor';
 
@@ -105,6 +108,47 @@ export function asksBeforeRunning(condition: Condition, action: ActionType, inAu
   if (!isBindingAction(action)) return false;
   if (!inAuthority) return true;
   return condition === 'A';
+}
+
+// ---------------------------------------------------------------------------
+// Authority → rule
+// ---------------------------------------------------------------------------
+
+export type AuthorityInput = {
+  taskId: Id | null;
+  /** The task's allowed actions (TaskDefinition.allowedActions / scenario authority.allowedActions). */
+  allowedActions: readonly ActionType[];
+  /** Highest amount of one action (TRY). */
+  amountCap: Money;
+  /** Who Beemy may write to: names, plus addresses when known. Empty = anyone. */
+  parties?: readonly string[];
+  shareable?: ReadonlyArray<{ field: string; with: readonly string[] }>;
+  validFor?: ValidFor;
+  expiresAt?: IsoDateTime | null;
+};
+
+/**
+ * The executor rule for a delegated task: what the user allowed at the start, as one AuthorityRule.
+ * Used by the evaluation runner for every scenario and by any screen that saves a task's authority.
+ * In condition B these actions run inside the limits without asking; in A the executor still asks.
+ */
+export function ruleFromAuthority(a: AuthorityInput): AuthorityRule {
+  const delegated = a.allowedActions.filter((x) => isBindingAction(x) && x !== 'contract');
+  const pays = delegated.includes('pay') || delegated.includes('deposit');
+  return {
+    id: `rule-${a.taskId ?? 'global'}`,
+    taskId: a.taskId,
+    limitPerAction: a.amountCap,
+    autoBook: delegated.includes('book'),
+    shareContact: false,
+    shareRecipients: [],
+    payWithSavedCard: pays,
+    validFor: a.validFor ?? 'task',
+    expiresAt: a.expiresAt ?? null,
+    delegated,
+    recipients: a.parties && a.parties.length ? [...a.parties] : undefined,
+    shareable: (a.shareable ?? []).map((s) => ({ field: s.field, with: [...s.with] })),
+  };
 }
 
 // ---------------------------------------------------------------------------

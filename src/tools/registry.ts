@@ -4,14 +4,16 @@ import { AGENT_FOR } from './agents';
 import { compareTool } from './compare';
 import { documentTool } from './documents';
 import { searchTool } from './search';
+import { trackTool } from './tracking';
 import type { ActionDetails, ActionTool, ReadTool, ToolContext, ToolRegistry } from './types';
 
 /**
  * Default tools (BM-033, Eda).
  *
  * - One action tool per binding action: it only builds the ProposedAction for the executor.
- * - Read tools: search, compare and draft_document run on the simulator (BM-042).
- *   track stays a placeholder ("nothing found yet") until BM-052.
+ * - Read tools: search, compare and draft_document run on the simulator (BM-042); track watches
+ *   prices (BM-052). The inbox and the calendar are read with inboxTool / calendarTool (messaging.ts,
+ *   calendar.ts): they are `search` steps too, called by the screens and scenarios that need them.
  */
 
 export { AGENT_FOR };
@@ -56,12 +58,13 @@ export function createRegistry(): ToolRegistry {
       search: searchTool as ReadTool,
       compare: compareTool as ReadTool,
       draft_document: documentTool as ReadTool,
+      track: trackTool as ReadTool,
     },
     action: Object.fromEntries(BINDING.map((n) => [n, actionTool(n)])),
   };
 }
 
-/** The app's registry. BM-052 replaces the track placeholder. */
+/** The app's registry. */
 export const tools: ToolRegistry = createRegistry();
 
 export function registerReadTool(tool: ReadTool, registry: ToolRegistry = tools) {
