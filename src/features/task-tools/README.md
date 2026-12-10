@@ -50,11 +50,13 @@ _As a user, I want to see my tasks by what needs me, so that I act on the right 
 
 _As a user, I want the best options with reasons, so that I can decide fast._
 
-- [ ] Title “3 hotels fit”, mascot in Comparing mood colour
-- [ ] Best match card with % match, name, key facts, reason chips and price
-- [ ] “Choose” starts the approval rules (36 or 37)
-- [ ] Other options with match % and price; over budget shown in red
-- [ ] “Compare all” → 25
+- [x] Title “3 hotels fit”, mascot in Comparing mood colour
+- [x] Best match card with % match, name, key facts, reason chips and price
+- [x] “Choose” starts the approval rules (36 or 37)
+- [x] Other options with match % and price; over budget shown in red
+- [x] “Compare all” → 25
+
+Not: Başlık yalnızca bütün kuralları tutan seçenekleri sayar (örnek görevde Rixos bütçeyi aştığı için “2 hotels fit”). Seçenekler BM-042 arama/karşılaştırma araçlarından gelir; “Choose” rezervasyonu yürütücüye önerir, kararı yürütücü verir (B koşulunda yetki içindeyse onaysız, değilse 36).
 
 ### 25 · BM-044 · Comparison table
 
