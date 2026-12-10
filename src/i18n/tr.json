@@ -425,5 +425,139 @@
     "changeRules": "Kuralları değiştir",
     "blocked": "Beemy bunu ayırtamıyor: {reason}",
     "bestColumn": "{name}, en iyi eşleşme"
+  },
+  "inbox": {
+    "header": "Gelen kutusu",
+    "title": {
+      "none": "Cevap bekleyen e-posta yok",
+      "one": "1 e-posta cevap bekliyor",
+      "many": "{n} e-posta cevap bekliyor"
+    },
+    "subtitle": "{read} yeni e-posta okudum. {wait} tanesi bekleyebilir.",
+    "pill": {
+      "urgent": "Acil",
+      "reply": "Cevap"
+    },
+    "when": {
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "date": "{day} {month}"
+    },
+    "due": {
+      "today": "Son gün bugün",
+      "tomorrow": "Son gün yarın",
+      "day": "Son gün {day}"
+    },
+    "day": {
+      "sun": "Pazar",
+      "mon": "Pazartesi",
+      "tue": "Salı",
+      "wed": "Çarşamba",
+      "thu": "Perşembe",
+      "fri": "Cuma",
+      "sat": "Cumartesi"
+    },
+    "month": {
+      "1": "Oca",
+      "2": "Şub",
+      "3": "Mar",
+      "4": "Nis",
+      "5": "May",
+      "6": "Haz",
+      "7": "Tem",
+      "8": "Ağu",
+      "9": "Eyl",
+      "10": "Eki",
+      "11": "Kas",
+      "12": "Ara"
+    },
+    "kind": {
+      "newsletter": "bültenler",
+      "receipt": "fişler",
+      "notification": "bildirimler"
+    },
+    "canWait": "{n} tanesi bekleyebilir: {kinds}",
+    "canWaitPlain": "{n} tanesi bekleyebilir",
+    "suspicious": {
+      "one": "1 e-posta oltalama gibi görünüyor. Bağlantısını açmadım.",
+      "many": "{n} e-posta oltalama gibi görünüyor. Bağlantılarını açmadım."
+    },
+    "draftAll": "{n} cevabın taslağını hazırla",
+    "draftOne": "Cevabın taslağını hazırla",
+    "cardA11y": "{pill}, {when}. {heading}. {summary} Cevap taslağını açar.",
+    "readOnly": "Burada e-postalarını sadece okuyorum. Sen onaylamadan hiçbir şey gitmez.",
+    "back": "Geri",
+    "loading": "Gelen kutun okunuyor…",
+    "error": "Gelen kutusu okunamadı.",
+    "retry": "Tekrar dene",
+    "empty": "Şu an cevap bekleyen bir şey yok. Olunca sana haber veririm."
+  },
+  "reply": {
+    "header": "Cevap taslağı",
+    "to": "Alıcı: {name}",
+    "theirEmail": "Gelen e-posta",
+    "myDraft": "Taslağım",
+    "tone": {
+      "formal": "Resmî",
+      "friendly": "Samimi",
+      "shorter": "Kısa"
+    },
+    "toneA11y": "Ton: {tone}",
+    "approveSend": "Onayla ve gönder",
+    "approveSendA11y": "{name} için cevabı onayla ve gönder",
+    "mic": "Sesle düzenle",
+    "micUnavailable": "Sesle düzenleme burada kullanılamıyor. Taslağa yazabilirsin.",
+    "attachment": "Ek: {file}",
+    "sent": "Gönderildi: {name}.",
+    "blocked": "Beemy bunu gönderemiyor: {reason}",
+    "needsAnswer": "[cevabın] yazan yere cevabını yaz, sonra gönder.",
+    "next": "Sıradaki cevap",
+    "backToInbox": "Gelen kutusuna dön",
+    "progress": "Cevap {i} / {n}",
+    "back": "Geri",
+    "loading": "Taslak hazırlanıyor…",
+    "error": "Cevap taslağı hazırlanamadı.",
+    "retry": "Tekrar dene",
+    "notFound": "Bu e-posta burada cevaplanamaz.",
+    "draftLabel": "Cevap metni, düzenleyebilirsin"
+  },
+  "travel": {
+    "header": "Gezi planı",
+    "title": {
+      "one": "{place} · 1 gece",
+      "many": "{place} · {n} gece"
+    },
+    "range": "{from}–{to} {month}",
+    "subtitle": "{range} · {adults} yetişkin",
+    "weekday": {
+      "sun": "Paz",
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Çar",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt"
+    },
+    "dayTab": "{weekday} {day}",
+    "dayA11y": "{label}, {n} etkinlik",
+    "itemA11y": "{time}, {title}. {detail}. {status}.",
+    "booked": "Ayrıldı",
+    "planned": "Planlandı",
+    "total": "Toplam",
+    "under": "Bütçenin altında",
+    "over": "Bütçeyi aşıyor",
+    "share": "Paylaş",
+    "addToCalendar": "Takvime ekle",
+    "inCalendar": "Takviminde",
+    "added": "{n} etkinlik takvimine eklendi.",
+    "clash": "{title}, takvimindeki “{with}” ile çakışıyor; onu eklemedim.",
+    "nothing": "Eklenecek bir şey yok: her etkinlik takviminle çakışıyor.",
+    "blocked": "Beemy bunu takvimine ekleyemiyor: {reason}",
+    "back": "Geri",
+    "loading": "Gezin yükleniyor…",
+    "error": "Gezi yüklenemedi.",
+    "retry": "Tekrar dene",
+    "empty": "Bu gün için henüz bir plan yok.",
+    "shareError": "Paylaşım açılamadı."
   }
 }

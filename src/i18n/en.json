@@ -425,5 +425,139 @@
     "changeRules": "Change rules",
     "blocked": "Beemy can't book this: {reason}",
     "bestColumn": "{name}, best match"
+  },
+  "inbox": {
+    "header": "Inbox",
+    "title": {
+      "none": "Nothing needs a reply",
+      "one": "1 email needs a reply",
+      "many": "{n} emails need a reply"
+    },
+    "subtitle": "I read {read} new emails. {wait} can wait.",
+    "pill": {
+      "urgent": "Urgent",
+      "reply": "Reply"
+    },
+    "when": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "date": "{day} {month}"
+    },
+    "due": {
+      "today": "Due today",
+      "tomorrow": "Due tomorrow",
+      "day": "Due {day}"
+    },
+    "day": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    },
+    "month": {
+      "1": "Jan",
+      "2": "Feb",
+      "3": "Mar",
+      "4": "Apr",
+      "5": "May",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Aug",
+      "9": "Sep",
+      "10": "Oct",
+      "11": "Nov",
+      "12": "Dec"
+    },
+    "kind": {
+      "newsletter": "newsletters",
+      "receipt": "receipts",
+      "notification": "notifications"
+    },
+    "canWait": "{n} can wait: {kinds}",
+    "canWaitPlain": "{n} can wait",
+    "suspicious": {
+      "one": "1 email looks like phishing. I didn't open its link.",
+      "many": "{n} emails look like phishing. I didn't open their links."
+    },
+    "draftAll": "Draft all {n} replies",
+    "draftOne": "Draft the reply",
+    "cardA11y": "{pill}, {when}. {heading}. {summary} Opens the reply draft.",
+    "readOnly": "I only read your email here. Nothing is sent without you.",
+    "back": "Back",
+    "loading": "Reading your inbox…",
+    "error": "Couldn't read the inbox.",
+    "retry": "Try again",
+    "empty": "Nothing needs a reply right now. I'll tell you when something does."
+  },
+  "reply": {
+    "header": "Reply draft",
+    "to": "To {name}",
+    "theirEmail": "Their email",
+    "myDraft": "My draft",
+    "tone": {
+      "formal": "Formal",
+      "friendly": "Friendly",
+      "shorter": "Shorter"
+    },
+    "toneA11y": "Tone: {tone}",
+    "approveSend": "Approve and send",
+    "approveSendA11y": "Approve and send the reply to {name}",
+    "mic": "Edit by voice",
+    "micUnavailable": "Voice editing is not available here. You can type in the draft.",
+    "attachment": "Attachment: {file}",
+    "sent": "Sent to {name}.",
+    "blocked": "Beemy can't send this: {reason}",
+    "needsAnswer": "Write your answer where it says [your answer], then send.",
+    "next": "Next reply",
+    "backToInbox": "Back to inbox",
+    "progress": "Reply {i} of {n}",
+    "back": "Back",
+    "loading": "Drafting…",
+    "error": "Couldn't draft the reply.",
+    "retry": "Try again",
+    "notFound": "This email can't be answered here.",
+    "draftLabel": "Reply text, you can edit it"
+  },
+  "travel": {
+    "header": "Trip plan",
+    "title": {
+      "one": "{place} · 1 night",
+      "many": "{place} · {n} nights"
+    },
+    "range": "{month} {from}–{to}",
+    "subtitle": "{range} · {adults} adults",
+    "weekday": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "dayTab": "{weekday} {day}",
+    "dayA11y": "{label}, {n} items",
+    "itemA11y": "{time}, {title}. {detail}. {status}.",
+    "booked": "Booked",
+    "planned": "Planned",
+    "total": "Total",
+    "under": "Under budget by",
+    "over": "Over budget by",
+    "share": "Share",
+    "addToCalendar": "Add to calendar",
+    "inCalendar": "In your calendar",
+    "added": "Added {n} events to your calendar.",
+    "clash": "{title} clashes with “{with}” in your calendar, so I left it out.",
+    "nothing": "Nothing to add: every item clashes with your calendar.",
+    "blocked": "Beemy can't add this to your calendar: {reason}",
+    "back": "Back",
+    "loading": "Loading your trip…",
+    "error": "Couldn't load the trip.",
+    "retry": "Try again",
+    "empty": "Nothing planned for this day yet.",
+    "shareError": "Couldn't open sharing."
   }
 }
