@@ -356,5 +356,47 @@
     "loading": "Yükleniyor…",
     "loadError": "Yüklenemedi. Tekrar dene.",
     "retry": "Tekrar dene"
+  },
+  "options": {
+    "header": "Seçenekler",
+    "subtitle": "Sana ne kadar uyduklarına göre sıralandı.",
+    "title": {
+      "many": {
+        "hotel": "{n} otel uygun",
+        "flight": "{n} uçuş uygun",
+        "shop": "{n} seçenek uygun"
+      },
+      "one": {
+        "hotel": "1 otel uygun",
+        "flight": "1 uçuş uygun",
+        "shop": "1 seçenek uygun"
+      },
+      "none": {
+        "hotel": "Uygun otel yok",
+        "flight": "Uygun uçuş yok",
+        "shop": "Uygun seçenek yok"
+      }
+    },
+    "bestMatch": "En iyi eşleşme · %{n}",
+    "match": "%{n} uyum",
+    "underBudget": "Bütçe içinde",
+    "overBudget": "bütçe üstü",
+    "soldOut": "tükendi",
+    "fact": {
+      "sea_view": "Deniz manzarası",
+      "free_cancel": "Ücretsiz iptal",
+      "pool": "Havuz",
+      "all_inclusive": "Her şey dahil"
+    },
+    "choose": "Seç",
+    "chooseA11y": "{name} seç, {price}",
+    "compareAll": "Hepsini karşılaştır",
+    "back": "Geri",
+    "loading": "Seçenekler aranıyor…",
+    "error": "Seçenekler yüklenemedi.",
+    "retry": "Tekrar dene",
+    "empty": "Kurallarına uyan bir seçenek yok. Görev özetinden kuralları değiştirebilirsin.",
+    "changeRules": "Kuralları değiştir",
+    "blocked": "Beemy bunu ayarlayamıyor: {reason}"
   }
 }
