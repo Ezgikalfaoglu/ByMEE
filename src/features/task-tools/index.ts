@@ -4,3 +4,5 @@ export type { MyTask, MyTaskGroup, NeedsYouAction } from './types';
 export { RecommendationsScreen } from './screens/RecommendationsScreen';
 export type { RecommendationsScreenProps } from './screens/RecommendationsScreen';
 export type { ChooseOutcome, OptionsResult } from './data/options.mock';
+export { ComparisonScreen } from './screens/ComparisonScreen';
+export type { ComparisonScreenProps } from './screens/ComparisonScreen';
