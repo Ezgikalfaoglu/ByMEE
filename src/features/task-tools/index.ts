@@ -10,3 +10,5 @@ export { InboxScreen } from './screens/InboxScreen';
 export type { InboxScreenProps } from './screens/InboxScreen';
 export { ReplyDraftScreen } from './screens/ReplyDraftScreen';
 export type { ReplyDraftScreenProps } from './screens/ReplyDraftScreen';
+export { TravelPlanScreen } from './screens/TravelPlanScreen';
+export type { TravelPlanScreenProps } from './screens/TravelPlanScreen';

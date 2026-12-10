@@ -74,11 +74,13 @@ Not: Tablo 24 ile aynı veriden gelir (BM-042 `compare` aracı). Hiçbir seçene
 
 _As a user, I want my trip as a clear day plan, so that I know what happens when._
 
-- [ ] Title with place and nights, dates and people
-- [ ] Day tabs (Fri 12 … Mon 15)
-- [ ] Timeline with time, what, details; booked items marked done
-- [ ] Cards Total and Under budget by
-- [ ] Buttons “Share” and “Add to calendar” (calendar tool)
+- [x] Title with place and nights, dates and people
+- [x] Day tabs (Fri 12 … Mon 15)
+- [x] Timeline with time, what, details; booked items marked done
+- [x] Cards Total and Under budget by
+- [x] Buttons “Share” and “Add to calendar” (calendar tool)
+
+Not: Saatler veride UTC, ekranda İstanbul saati. Toplam, fiyatı olan kalemlerin toplamıdır (otel, transferler, müze, tekne). “Add to calendar” her kalemi BM-052 takvim aracıyla takvime karşı kontrol eder, çakışanı eklemez ve adını yazar; kalanları tek bir `calendar_add` olarak yürütücüye önerir (B'de görev takvime izin verdiyse eklenir, yoksa 36). “Share” planı düz metin olarak paylaşır.
 
 ### 29 · BM-054 · Inbox summary
 
