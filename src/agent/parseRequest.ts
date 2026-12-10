@@ -26,6 +26,7 @@ import {
   type TaskDefinition,
   type ValidationError,
 } from '@/types/taskDefinition';
+import { getCondition } from '@/execution/policy';
 import { formatMoney } from '@/utils/formatMoney';
 import { extract, type AmountLimit, type Extracted, type Intent, type When } from './extract';
 
@@ -260,7 +261,8 @@ function buildTask(text: string, x: Extracted, opts: Required<Pick<ParseOptions,
     amountCap: 0,
     validFor: 'task',
     validUntil: addDays(opts.now, 7),
-    condition: 'B',
+    // The A/B switch (BM-046): a research run sets it, the app runs in B.
+    condition: getCondition(),
     requestLanguage: lang,
     documentLanguage: x.documentLanguage ?? lang,
     createdAt: opts.now.toISOString(),
