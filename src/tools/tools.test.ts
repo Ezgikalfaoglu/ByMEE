@@ -7,6 +7,7 @@ import { buildComparison, compareTool, rankOptions, type Comparison } from './co
 import { documentTool, draftDocument, kindForDraft } from './documents';
 import { createRegistry, tools } from './registry';
 import { findOptions, kindForTask, searchTool, type SearchOption } from './search';
+import { trackTool } from './tracking';
 
 const now = new Date('2026-12-07T10:00:00+03:00');
 const parse = (text: string, lang: 'en' | 'tr' = 'en') => parseRequestSync(text, { requestLanguage: lang, now, id: 'task-1' }).task;
@@ -157,10 +158,11 @@ describe('registry and planner (BM-042 + BM-033)', () => {
     configureExecutor({ condition: 'B', now: () => now, getRule: () => null });
   });
 
-  it('the app registry has the simulated search, compare and document tools; track waits for BM-052', async () => {
+  it('the app registry has the simulated search, compare, document and track tools', async () => {
     expect(tools.read.search).toBe(searchTool);
     expect(tools.read.compare).toBe(compareTool);
     expect(tools.read.draft_document).toBe(documentTool);
+    expect(tools.read.track).toBe(trackTool);
     const track = await createRegistry().read.track!.run({}, { task: hotelTask(), lang: 'en' });
     expect(track).toEqual({ ok: true, data: [], simulated: true });
   });
