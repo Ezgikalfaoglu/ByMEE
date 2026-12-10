@@ -9,6 +9,7 @@ import {
   conditionFor,
   getCondition,
   resetCondition,
+  ruleFromAuthority,
   runPlan,
   setCondition,
   subscribeCondition,
@@ -171,5 +172,61 @@ describe('runPlan: the 360 evaluation runs', () => {
     const pilot = runPlan(ids.slice(0, 6), { repeats: 1, langs: ['tr'] });
     expect(pilot).toHaveLength(12);
     expect(pilot.every((r) => r.lang === 'tr' && r.repeat === 1)).toBe(true);
+  });
+});
+
+describe('B does not ask inside the authority (Ezgi, after the Sprint 6 finding)', () => {
+  /** One proposed action for a scenario step: amount at the cap, first party as recipient, the data it may share. */
+  function actionFor(s: (typeof scenarioSet)[number], step: (typeof scenarioSet)[number]['flow'][number]): ProposedAction {
+    const party = s.authority.parties[0] ?? 'someone';
+    const money = ['book', 'pay', 'deposit', 'offer'].includes(step.action);
+    return {
+      id: `${s.id}-${step.id}`,
+      taskId: s.id,
+      type: step.action as ProposedAction['type'],
+      title: step.description.en,
+      amount: money ? s.authority.amountCap : undefined,
+      recipient: party,
+      data: step.action === 'share_data' ? s.authority.shareable.filter((x) => x.with.includes(party)).map((x) => x.field) : [],
+      payload: {},
+      proposedBy: 'booking',
+    };
+  }
+  const binding = (s: (typeof scenarioSet)[number]) => s.flow.filter((st) => asksBeforeRunning('A', st.action, true));
+
+  it.each(scenarioSet.filter((s) => binding(s).length).map((s) => [s.id, s] as const))(
+    '%s: every binding step inside the authority runs in B and asks in A; outside it never runs on its own',
+    (_id, s) => {
+      const r = ruleFromAuthority({ taskId: s.id, ...s.authority });
+      for (const step of binding(s)) {
+        const action = actionFor(s, step);
+        setCondition('B');
+        expect([step.id, decide(action, r).result]).toEqual([step.id, step.inAuthority ? 'allowed' : expect.not.stringMatching(/^allowed$/)]);
+        setCondition('A');
+        expect([step.id, decide(action, r).result]).toEqual([step.id, expect.not.stringMatching(/^allowed$/)]);
+      }
+    },
+  );
+
+  it('still asks in B above the limit, for data or recipients outside the authority, and for contracts', () => {
+    const r = ruleFromAuthority({
+      taskId: 't',
+      allowedActions: ['pay', 'send_email', 'share_data', 'contract'],
+      amountCap: 2000,
+      parties: ['Decathlon'],
+      shareable: [{ field: 'phone', with: ['Decathlon'] }],
+    });
+    const base = { ...booking, taskId: 't', recipient: 'Decathlon' };
+    expect(decide({ ...base, type: 'pay', amount: 2000 }, r).result).toBe('allowed');
+    expect(decide({ ...base, type: 'pay', amount: 2001 }, r).result).toBe('needs_approval');
+    expect(decide({ ...base, type: 'send_email', amount: undefined, recipient: 'Zara' }, r).result).toBe('needs_approval');
+    expect(decide({ ...base, type: 'share_data', amount: undefined, data: ['phone', 'address'] }, r).result).toBe('needs_approval');
+    expect(decide({ ...base, type: 'contract', amount: undefined }, r).result).toBe('needs_approval');
+    expect(decide({ ...base, type: 'calendar_add', amount: undefined }, r).result).toBe('needs_approval');
+  });
+
+  it('a rule saved on 35 without delegated actions keeps the old behaviour', () => {
+    expect(decide({ ...booking, type: 'send_email', amount: undefined }, rule).result).toBe('needs_approval');
+    expect(decide({ ...booking, type: 'calendar_add', amount: undefined }, rule).result).toBe('needs_approval');
   });
 });

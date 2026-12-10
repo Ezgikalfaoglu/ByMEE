@@ -6,7 +6,7 @@
  * payWithSavedCard (always ask), validFor ('task' | '7d' | 'always'), expiresAt.
  */
 
-import type { ApprovalChannel } from '@/execution/types';
+import type { ActionType, ApprovalChannel } from '@/execution/types';
 import type { Id, IsoDateTime, Money } from '@/types/common';
 
 /** "Valid for" on screen 35: This task / 7 days / Always. */
@@ -29,6 +29,16 @@ export type AuthorityRule = {
   validFor: ValidFor;
   /** End of task / +7 days / null for Always. */
   expiresAt: IsoDateTime | null;
+  /**
+   * Binding actions the task delegates (condition B), from the task's allowed actions / the scenario
+   * authority (BM-046, see ruleFromAuthority in src/execution/policy.ts). Inside the limits these run
+   * without asking in B. Not set = the switches above decide, as before. Contracts always ask.
+   */
+  delegated?: ActionType[];
+  /** Who Beemy may write to on its own (names or addresses). Not set = anyone the task names. */
+  recipients?: string[];
+  /** Personal data Beemy may share, per recipient. Set = replaces the "Share my phone and email" switch. */
+  shareable?: Array<{ field: string; with: string[] }>;
   /** Set by saveRule. */
   savedAt?: IsoDateTime;
 };
