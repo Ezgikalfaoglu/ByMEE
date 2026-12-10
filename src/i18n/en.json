@@ -398,5 +398,32 @@
     "empty": "Nothing fits your rules yet. You can change them on the task summary.",
     "changeRules": "Change rules",
     "blocked": "Beemy can't book this: {reason}"
+  },
+  "compare": {
+    "header": "Compare",
+    "title": "Side by side",
+    "subtitle": "The same facts for every option.",
+    "and": "{first} and {last}",
+    "wins": "{name} wins on {wins} of {n}.",
+    "noneFits": "None of these keeps all your rules.",
+    "overBudget": {
+      "one": "{names} is over your budget.",
+      "many": "{names} are over your budget."
+    },
+    "soldOut": {
+      "one": "{names} is sold out.",
+      "many": "{names} are sold out."
+    },
+    "notGood": "not good",
+    "choose": "Choose {name}",
+    "chooseA11y": "Choose {name}, {price}",
+    "back": "Back",
+    "loading": "Comparing options…",
+    "error": "Couldn't load the comparison.",
+    "retry": "Try again",
+    "empty": "Nothing to compare yet. You can change your rules on the task summary.",
+    "changeRules": "Change rules",
+    "blocked": "Beemy can't book this: {reason}",
+    "bestColumn": "{name}, best match"
   }
 }
