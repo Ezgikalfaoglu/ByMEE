@@ -6,3 +6,7 @@ export type { RecommendationsScreenProps } from './screens/RecommendationsScreen
 export type { ChooseOutcome, OptionsResult } from './data/options.mock';
 export { ComparisonScreen } from './screens/ComparisonScreen';
 export type { ComparisonScreenProps } from './screens/ComparisonScreen';
+export { InboxScreen } from './screens/InboxScreen';
+export type { InboxScreenProps } from './screens/InboxScreen';
+export { ReplyDraftScreen } from './screens/ReplyDraftScreen';
+export type { ReplyDraftScreenProps } from './screens/ReplyDraftScreen';

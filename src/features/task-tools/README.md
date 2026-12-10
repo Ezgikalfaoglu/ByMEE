@@ -16,7 +16,7 @@ Uygulama varsayılan olarak İngilizce, Türkçe tam destekli. Ekrandaki metinle
 | 24 | 24 · BM-043 · Recommendations · Eda | `/task/[id]/options` | 6 | Comparing, mood colour | `task-tools/screens/RecommendationsScreen.tsx` |
 | 25 | 25 · BM-044 · Comparison table · Eda | `/task/[id]/options/compare` | 6 | Comparing, mood colour | `task-tools/screens/ComparisonScreen.tsx` |
 | 26 | 26 · BM-053 · Travel plan · Eda | `/task/[id]/travel` | 7 | Researching, mood colour | `task-tools/screens/TravelPlanScreen.tsx` |
-| 29 | 29 · BM-054 · Inbox summary · Eda | `/inbox` | 7 | Researching, mood colour | `task-tools/screens/InboxSummaryScreen.tsx` |
+| 29 | 29 · BM-054 · Inbox summary · Eda | `/inbox` | 7 | Researching, mood colour | `task-tools/screens/InboxScreen.tsx` |
 | 30 | 30 · BM-055 · Reply draft · Eda | `/inbox/[messageId]/reply` | 7 | Thinking, mood colour | `task-tools/screens/ReplyDraftScreen.tsx` |
 | 27 | 27 · BM-066 · Price tracking · Eda | `/watch` | 8 | Researching, mood colour | `task-tools/screens/PriceTrackingScreen.tsx` |
 | 28 | 28 · BM-067 · Offers and negotiation · Eda | `/task/[id]/offers` | 8 | Comparing, mood colour | `task-tools/screens/OffersAndNegotiationScreen.tsx` |
@@ -84,21 +84,25 @@ _As a user, I want my trip as a clear day plan, so that I know what happens when
 
 _As a user, I want my inbox summarised, so that I only read what needs me._
 
-- [ ] Title “3 emails need a reply” and “I read 42 new emails. 39 can wait.”
-- [ ] Cards by urgency: Urgent (pink), Reply (amber), Reply (white) with sender, subject, one-line summary
-- [ ] Tap a card → Reply draft (30)
-- [ ] “Draft all 3 replies”
-- [ ] Email is read only; nothing is sent from here
+- [x] Title “3 emails need a reply” and “I read 42 new emails. 39 can wait.”
+- [x] Cards by urgency: Urgent (pink), Reply (amber), Reply (white) with sender, subject, one-line summary
+- [x] Tap a card → Reply draft (30)
+- [x] “Draft all 3 replies”
+- [x] Email is read only; nothing is sent from here
+
+Not: Özet BM-052 mesaj aracından gelir (`src/tools/messaging.ts`). Bir şey soran e-posta cevap bekler; bülten, fiş ve bildirimler bekleyebilir. Son tarihi 3 gün içinde olan “Urgent”, bugün gelen sarı, daha eskiler beyaz. Oltalama e-postası kart olarak gösterilmez, ayrı bir uyarıyla yazılır. “Draft all” 30'u sırayla açar (“Reply 1 of 3”).
 
 ### 30 · BM-055 · Reply draft
 
 _As a user, I want Beemy to draft a reply I can approve, so that answering takes seconds._
 
-- [ ] Short view of their email
-- [ ] Draft card with a violet border, editable text
-- [ ] Tone chips Formal / Friendly / Shorter re-write the draft
-- [ ] Attached file shown as a pill
-- [ ] Mic to edit by voice; “Approve and send” goes through approval rules
+- [x] Short view of their email
+- [x] Draft card with a violet border, editable text
+- [x] Tone chips Formal / Friendly / Shorter re-write the draft
+- [x] Attached file shown as a pill
+- [x] Mic to edit by voice; “Approve and send” goes through approval rules
+
+Not: Taslak e-postanın dilinde yazılır (uygulama Türkçe olsa da). Cevabın içeriği yoksa taslakta “[your answer]” durur ve gönderilemez. “Approve and send” düzenlenmiş metni `send_email` olarak yürütücüye önerir: B'de görev bu kişilere yazmaya izin verdiyse gider, yoksa 36 açılır; A'da her zaman 36. Mikrofon için ses katmanı (BM-015) bağlanınca `onVoice` verilir; verilmezse ekran yazarak düzenlemeyi söyler.
 
 ### 27 · BM-066 · Price tracking
 
