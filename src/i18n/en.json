@@ -356,5 +356,74 @@
     "loading": "Loading…",
     "loadError": "Couldn't load this. Try again.",
     "retry": "Try again"
+  },
+  "options": {
+    "header": "Options",
+    "subtitle": "Sorted by how well they match you.",
+    "title": {
+      "many": {
+        "hotel": "{n} hotels fit",
+        "flight": "{n} flights fit",
+        "shop": "{n} options fit"
+      },
+      "one": {
+        "hotel": "1 hotel fits",
+        "flight": "1 flight fits",
+        "shop": "1 option fits"
+      },
+      "none": {
+        "hotel": "No hotels fit",
+        "flight": "No flights fit",
+        "shop": "No options fit"
+      }
+    },
+    "bestMatch": "Best match · {n}%",
+    "match": "{n}% match",
+    "underBudget": "Under budget",
+    "overBudget": "over budget",
+    "soldOut": "sold out",
+    "fact": {
+      "sea_view": "Sea view",
+      "free_cancel": "Free cancellation",
+      "pool": "Pool",
+      "all_inclusive": "All inclusive"
+    },
+    "choose": "Choose",
+    "chooseA11y": "Choose {name}, {price}",
+    "compareAll": "Compare all",
+    "back": "Back",
+    "loading": "Finding options…",
+    "error": "Couldn't load the options.",
+    "retry": "Try again",
+    "empty": "Nothing fits your rules yet. You can change them on the task summary.",
+    "changeRules": "Change rules",
+    "blocked": "Beemy can't book this: {reason}"
+  },
+  "compare": {
+    "header": "Compare",
+    "title": "Side by side",
+    "subtitle": "The same facts for every option.",
+    "and": "{first} and {last}",
+    "wins": "{name} wins on {wins} of {n}.",
+    "noneFits": "None of these keeps all your rules.",
+    "overBudget": {
+      "one": "{names} is over your budget.",
+      "many": "{names} are over your budget."
+    },
+    "soldOut": {
+      "one": "{names} is sold out.",
+      "many": "{names} are sold out."
+    },
+    "notGood": "not good",
+    "choose": "Choose {name}",
+    "chooseA11y": "Choose {name}, {price}",
+    "back": "Back",
+    "loading": "Comparing options…",
+    "error": "Couldn't load the comparison.",
+    "retry": "Try again",
+    "empty": "Nothing to compare yet. You can change your rules on the task summary.",
+    "changeRules": "Change rules",
+    "blocked": "Beemy can't book this: {reason}",
+    "bestColumn": "{name}, best match"
   }
 }

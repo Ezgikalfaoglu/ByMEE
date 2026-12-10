@@ -44,7 +44,9 @@ export type Comparison = {
   options: RankedOption[];
   bestId: Id | null;
   rows: ComparisonRow[];
-  /** e.g. "Kervan wins on 4 of 5." Empty when nothing fits. */
+  /** How many rows the best option wins (0 when nothing fits). */
+  wins: number;
+  /** e.g. "Kervan wins on 4 of 6." Empty when nothing fits. */
   summary: string;
 };
 
@@ -64,8 +66,9 @@ const ROWS: Record<OptionKind, Array<{ field: string; label: Bilingual; better: 
   hotel: [
     { field: 'price', label: { en: 'Price', tr: 'Fiyat' }, better: 'low' },
     { field: 'sea_view', label: { en: 'Sea view', tr: 'Deniz manzarası' }, better: 'true' },
+    { field: 'rating', label: { en: 'Rating', tr: 'Puan' }, better: 'high' },
     { field: 'free_cancel', label: { en: 'Free cancel', tr: 'Ücretsiz iptal' }, better: 'true' },
-    { field: 'rooms_left', label: { en: 'Rooms left', tr: 'Kalan oda' }, better: 'high' },
+    { field: 'beach_minutes', label: { en: 'To beach', tr: 'Plaja' }, better: 'low' },
     { field: 'match', label: { en: 'Match', tr: 'Uyum' }, better: 'high' },
   ],
   flight: [
@@ -157,8 +160,10 @@ export function rankOptions(options: SearchOption[], task: TaskDefinition, opts:
 
 function cellText(field: string, option: RankedOption, lang: Lang): string {
   if (field === 'price') return formatMoney(option.price);
-  if (field === 'match') return `${option.match}%`;
+  if (field === 'match') return lang === 'tr' ? `%${option.match}` : `${option.match}%`;
   const v = option.facts[field];
+  if (field === 'rating' && typeof v === 'number') return v.toFixed(1);
+  if (field.endsWith('_minutes') && typeof v === 'number') return lang === 'tr' ? `${v} dk` : `${v} min`;
   if (typeof v === 'boolean') return v ? YES[lang] : NO[lang];
   return v === undefined ? '—' : String(v);
 }
@@ -166,11 +171,14 @@ function cellText(field: string, option: RankedOption, lang: Lang): string {
 export function buildComparison(ranked: RankedOption[], lang: Lang): Comparison {
   const kind = ranked[0]?.kind ?? null;
   const best = ranked.find((o) => o.fits) ?? null;
-  if (!kind) return { kind, options: [], bestId: null, rows: [], summary: '' };
+  if (!kind) return { kind, options: [], bestId: null, rows: [], wins: 0, summary: '' };
 
   let wins = 0;
-  const rows: ComparisonRow[] = ROWS[kind].map((row) => {
-    const valueOf = (o: RankedOption) => (row.field === 'price' ? o.price : row.field === 'match' ? o.match : o.facts[row.field]);
+  const factOf = (field: string, o: RankedOption) => (field === 'price' ? o.price : field === 'match' ? o.match : o.facts[field]);
+  // A row no option has a value for (e.g. rating for simulator hotels) is left out.
+  const shown = ROWS[kind].filter((row) => ranked.some((o) => factOf(row.field, o) !== undefined));
+  const rows: ComparisonRow[] = shown.map((row) => {
+    const valueOf = (o: RankedOption) => factOf(row.field, o);
     const values = ranked.map(valueOf);
     // The best value of a row is picked among the options that fit (a sold-out or over-budget one cannot win).
     const pool = ranked.some((o) => o.fits) ? ranked.filter((o) => o.fits) : ranked;
@@ -190,7 +198,7 @@ export function buildComparison(ranked: RankedOption[], lang: Lang): Comparison 
 
   const n = rows.length;
   const summary = best ? (lang === 'tr' ? `${best.name}, ${n} kriterin ${wins} tanesinde önde.` : `${best.name} wins on ${wins} of ${n}.`) : '';
-  return { kind, options: ranked, bestId: best?.id ?? null, rows, summary };
+  return { kind, options: ranked, bestId: best?.id ?? null, rows, wins: best ? wins : 0, summary };
 }
 
 const isOptionList = (x: unknown): x is SearchOption[] =>

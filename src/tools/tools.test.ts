@@ -85,24 +85,38 @@ describe('compare (BM-042)', () => {
   it('builds the comparison table with the best values marked and a summary', () => {
     const cmp = buildComparison(rankOptions(options(), hotelTask(), { nights: 3 }), 'en');
     expect(cmp.bestId).toBe('h1');
-    expect(cmp.rows.map((r) => r.label)).toEqual(['Price', 'Sea view', 'Free cancel', 'Rooms left', 'Match']);
+    // Simulator hotels have no rating or beach distance: those rows are left out.
+    expect(cmp.rows.map((r) => r.label)).toEqual(['Price', 'Sea view', 'Free cancel', 'Match']);
     const sea = cmp.rows.find((r) => r.field === 'sea_view')!;
     expect(sea.cells.h2).toEqual({ text: 'No', bad: true, best: false });
     expect(cmp.rows.find((r) => r.field === 'price')!.cells.h3.bad).toBe(true);
-    expect(cmp.summary).toBe('Kervan wins on 3 of 5.');
+    expect(cmp.summary).toBe('Kervan wins on 3 of 4.');
+    expect(cmp.wins).toBe(3);
   });
 
   it('writes the table in Turkish', () => {
     const cmp = buildComparison(rankOptions(options(), hotelTask(), { nights: 3 }), 'tr');
     expect(cmp.rows[1].label).toBe('Deniz manzarası');
     expect(cmp.rows[1].cells.h2.text).toBe('Yok');
-    expect(cmp.summary).toBe('Kervan, 5 kriterin 3 tanesinde önde.');
+    expect(cmp.summary).toBe('Kervan, 4 kriterin 3 tanesinde önde.');
+  });
+
+  it('shows rating and minutes to the beach when the options have them (25)', () => {
+    const withFacts = options().map((o, i) => ({ ...o, facts: { ...o.facts, rating: 4 + i / 10, beach_minutes: 2 + i } }));
+    const en = buildComparison(rankOptions(withFacts, hotelTask(), { nights: 3 }), 'en');
+    expect(en.rows.map((r) => r.field)).toEqual(['price', 'sea_view', 'rating', 'free_cancel', 'beach_minutes', 'match']);
+    const beach = en.rows.find((r) => r.field === 'beach_minutes')!;
+    expect(Object.values(beach.cells).map((c) => c.text)).toContain('2 min');
+    expect(Object.values(en.rows.find((r) => r.field === 'rating')!.cells).map((c) => c.text)).toContain('4.0');
+    const tr = buildComparison(rankOptions(withFacts, hotelTask(), { nights: 3 }), 'tr');
+    expect(Object.values(tr.rows.find((r) => r.field === 'beach_minutes')!.cells).map((c) => c.text)).toContain('2 dk');
   });
 
   it('nothing fits: no best option and no summary', () => {
     const task = hotelTask({ hardConstraints: [{ id: 'hc-1', field: 'total_price', operator: 'lte', value: 1000, label: 'Max ₺1.000' }] });
     const cmp = buildComparison(rankOptions(options(), task, { nights: 3 }), 'en');
     expect(cmp.bestId).toBeNull();
+    expect(cmp.wins).toBe(0);
     expect(cmp.summary).toBe('');
   });
 

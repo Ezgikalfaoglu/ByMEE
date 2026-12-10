@@ -14,7 +14,7 @@ Uygulama varsayılan olarak İngilizce, Türkçe tam destekli. Ekrandaki metinle
 |---|---|---|---|---|---|
 | 20 | 20 · BM-028 · My tasks · Eda | `/tasks` | 4 | Welcome, original colour | `task-tools/screens/MyTasksScreen.tsx` |
 | 24 | 24 · BM-043 · Recommendations · Eda | `/task/[id]/options` | 6 | Comparing, mood colour | `task-tools/screens/RecommendationsScreen.tsx` |
-| 25 | 25 · BM-044 · Comparison table · Eda | `/task/[id]/options/compare` | 6 | Comparing, mood colour | `task-tools/screens/ComparisonTableScreen.tsx` |
+| 25 | 25 · BM-044 · Comparison table · Eda | `/task/[id]/options/compare` | 6 | Comparing, mood colour | `task-tools/screens/ComparisonScreen.tsx` |
 | 26 | 26 · BM-053 · Travel plan · Eda | `/task/[id]/travel` | 7 | Researching, mood colour | `task-tools/screens/TravelPlanScreen.tsx` |
 | 29 | 29 · BM-054 · Inbox summary · Eda | `/inbox` | 7 | Researching, mood colour | `task-tools/screens/InboxSummaryScreen.tsx` |
 | 30 | 30 · BM-055 · Reply draft · Eda | `/inbox/[messageId]/reply` | 7 | Thinking, mood colour | `task-tools/screens/ReplyDraftScreen.tsx` |
@@ -50,21 +50,25 @@ _As a user, I want to see my tasks by what needs me, so that I act on the right 
 
 _As a user, I want the best options with reasons, so that I can decide fast._
 
-- [ ] Title “3 hotels fit”, mascot in Comparing mood colour
-- [ ] Best match card with % match, name, key facts, reason chips and price
-- [ ] “Choose” starts the approval rules (36 or 37)
-- [ ] Other options with match % and price; over budget shown in red
-- [ ] “Compare all” → 25
+- [x] Title “3 hotels fit”, mascot in Comparing mood colour
+- [x] Best match card with % match, name, key facts, reason chips and price
+- [x] “Choose” starts the approval rules (36 or 37)
+- [x] Other options with match % and price; over budget shown in red
+- [x] “Compare all” → 25
+
+Not: Başlık yalnızca bütün kuralları tutan seçenekleri sayar (örnek görevde Rixos bütçeyi aştığı için “2 hotels fit”). Seçenekler BM-042 arama/karşılaştırma araçlarından gelir; “Choose” rezervasyonu yürütücüye önerir, kararı yürütücü verir (B koşulunda yetki içindeyse onaysız, değilse 36).
 
 ### 25 · BM-044 · Comparison table
 
 _As a user, I want a side-by-side table, so that I can compare options on the same points._
 
-- [ ] Columns per option, rows Price, Sea view, Rating, Free cancel, To beach, Match
-- [ ] Best column highlighted in lavender
-- [ ] “No” and over-budget values in red
-- [ ] Summary note (e.g. “Kervan wins on 4 of 6.”)
-- [ ] “Choose Lara Kervan” → approval rules
+- [x] Columns per option, rows Price, Sea view, Rating, Free cancel, To beach, Match
+- [x] Best column highlighted in lavender
+- [x] “No” and over-budget values in red
+- [x] Summary note (e.g. “Kervan wins on 4 of 6.”)
+- [x] “Choose Lara Kervan” → approval rules
+
+Not: Tablo 24 ile aynı veriden gelir (BM-042 `compare` aracı). Hiçbir seçenekte bilgisi olmayan satır gösterilmez (ör. simülatör otellerinde puan ve plaj mesafesi yok). Not kartı en iyi eşleşmenin kaç kriterde önde olduğunu ve bütçeyi aşan / dolu seçenekleri yazar. “Choose” 24'teki ile aynı işlem kimliğini kullanır (`book-<görev>-<seçenek>`), iki ekrandan seçilse de iki kez ayırtmaz. Figma'daki “Partial” (Sealife deniz manzarası) için veri tipinde üçüncü bir değer yok; örnek veride “Yes”.
 
 ### 26 · BM-053 · Travel plan
 
