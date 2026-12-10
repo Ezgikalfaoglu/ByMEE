@@ -20,7 +20,8 @@ async function renderScreen(mailId = 'mail-hakan', lang: 'en' | 'tr' = 'en', ext
     </I18nProvider>,
   );
   await act(async () => {});
-  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  // The loading text ends with "…" in both languages.
+  await waitFor(() => expect(screen.queryByText(/…$/)).toBeNull());
 }
 
 /** The inbox task delegates replies to the three senders (condition B). */

@@ -18,7 +18,8 @@ async function renderScreen(lang: 'en' | 'tr' = 'en') {
     </I18nProvider>,
   );
   await act(async () => {});
-  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+  // The loading text ends with "…" in both languages.
+  await waitFor(() => expect(screen.queryByText(/…$/)).toBeNull());
 }
 
 beforeEach(() => {
