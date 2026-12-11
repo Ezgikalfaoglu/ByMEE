@@ -8,13 +8,7 @@ export type AuthService = {
   signInWithProvider(provider: SocialAuthProvider): Promise<AuthResult>;
 };
 
-/**
- * No backend exists in this repository, and the project is fully simulated (requirements §4:
- * all data, people and accounts are synthetic). This adapter simulates the account flow so the
- * app can be used end to end: nothing leaves the phone, nothing is stored outside this session.
- * Inputs are validated by the screens before they reach here.
- * A real backend can replace this object later; the screens only use the AuthService type.
- */
+/** Optional local demo adapter. Never select this as the app's default auth service. */
 export const simulatedAuthService: AuthService = {
   async signUp() { return { ok: true }; },
   async verifyCode({ code }) { return /^\d{6}$/.test(code) ? { ok: true } : { ok: false, reason: 'rejected' }; },
@@ -23,7 +17,7 @@ export const simulatedAuthService: AuthService = {
   async signInWithProvider() { return { ok: true }; },
 };
 
-/** Kept for a future backend: reports "unavailable" for every call. */
+/** Default until a real backend is configured: never claims an account action succeeded. */
 export const unconfiguredAuthService: AuthService = {
   async signUp() { return { ok: false, reason: 'unavailable' }; },
   async verifyCode() { return { ok: false, reason: 'unavailable' }; },
@@ -32,4 +26,4 @@ export const unconfiguredAuthService: AuthService = {
   async signInWithProvider() { return { ok: false, reason: 'unavailable' }; },
 };
 
-export const authService: AuthService = simulatedAuthService;
+export const authService: AuthService = unconfiguredAuthService;

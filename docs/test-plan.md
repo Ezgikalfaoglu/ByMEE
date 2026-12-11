@@ -95,6 +95,13 @@ Route `/onboarding` · Mascot: Welcome, original colour
 - [ ] Main button → 02 Language; "I already have an account" → 05 Log in
 - **Test:** Given first start, when I tap "I already have an account", then 05 Log in opens.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-007 | App starts on 01 in English. | Check the headline, supporting line, mascot and three page dots; tap the language pill, then return and tap Get started. | Figma v6 copy is present; mascot keeps its original colours; language pill and Get started open 02 Language. |
+| BM-007 | 01 Welcome is open in Turkish. | Tap “Zaten hesabım var”. | 05 Log in opens in Turkish. |
+
 ### Sprint 2
 
 #### BM-008 · Language · Melike · screen 02
@@ -104,6 +111,14 @@ Route `/onboarding/language` · Mascot: Welcome, original colour
 - [ ] "Continue" → 03 Sign up
 - **Test:** Given I pick Türkçe, when 03 Sign up opens, then its texts are in Turkish.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-008 | Fresh install; language is English. | Open 02 and inspect selection, title, step, cards and support note. | English is selected by default; all required English copy is present and only one language is selected. |
+| BM-008 | 02 is open in English. | Select Türkçe and inspect the screen; tap Continue. | The app switches to Turkish immediately, selection persists, and 03 Sign up opens in Turkish. |
+| BM-008 | 02 is open. | Select English, then Türkçe, then English. | Selection is exclusive; Continue saves the final choice and routes to 03. |
+
 #### BM-009 · Sign up · Melike · screen 03
 Route `/auth/sign-up` · Mascot: Welcome, original colour
 - [ ] Texts: "Sign up", "Create your account", "Takes a minute. Voice comes next.", fields "Full name", "Email", "Password", "I agree to the Terms and Privacy Policy", "Already have an account? Log in"
@@ -112,12 +127,30 @@ Route `/auth/sign-up` · Mascot: Welcome, original colour
 - [ ] "Create account" → 04 Verify code; "Log in" → 05 Log in
 - **Test:** Given an invalid email, when I tap "Create account", then an error shows under Email and nothing is sent.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-009 | 03 Sign up is open; all fields are empty and consent is unchecked. | Inspect Create account; focus and blur Full name, Email and Password without entering values. | Create account stays disabled; empty/invalid values show field-level validation; no auth call occurs. |
+| BM-009 | 03 Sign up is open. | Enter a name, malformed email and a password shorter than 8 characters; blur each field. | Email and password errors appear under their fields and Create account remains disabled. |
+| BM-009 | Valid name, email and 8+ character password are entered. | Leave consent unchecked, then check it; submit. | Consent is required; after all fields and consent are valid, submit calls the existing AuthService and routes to 04 only on `{ ok: true }`. An unavailable service shows an error and sends no data. |
+| BM-009 | Backend/AuthService is unconfigured. | Tap Google and Apple. | A localized unavailable message appears; no account is created and no onboarding route is opened. |
+| BM-009 | English and Turkish language are selected in turn. | Inspect labels, validation and bottom “already have an account” link; tap the link. | Copy follows selected language and link opens 05 Log in. |
+
 #### BM-010 · Mascot component with mood colours · Melike
 Files: `src/components/Mascot.tsx`, `assets/mascot/`
 - [ ] 12 moods from Figma: Welcome, Listening, Thinking, Remembering, Researching, Comparing, Waiting for approval, Asking, Approved, Done, No result, Connection lost
 - [ ] `<Mascot mood="…" tinted={false} />` keeps the original colour; `tinted` uses the mood colour
 - [ ] Sizes for header and centre use (screens 02, 03, 18, 39)
 - **Test:** Given `mood="asking"` and `tinted`, when it renders, then the yellow Asking mascot shows.
+
+**Must have test cases (Melike; shared component decision pending)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-010 | Mascot implementation/assets and approved component boundary are available. | Render each of the 12 defined moods once with `tinted={false}`. | Every mood resolves to its matching mascot art, retaining original colours. |
+| BM-010 | Same as above. | Render each mood with tint enabled; include Asking and Connection lost. | Mood tint matches the Figma mapping (including yellow Asking); no mood falls back to an unrelated tint. |
+| BM-010 | Screen-size variants are available. | Render header and centre sizes in the referenced screens 02, 03, 18 and 39. | Mascot size and placement follow the respective Figma usage; no clipping or distortion. |
 
 #### BM-011 · Scenario drafts: career, moving, messaging and calendar · Eda
 Files: `eval/scenarios/KAR-*.json`, `TAS-*.json`, `YAZ-*.json`
@@ -170,17 +203,46 @@ Route `/auth/verify` · Mascot: Asking, original colour
 - [ ] Correct code → 07 Permissions and data sources
 - **Test:** Given the countdown is running, when it reaches 0, then "Resend code" can be tapped.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-017 | 03 Sign up handed a valid email to 04 Verify. | Open 04 and inspect the heading/helper and six code slots. | The same email is shown in the helper; six boxes are visible and there is no second email input. |
+| BM-017 | 04 Verify is open with the resend timer at 0:42. | Advance the timer to zero, then tap Resend code. | Countdown reaches zero and link is enabled. If no resend service is configured, a localized error says no code was sent; no success is shown. |
+| BM-017 | AuthService returns `rejected` for a syntactically valid 6-digit code. | Enter six digits and tap Verify. | A code error is shown, the six entry slots clear, and the route stays on 04. |
+| BM-017 | AuthService returns `unavailable`. | Enter a valid-format code and tap Verify; then inspect Turkish mode. | A localized service error appears and no navigation occurs. On `{ ok: true }`, 07 Permissions opens. |
+| BM-017 | 04 Verify is open. | Tap the back button and “Back to sign up” in separate runs. | Both return to 03 Sign up; the back path preserves the app's normal navigation behavior. |
+
 #### BM-018 · Log in · Melike · screen 05
 Route `/auth/log-in` · Mascot: Welcome, original colour
 - [ ] Texts: "Welcome back.", "Let's pick up where we left off.", "Email", "Password", "Forgot password?", "New here? Create an account", "Continue with Google"
 - [ ] "Forgot password?" → 06; "Create an account" → 03; "Log in" → 09 Home
 - **Test:** Given a wrong password, when I tap "Log in", then an error shows and I stay on 05.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-018 | 05 Log in is open with blank credentials. | Submit; then enter malformed email and a password and submit again. | Email/password validation is shown and no auth call is made for invalid input. |
+| BM-018 | AuthService returns `rejected` for valid-format credentials. | Enter email and wrong password; submit. | A localized credential error appears under Password and the user stays on 05. |
+| BM-018 | AuthService is unconfigured. | Submit valid-format credentials, then use Continue with Google. | Each action reports that authentication is unavailable; no session is claimed and Home is not opened. |
+| BM-018 | 05 Log in is open. | Tap Forgot password? and New here? Create an account in separate runs. | The links open 06 Forgot password and 03 Sign up respectively. |
+| BM-018 | AuthService returns `{ ok: true }`. | Submit valid credentials. | Only then is setup marked complete and 09 Home opens. |
+
 #### BM-019 · Forgot password · Melike · screen 06
 Route `/auth/forgot-password` · Mascot: Thinking, original colour
 - [ ] Texts: "Reset password", "Forgot your password?", "No problem. I'll send you a reset link.", "Email", "The link works for 30 minutes. Check spam if you don't see it.", "Back to log in"
 - [ ] "Back to log in" → 05
 - **Test:** Given a valid email, when I send the link, then a confirmation shows and nothing else changes.
+
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-019 | 06 Forgot password is open with no email. | Submit; then enter an invalid email and blur/submit. | Email validation appears and the service is not called. |
+| BM-019 | AuthService is unconfigured. | Enter a syntactically valid email and submit. | A localized unavailable error appears; the screen does not claim a reset email was sent. |
+| BM-019 | AuthService returns success using a privacy-preserving reset response. | Submit a valid email, whether or not an account exists. | The same confirmation appears for either address state; no account-existence information is disclosed. |
+| BM-019 | 06 Forgot password is open. | Tap Back to log in. | 05 Log in opens; header, mascot and form remain aligned with Figma v6. |
 
 #### BM-020 · Task summary · Berfin · screen 21
 Route `/task/[id]/summary` · Mascot: Thinking, mood colour
@@ -222,11 +284,27 @@ Route `/onboarding/permissions` · Mascot: Welcome, original colour
 - [ ] Payments can never be set to automatic here
 - **Test:** Given I turn Email on, when Beemy needs to send an email, then it still asks first.
 
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-025 | 07 Permissions is open; all optional sources are off. | Inspect source rows and Payments; turn on Email and continue. | Required copy and switches are present; Payments remains “Ask first” with no automatic option; 08 opens. |
+| BM-025 | Email is off; permission-backed data is unavailable. | Trigger a screen action that could read email, then repeat with Email on. | No email is read while off; when on it is read-only and any send action still requires approval. |
+| BM-025 | App language can be switched. | Inspect all permission labels and explanations in English and Turkish. | Copy follows the selected language; Payments remains non-automatic in both. |
+
 #### BM-026 · Voice introduction · Melike · screen 08
 Route `/onboarding/about-you` · Mascot: Listening, original colour
 - [ ] Texts: "Step 3 of 4", "Skip", "Tell me about yourself", "Talk freely. I'll turn it into preferences you can edit.", "I learned" list, "Tap when you're done"
 - [ ] Learned items are preferences, not hard constraints, and can be edited later
 - **Test:** Given I say "I hate early flights", when the list updates, then "No flights before 08:00" shows as a preference.
+
+**Must have test cases (Melike)**
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-026 | 08 Voice introduction is open; microphone access is available. | Provide a sample spoken preference, stop capture and inspect the quote and chips. | User words are represented as editable preferences, chips can be removed, and saved items appear in 12 What I learned. |
+| BM-026 | Microphone access is denied or speech capture is unavailable. | Attempt voice introduction; use Skip. | App explains capture is unavailable without inventing captured preferences; Skip completes onboarding to 09. |
+| BM-026 | 08 contains a removable learned chip. | Remove the chip, finish onboarding and open 12. | Removed preference is absent; remaining learned preferences are saved as editable preferences, not hard constraints. |
 
 #### BM-027 · Request parser (EN and TR) with tests · Eda
 Files: `src/agent/parseRequest.ts`, `src/agent/parseRequest.test.ts`
@@ -259,6 +337,45 @@ Route `/task/[id]/approve-payment` · Mascot: Waiting for approval, mood colour 
 - **Test:** Given a payment over the limit, when I cancel, then nothing is paid and the log shows "cancelled".
 
 ## 5. Open points for the team
+
+### Sprint 5 — Melike-owned stories
+
+#### BM-031 · Home · Melike · screen 09
+Route `/home` · Mascot: Welcome, original colour
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-031 | User completed onboarding; Home tab is active. | Inspect greeting, task/approval summary, indigo mascot panel, Next step, weekly progress and saved amount. | Name and required summaries appear; mascot retains original colours; cards show the expected action/details, percentage ring and amount; Home tab is active. |
+| BM-031 | Home is open. | Tap the panel microphone. | Route 18 Voice assistant opens. |
+| BM-031 | English and Turkish are selected in turn. | Inspect all Home copy and tab label. | Text follows the selected language without clipping; Home remains the selected tab. |
+
+#### BM-032 · Profile · Melike · screen 11
+Route `/profile` · Mascot: Welcome, original colour
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-032 | A profile exists; Profile tab is active. | Inspect avatar, name, tenure/language, three summary cards, mascot and tab bar. | Profile identity and “With Beemy since … · English” (localized as appropriate), Tasks done, Time saved and Saved are shown; mascot keeps original colours and Profile tab is active. |
+| BM-032 | Profile is open. | Open What I learned, Decision twin, Connected sources, Rules and Permissions in separate runs; tap settings icon. | Each row opens routes 12, 13, 14, 15 and 50 respectively; settings opens 16. |
+| BM-032 | English and Turkish are selected in turn. | Inspect profile labels, summaries and navigation row names. | Copy and navigation labels follow the selected language without overflow. |
+
+### Sprint 6–7 — Melike-owned stories
+
+#### BM-039 · What I learned · BM-040 · Connected sources · BM-041 · Settings and account
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-039 | Synthetic learned facts exist. | Inspect title, Travel/Food/Money tabs, confidence/source; correct a fact by text and forget another. | Facts show confidence/source; correction updates the fact; Forget removes it from the list and records the expected log entry. Voice correction unavailable in the prototype must be stated honestly. |
+| BM-040 | Source list contains configured synthetic connected/disconnected states. | Inspect each source, read scope, last sync and status; tap Connect then Disconnect. | Rows show the required details; Connect is explicitly simulated; Disconnect requires confirmation and explains the 24-hour copy deletion policy; no real account is connected. |
+| BM-041 | Settings screen is open. | Change language, voice choice and Hey Beemy switch; inspect privacy/export and account actions; attempt Log out and Delete account. | Language changes immediately; controls and privacy/account actions are present; destructive actions confirm; unavailable backend operations report unavailable rather than success. |
+
+#### BM-049 · For you · BM-050 · Notification and automation rules · BM-051 · Decision twin · BM-060 · Accessibility review
+
+| Story ID | Preconditions | Steps | Expected result |
+|---|---|---|---|
+| BM-049 | Synthetic insights from connected sources are available. | Inspect three insights, tags, sentence/detail and actions; invoke an action and Not now. | Each card has the required content; action respects normal approval rules; Not now hides it for 7 days; no disconnected-source insight is presented as live. |
+| BM-050 | Four synthetic rules exist; spending limit is configured. | Toggle a rule, inspect condition → action, quiet hours, New rule and mic; trigger a money-spending rule. | Switch reflects state; quiet hours allow only urgent approvals; money action respects permission limits; unavailable voice rule creation is stated without fake success. |
+| BM-051 | Decision twin screen is open with synthetic history. | Inspect title, three sliders, 27/30 summary/chart; change each slider. | Required controls and summary appear; each slider changes option ranking; any simulation is labelled synthetic. |
+| BM-060 | Source review is available; English and Turkish are selectable. | Check accessible roles/labels, bilingual text and prototype-state honesty across Melike screens; then perform VoiceOver/TalkBack, Dynamic Type, safe-area and small-device checks when devices are available. | Source checks pass; device-dependent checks are explicitly recorded with device/results and remain pending until actually performed. |
 
 - **Real brand names in Figma:** Some frames use real company names (e.g. a real bus company on 19 and 37). The rule is "no real person, business or account data". In code and mock data, use synthetic names.
 - **Must have lines:** Each owner checks their stories above against the Google Doc this sprint and adds what is missing.
