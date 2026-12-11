@@ -98,19 +98,34 @@ const DAY_PARTS: Record<string, string> = {
 
 // ---------------------------------------------------------------- intent
 
+// Turkish words ending in ş, ç, ğ… have no \b after them in JS regexes, so Turkish patterns avoid a trailing \b.
+// Order matters: the first rule that matches wins (BM-061 checked every scenario request in both languages).
 const INTENT_RULES: Array<[Intent, RegExp[]]> = [
-  ['email_reply', [/\b(reply|answer|respond)\b.*\b(e-?mail|mail|message)\b/, /\b(e-?mail|mail|mesaj)\w*\b.*\b(cevap|yanıt)/, /\b(cevap|yanıt)\w* (yaz|gönder|ver)/]],
+  [
+    'email_reply',
+    [
+      /\b(reply|answer|respond)\b.*\b(e-?mail|mail|message)\b/,
+      /\b(send|write)\b.*\b(reply|answer|response)\b/,
+      /\breply to\b/,
+      /\b(e-?mail|mail|mesaj)\w*\b.*\b(cevap|yanıt)/,
+      /\b(cevap|yanıt)\w* (yaz|gönder|ver)/,
+    ],
+  ],
+  // A flat viewing before jobs: "L-301 ilanındaki ev için … ziyaret" is about a flat, not a job ad.
+  ['flat', [/\bviewing\b/, /\b(ev|daire)\b.*ziyaret/]],
   ['job', [/\b(job|internship|position|apply|application)\b/, /\b(ilan|staj|iş başvuru|başvur)\w*/]],
-  ['movers', [/\b(movers?|moving company)\b/, /\bnakliye\w*/]],
+  ['movers', [/\b(movers?|moving company|moving day)\b/, /\bnakliye\w*/, /taşımacılık|taşınma gün/]],
   ['flat', [/\b(flat|apartment|rent|viewing)\b/, /\b(kiralık|daire|ev ziyaret|ev bul|ev tut|\d\+1)\w*/]],
   ['restaurant', [/\b(table|restaurant|dinner|lunch)\b/, /\b(masa|restoran|akşam yemeği)\w*/]],
   ['hotel', [/\b(hotel|room|stay)\b/, /\b(otel|konaklama|oda)\w*/]],
   ['flight', [/\b(flight|fly|plane)\b/, /\b(uçuş|uçak|uçak bileti)\w*/]],
   ['bus', [/\b(bus|coach)\b/, /\b(otobüs)\w*/]],
   ['meeting', [/\b(meeting|call|meet)\b/, /\b(toplantı|görüşme|buluşma)\w*/]],
-  ['appointment', [/\b(appointment|dentist|doctor|haircut)\b/, /\b(randevu|diş hekimi|doktor|berber|kuaför)\w*/]],
+  ['appointment', [/\b(appointment|dentist|doctor|haircut|check-up|car service)\b/, /\b(randevu|diş hekimi|doktor|berber|kuaför)\w*/, /diş kontrol|saç kesim|servisini ayarla|imaging|\bmr[iı']/]],
+  // "Order … from a store with free returns" is shopping; a return asks to send something back.
+  ['shopping', [/\border\b/, /sipariş/]],
   ['return', [/\b(return|refund)\b/, /\b(iade)\w*/]],
-  ['shopping', [/\b(buy|order|shoes|purchase)\b/, /\b(satın al|sipariş|ayakkabı|al)\b/]],
+  ['shopping', [/\b(buy|shoes|purchase)\b/, /satın al|ayakkabı|\bal\b|\bal\./]],
 ];
 
 export function detectIntent(text: string): Intent {
