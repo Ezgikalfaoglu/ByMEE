@@ -21,7 +21,7 @@ const mascotArtwork = {
 } as const;
 const mascotSizes: Record<DetailMascot, number> = { learned: 120, sources: 110, settings: 100, 'for-you': 130, rules: 120, 'decision-twin': 140 };
 
-export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, height = 230, noteTop = 200, mascotTop = 96, mascotWidth, backHref = '/profile', mascotLabel = 'Beemy mascot', dark = false }: { title: string; heading: string; note?: string; tint?: string; mascot: DetailMascot; height?: number; noteTop?: number; mascotTop?: number; mascotWidth?: number; backHref?: '/profile' | '/home'; mascotLabel?: string; dark?: boolean }) {
+export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, height = 230, noteTop = 200, mascotTop = 96, mascotWidth, backHref = '/profile', mascotLabel = 'Beemy mascot', dark = false, flexibleHeading = false, flexibleNote = false }: { title: string; heading: string; note?: string; tint?: string; mascot: DetailMascot; height?: number; noteTop?: number; mascotTop?: number; mascotWidth?: number; backHref?: '/profile' | '/home'; mascotLabel?: string; dark?: boolean; flexibleHeading?: boolean; flexibleNote?: boolean }) {
   const { language } = useApp();
   const back = language === 'tr' ? 'Geri' : 'Back';
   return (
@@ -30,8 +30,8 @@ export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, 
         <Ionicons name="chevron-back" size={20} color={dark ? C.white : C.ink} />
       </Pressable>
       <AppText accessibilityRole="header" style={[s.navTitle, { color: dark ? C.white : C.ink }]}>{title}</AppText>
-      <AppText accessibilityRole="header" style={[s.heading, { color: dark ? C.white : C.ink, maxWidth: 230 }]}>{heading}</AppText>
-      {note ? <AppText style={[s.note, { top: noteTop, color: dark ? '#D9D5FF' : C.muted }]}>{note}</AppText> : null}
+      <AppText accessibilityRole="header" style={[s.heading, { color: dark ? C.white : C.ink }, flexibleHeading ? { right: (mascotWidth ?? mascotSizes[mascot]) + 36, flexShrink: 1 } : { maxWidth: 230 }]}>{heading}</AppText>
+      {note ? <AppText style={[s.note, { top: noteTop, color: dark ? '#D9D5FF' : C.muted }, flexibleNote ? { right: 24, flexShrink: 1 } : { maxWidth: 220 }]}>{note}</AppText> : null}
       <Image source={mascotArtwork[mascot]} resizeMode="contain" accessible accessibilityLabel={mascotLabel} style={[s.mascot, { top: mascotTop, width: mascotWidth ?? mascotSizes[mascot], height: (mascotWidth ?? mascotSizes[mascot]) * 0.875 }]} />
     </View>
   );
@@ -58,7 +58,7 @@ const s = StyleSheet.create({
   backDark: { backgroundColor: '#FFFFFF24' },
   navTitle: { marginLeft: 52, marginTop: 11, fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
   heading: { position: 'absolute', left: 24, top: 124, fontFamily: fonts.bold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
-  note: { position: 'absolute', left: 24, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, maxWidth: 220 },
+  note: { position: 'absolute', left: 24, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
   mascot: { position: 'absolute', right: 18, top: 96 },
   section: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: C.muted },
 });

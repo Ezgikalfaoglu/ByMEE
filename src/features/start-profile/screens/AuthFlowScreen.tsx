@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
-import { StateView, useToast } from '@/components';
+import { StateView, Tag, useToast } from '@/components';
+import { useI18n } from '@/i18n';
 import { markSetupCompleted } from '@/storage/settings';
 import { useApp } from '../app-context';
 import { clearPendingVerificationEmail, decrementResendCountdown, getPendingVerificationEmail, setPendingVerificationEmail } from '../auth/auth-flow-state';
@@ -11,7 +12,7 @@ import { emailIsValid, validateCode, validateCredentials, validateSignUp, type F
 import { BackTitle, C, Field, go, Label, Mascot, Page, Primary, Social, styles, TextLink, translateErrors, type AuthKind, type MascotMood } from '../components/ScreenParts';
 
 export function AuthScreen({ kind }: { kind: AuthKind }) {
-  const { language } = useApp(); const tr = language === 'tr'; const [resetSent, setResetSent] = useState(false);
+  const { language } = useApp(); const { t } = useI18n(); const tr = language === 'tr'; const [resetSent, setResetSent] = useState(false);
   const title = kind === 'signup' ? (tr ? 'Kaydol' : 'Sign up') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Şifreyi yenile' : 'Reset password');
   const [name, setName] = useState(''); const [email, setEmail] = useState(kind === 'verify' ? getPendingVerificationEmail() : ''); const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [showPassword, setShowPassword] = useState(false); const [terms, setTerms] = useState(false); const [busy, setBusy] = useState(false); const [unavailable, setUnavailable] = useState(false); const [unavailableMessage, setUnavailableMessage] = useState(''); const [retryableError, setRetryableError] = useState(true); const [socialError, setSocialError] = useState(''); const [errors, setErrors] = useState<FormErrors>({}); const [resendSeconds, setResendSeconds] = useState(42);
   const verificationEmail = getPendingVerificationEmail();
@@ -85,7 +86,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
   const bannerColor = kind === 'forgot' ? C.cream : kind === 'verify' ? C.lavender : C.night;
   // 03 Sign up and 05 Log in have a dark banner: header text is white / soft lavender (Figma).
   const darkBanner = kind === 'signup' || kind === 'login';
-  return <Page><View style={[styles.authBanner, { height: kind === 'signup' ? 250 : kind === 'login' ? 320 : 290, backgroundColor: bannerColor }, kind === 'login' && styles.loginBanner]}>{kind === 'login' ? <Label color={C.soft} size={14} style={styles.loginEyebrow}>Beemy</Label> : <BackTitle title={title} light={darkBanner} />}<Label size={kind === 'login' ? 36 : 30} weight="700" style={[{ maxWidth: 230, marginTop: kind === 'forgot' ? 24 : 8 }, darkBanner && { color: C.white }]}>{headerTitle}</Label><Label size={14} color={darkBanner ? C.soft : C.muted} style={{ maxWidth: 230 }}>{helper}</Label><Mascot mood={mood} width={kind === 'login' ? 170 : 130} style={styles.authMascot} /></View><View style={styles.authForm}>
+  return <Page><View style={[styles.authBanner, { height: kind === 'signup' ? 250 : kind === 'login' ? 320 : 290, backgroundColor: bannerColor }, kind === 'login' && styles.loginBanner]}>{kind === 'login' ? <Label color={C.soft} size={14} style={styles.loginEyebrow}>Beemy</Label> : <BackTitle title={title} light={darkBanner} />}<Label size={kind === 'login' ? 36 : 30} weight="700" style={[kind === 'login' ? { flexShrink: 1, marginTop: 8 } : { maxWidth: 230, marginTop: kind === 'forgot' ? 24 : 8 }, darkBanner && { color: C.white }]}>{headerTitle}</Label><Label size={14} color={darkBanner ? C.soft : C.muted} style={kind === 'login' ? { flexShrink: 1 } : { maxWidth: 230 }}>{helper}</Label><Mascot mood={mood} width={kind === 'login' ? 170 : 130} style={styles.authMascot} /></View><View style={styles.authForm}>
     {kind === 'signup' ? <Field label={tr ? 'Ad soyad' : 'Full name'} value={name} onChangeText={setName} onBlur={() => setFieldError('name', name.trim() ? '' : 'Enter your name.')} placeholder={tr ? 'Adınız' : 'Your name'} error={errors.name} /> : null}
     {kind !== 'verify' ? <Field label={tr ? 'E-posta' : 'Email'} value={email} onChangeText={setEmail} onBlur={() => setFieldError('email', emailIsValid(email) ? '' : 'Enter a valid email address.')} placeholder="name@example.com" keyboardType="email-address" error={errors.email} leftIcon="mail-outline" /> : null}
     {kind === 'signup' || kind === 'login' ? <Field label={tr ? 'Şifre' : 'Password'} value={password} onChangeText={setPassword} onBlur={() => setFieldError('password', kind === 'signup' ? (password.length >= 8 ? '' : 'Use at least 8 characters.') : (password ? '' : 'Enter your password.'))} placeholder={tr ? 'En az 8 karakter' : 'At least 8 characters'} secureTextEntry={!showPassword} error={errors.password} leftIcon="lock-closed-outline" right={<Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Şifreyi göster' : 'Show password'} onPress={() => setShowPassword(!showPassword)}><Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.muted} /></Pressable>} /> : null}
@@ -104,6 +105,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     {kind === 'login' ? <TextLink label={tr ? 'Yeni misiniz? Hesap oluşturun' : 'New here? Create an account'} onPress={() => go('/auth/sign-up')} /> : null}
     {kind === 'verify' ? <TextLink label={tr ? 'Kayda dön' : 'Back to sign up'} onPress={() => go('/auth/sign-up')} /> : null}
     {kind === 'forgot' ? <TextLink label={tr ? 'Girişe dön' : 'Back to log in'} onPress={() => go('/auth/log-in')} /> : null}
+    <Tag label={t('common.simulationBadge')} />
   </View></Page>;
 }
 
