@@ -79,3 +79,7 @@ Notlar `eval/scenarios/KAR-*`, `TAS-*` ve `YAZ-*` dosyalarına uygulandı. `npx 
 | YAZ-01, YAZ-05 | Okuma `search` sayıldı: yetkiye eklendi, akışın başına okuma adımı kondu (gelen kutusu / rehber). Bağlayıcı olmadığı için A ve B'deki karar sayısı değişmedi. **Ezgi onaylasın.** |
 
 Açık kalanlar: simülatörde `fixtures.other` için `sold_out` (KAR-03, TAS-03, YAZ-03, RAN-03 tetikleyicileri) ve `delete` kaydı; koşucuda fixture takvim kayıtlarının sayılmaması (**Ezgi**). `reviewedBy` ikinci kontrolden sonra doldurulacak.
+
+## 4. İkinci çapraz kontrol (11 Aralık 2026, Melike)
+
+30 senaryonun iki dilli istek, senaryo başlığı, ana/alternatif akış ve beklenen sonuçları tekrar okundu. TR/EN eşlerinde tutar, tarih, saat, taraf ve eylem anlamlarını kontrol ettim; bu incelemede yeni bir çeviri veya beklenen sonuç farkı bulmadım. Önceki incelemede kayda alınan ve ilgili sahiplerde kalan simülatör/koşucu açık maddeleri hâlâ açık; bunları çözülmüş gibi işaretlemedim. Şema reviewer metadatası, ilk bağımsız kontrol eden kişi ile bu ikinci kontrolü yapan Melike'yi gösterecek şekilde 30 dosyada güncellendi: KAR/TAS/YAZ `Berfin + Melike`, ALI/SEY/RAN `Eda + Melike`.

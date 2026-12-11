@@ -1,0 +1,175 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { AppProvider } from '../app-context';
+import { I18nProvider } from '@/i18n';
+import { setPendingVerificationEmail, getPendingVerificationEmail, clearPendingVerificationEmail, decrementResendCountdown } from '../auth/auth-flow-state';
+import { authService } from '../auth/auth-service';
+import { AuthScreen } from './AuthFlowScreen';
+import { WelcomeScreen } from './WelcomeScreen';
+
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+
+async function renderScreen(node: React.ReactNode, lang: 'en' | 'tr' = 'en') {
+  return await render(<I18nProvider initialLang={lang}><AppProvider>{node}</AppProvider></I18nProvider>);
+}
+
+describe('Sprint 3 authentication screens', () => {
+  beforeEach(() => { jest.restoreAllMocks(); jest.clearAllMocks(); clearPendingVerificationEmail(); jest.useRealTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('Welcome copy, language control and links match Figma and navigate to the correct routes', async () => {
+    await renderScreen(<WelcomeScreen />);
+    expect(screen.getByText('Hand it off.\nBeemy gets it done.')).toBeTruthy();
+    expect(screen.getByText('Say what you need. I plan it, ask before I act and finish the job.')).toBeTruthy();
+    expect(screen.getByLabelText('Beemy welcome')).toBeTruthy();
+    expect(screen.getByLabelText('Page 1 of 3')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
+    expect(router.push).toHaveBeenLastCalledWith('/onboarding/language');
+    await fireEvent.press(screen.getByRole('button', { name: 'I already have an account' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/log-in');
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose app language' }));
+    expect(router.push).toHaveBeenLastCalledWith('/onboarding/language');
+  });
+
+  it('Welcome Turkish copy and login link are localized', async () => {
+    await renderScreen(<WelcomeScreen />, 'tr');
+    expect(screen.getByText('Bana bırakın.\nBeemy halleder.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zaten hesabım var' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zaten hesabım var' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/log-in');
+  });
+
+  it('Sign up disables submission until valid fields and consent, then reports unavailable without fake success', async () => {
+    await renderScreen(<AuthScreen kind="signup" />);
+    const submit = screen.getByRole('button', { name: 'Create account' });
+    expect(submit.props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Full name'), '');
+    await fireEvent(screen.getByLabelText('Full name'), 'blur');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'not-an-email');
+    await fireEvent(screen.getByLabelText('Email'), 'blur');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'short');
+    await fireEvent(screen.getByLabelText('Password'), 'blur');
+    expect(screen.getByText('Enter your name.')).toBeTruthy();
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(screen.getByText('Use at least 8 characters.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Full name'), 'Elif Yılmaz');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
+    expect(screen.getByText('Please accept the Terms and Privacy Policy.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Policy' }));
+    expect(screen.getByRole('button', { name: 'Create account' }).props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText('This service is not configured yet. Your information was not submitted.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('Sign up passes the email to Verify only after the service confirms success', async () => {
+    jest.spyOn(authService, 'signUp').mockResolvedValue({ ok: true });
+    await renderScreen(<AuthScreen kind="signup" />);
+    await fireEvent.changeText(screen.getByLabelText('Full name'), 'Elif Yılmaz');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Policy' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/verify');
+    expect(getPendingVerificationEmail()).toBe('elif@example.test');
+  });
+
+  it('Verify shows the submitted email without another email field and handles a rejected code', async () => {
+    setPendingVerificationEmail('elif@example.test');
+    jest.spyOn(authService, 'verifyCode').mockResolvedValue({ ok: false, reason: 'rejected' });
+    await renderScreen(<AuthScreen kind="verify" />);
+    expect(screen.getByText('I sent a 6-digit code to elif@example.test.')).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    const code = screen.getByLabelText('Verification code');
+    await fireEvent.changeText(code, '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
+    expect(screen.getByText('Enter the 6-digit code.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Verification code').props.value).toBe(''));
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('Verify unavailable response stays on Verify and shows a localized service error', async () => {
+    setPendingVerificationEmail('elif@example.test');
+    jest.spyOn(authService, 'verifyCode').mockResolvedValue({ ok: false, reason: 'unavailable' });
+    await renderScreen(<AuthScreen kind="verify" />, 'tr');
+    await fireEvent.changeText(screen.getByLabelText('Doğrulama kodu'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Doğrula' }));
+    expect(await screen.findByText('Bu servis henüz yapılandırılmadı. Bilgileriniz gönderilmedi.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('Verify starts with a disabled resend link while the countdown is running', async () => {
+    await renderScreen(<AuthScreen kind="verify" />);
+    expect(screen.getByText('Resend code · 0:42')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resend code · 0:42' }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('Verify enables resend at zero and reports unavailable without claiming a new code was sent', async () => {
+    let intervalCallback: (() => void) | undefined;
+    const intervalSpy = jest.spyOn(globalThis, 'setInterval').mockImplementation((callback: TimerHandler) => {
+      if (typeof callback === 'function') intervalCallback = callback as () => void;
+      return 1 as unknown as ReturnType<typeof setInterval>;
+    });
+    await renderScreen(<AuthScreen kind="verify" />);
+    expect(intervalSpy).toHaveBeenCalled();
+    expect(intervalCallback).toBeDefined();
+    await act(async () => {
+      for (let second = 0; second < 42; second += 1) intervalCallback?.();
+      await Promise.resolve();
+    });
+    const resend = screen.getByRole('button', { name: 'Resend code' });
+    expect(resend.props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(resend);
+    expect(await screen.findByText('Code resending is not configured yet. No new code was sent.')).toBeTruthy();
+    expect(screen.queryByText(/code sent/i)).toBeNull();
+  });
+
+  it('Verify countdown reaches zero and stays there', () => {
+    expect(decrementResendCountdown(42)).toBe(41);
+    expect(decrementResendCountdown(1)).toBe(0);
+    expect(decrementResendCountdown(0)).toBe(0);
+  });
+
+  it('Log in shows rejected credentials and includes Google without claiming a session', async () => {
+    jest.spyOn(authService, 'logIn').mockResolvedValue({ ok: false, reason: 'rejected' });
+    await renderScreen(<AuthScreen kind="login" />);
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'bad-password');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
+    expect(await screen.findByText('Email or password is incorrect.')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalledWith('/home');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByText('Google sign-in is not configured yet. No account was created.')).toBeTruthy();
+  });
+
+  it('Log in validates blank and malformed credentials before calling the service', async () => {
+    const logIn = jest.spyOn(authService, 'logIn');
+    await renderScreen(<AuthScreen kind="login" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(screen.getByText('Enter your password.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'bad-email');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'anything');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(logIn).not.toHaveBeenCalled();
+  });
+
+  it('Forgot password validates email and does not claim a reset was sent when unconfigured', async () => {
+    const requestReset = jest.spyOn(authService, 'requestPasswordReset');
+    await renderScreen(<AuthScreen kind="forgot" />, 'tr');
+    await fireEvent.press(screen.getByRole('button', { name: 'Yenileme bağlantısı gönder' }));
+    expect(await screen.findByText('Geçerli bir e-posta girin.')).toBeTruthy();
+    expect(requestReset).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('E-posta'), 'elif@example.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Yenileme bağlantısı gönder' }));
+    expect(requestReset).toHaveBeenCalledWith({ email: 'elif@example.test' });
+    expect(await screen.findByText('Bu servis henüz yapılandırılmadı. Bilgileriniz gönderilmedi.')).toBeTruthy();
+    expect(screen.queryByText('Bu e-posta için hesap varsa yenileme bağlantısı gönderildi.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Girişe dön' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/log-in');
+  });
+});

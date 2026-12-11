@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useApp } from '../app-context';
 import { C, go, Label, Mascot, Page, Primary, styles, TextLink } from '../components/ScreenParts';
@@ -31,7 +30,7 @@ export function WelcomeScreen() {
         </View>
         <View style={styles.welcomeActions}>
           <Primary variant="light" label={tr ? 'Başlayın' : 'Get started'} onPress={() => go('/onboarding/language')} />
-          <TextLink color={C.white} label={tr ? 'Zaten hesabım var' : 'Already have an account?'} onPress={() => go('/auth/log-in')} />
+          <TextLink color={C.white} label={tr ? 'Zaten hesabım var' : 'I already have an account'} onPress={() => go('/auth/log-in')} />
         </View>
       </View>
     </Page>

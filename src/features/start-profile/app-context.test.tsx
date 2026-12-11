@@ -16,9 +16,12 @@ describe('application localization', () => {
     expect(screen.getByText('Devam')).toBeTruthy();
   });
 
-  it('shows field validation on sign-up without calling an unavailable backend', async () => {
+  it('keeps sign-up disabled until fields and consent are valid', async () => {
     await render(<I18nProvider initialLang="en"><AppProvider><AuthScreen kind="signup" /></AppProvider></I18nProvider>);
-    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByRole('button', { name: 'Create account' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent(screen.getByLabelText('Full name'), 'blur');
+    await fireEvent(screen.getByLabelText('Email'), 'blur');
+    await fireEvent(screen.getByLabelText('Password'), 'blur');
     expect(screen.getByText('Enter your name.')).toBeTruthy();
     expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
     expect(screen.getByText('Use at least 8 characters.')).toBeTruthy();
