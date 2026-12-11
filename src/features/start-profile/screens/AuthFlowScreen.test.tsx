@@ -1,14 +1,21 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { AppProvider } from '../app-context';
 import { I18nProvider } from '@/i18n';
 import { setPendingVerificationEmail, getPendingVerificationEmail, clearPendingVerificationEmail, decrementResendCountdown } from '../auth/auth-flow-state';
 import { authService } from '../auth/auth-service';
 import { AuthScreen } from './AuthFlowScreen';
+import { PermissionsAndDataSourcesScreen } from './PermissionsAndDataSourcesScreen';
+import { VoiceIntroductionScreen } from './VoiceIntroductionScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+jest.mock('@/components', () => {
+  const actual = jest.requireActual('@/components');
+  return { ...actual, useToast: () => jest.fn() };
+});
 
 async function renderScreen(node: React.ReactNode, lang: 'en' | 'tr' = 'en') {
   return await render(<I18nProvider initialLang={lang}><AppProvider>{node}</AppProvider></I18nProvider>);
@@ -41,6 +48,7 @@ describe('Sprint 3 authentication screens', () => {
   });
 
   it('Sign up disables submission until valid fields and consent, then reports unavailable without fake success', async () => {
+    jest.spyOn(authService, 'signUp').mockResolvedValue({ ok: false, reason: 'unavailable' });
     await renderScreen(<AuthScreen kind="signup" />);
     const submit = screen.getByRole('button', { name: 'Create account' });
     expect(submit.props.accessibilityState.disabled).toBe(true);
@@ -74,6 +82,56 @@ describe('Sprint 3 authentication screens', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
     expect(router.push).toHaveBeenLastCalledWith('/auth/verify');
     expect(getPendingVerificationEmail()).toBe('elif@example.test');
+  });
+
+  it('completes the simulated Sign up → Verify → Permissions → Home flow', async () => {
+    const signUpScreen = await renderScreen(<AuthScreen kind="signup" />);
+    await fireEvent.changeText(screen.getByLabelText('Full name'), 'Elif Yılmaz');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'I agree to the Terms and Privacy Policy' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/verify');
+    expect(getPendingVerificationEmail()).toBe('elif@example.test');
+    await signUpScreen.rerender(<I18nProvider initialLang="en"><AppProvider><AuthScreen kind="verify" /></AppProvider></I18nProvider>);
+    expect(await screen.findByText('I sent a 6-digit code to elif@example.test.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Verification code'), '123456');
+    expect(screen.getByLabelText('Verification code').props.value).toBe('123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
+    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith('/onboarding/permissions'));
+    expect(getPendingVerificationEmail()).toBe('');
+
+    await signUpScreen.rerender(<I18nProvider initialLang="en"><AppProvider><PermissionsAndDataSourcesScreen /></AppProvider></I18nProvider>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(router.push).toHaveBeenLastCalledWith('/onboarding/about-you');
+    await signUpScreen.rerender(<I18nProvider initialLang="en"><AppProvider><VoiceIntroductionScreen /></AppProvider></I18nProvider>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith('/home'));
+  });
+
+  it('shows the simulation badge in English on all four auth forms', async () => {
+    const rendered = await renderScreen(<AuthScreen kind="signup" />);
+    for (const kind of ['signup', 'verify', 'login', 'forgot'] as const) {
+      if (kind !== 'signup') await rendered.rerender(<I18nProvider initialLang="en"><AppProvider><AuthScreen kind={kind} /></AppProvider></I18nProvider>);
+      expect(await screen.findByText(/Simulation · synthetic data/)).toBeTruthy();
+    }
+  });
+
+  it('shows the simulation badge in Turkish on all four auth forms', async () => {
+    const rendered = await renderScreen(<AuthScreen kind="signup" />, 'tr');
+    for (const kind of ['signup', 'verify', 'login', 'forgot'] as const) {
+      if (kind !== 'signup') await rendered.rerender(<I18nProvider initialLang="tr"><AppProvider><AuthScreen kind={kind} /></AppProvider></I18nProvider>);
+      expect(await screen.findByText(/Simülasyon · sentetik veri/)).toBeTruthy();
+    }
+  });
+
+  it('lets Turkish log-in heading and helper wrap without a fixed maximum width', async () => {
+    await renderScreen(<AuthScreen kind="login" />, 'tr');
+    for (const text of ['Tekrar hoş geldiniz.', 'Kaldığımız yerden devam edelim.']) {
+      const style = StyleSheet.flatten(screen.getByText(text).props.style);
+      expect(style.flexShrink).toBe(1);
+      expect(style.maxWidth).toBeUndefined();
+    }
   });
 
   it('Verify shows the submitted email without another email field and handles a rejected code', async () => {
@@ -134,6 +192,7 @@ describe('Sprint 3 authentication screens', () => {
 
   it('Log in shows rejected credentials and includes Google without claiming a session', async () => {
     jest.spyOn(authService, 'logIn').mockResolvedValue({ ok: false, reason: 'rejected' });
+    jest.spyOn(authService, 'signInWithProvider').mockResolvedValue({ ok: false, reason: 'unavailable' });
     await renderScreen(<AuthScreen kind="login" />);
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');
@@ -159,7 +218,7 @@ describe('Sprint 3 authentication screens', () => {
   });
 
   it('Forgot password validates email and does not claim a reset was sent when unconfigured', async () => {
-    const requestReset = jest.spyOn(authService, 'requestPasswordReset');
+    const requestReset = jest.spyOn(authService, 'requestPasswordReset').mockResolvedValue({ ok: false, reason: 'unavailable' });
     await renderScreen(<AuthScreen kind="forgot" />, 'tr');
     await fireEvent.press(screen.getByRole('button', { name: 'Yenileme bağlantısı gönder' }));
     expect(await screen.findByText('Geçerli bir e-posta girin.')).toBeTruthy();

@@ -8,7 +8,7 @@ export type AuthService = {
   signInWithProvider(provider: SocialAuthProvider): Promise<AuthResult>;
 };
 
-/** Optional local demo adapter. Never select this as the app's default auth service. */
+/** Synthetic account flow for local/demo use; no real account or credential is created. */
 export const simulatedAuthService: AuthService = {
   async signUp() { return { ok: true }; },
   async verifyCode({ code }) { return /^\d{6}$/.test(code) ? { ok: true } : { ok: false, reason: 'rejected' }; },
@@ -26,4 +26,4 @@ export const unconfiguredAuthService: AuthService = {
   async signInWithProvider() { return { ok: false, reason: 'unavailable' }; },
 };
 
-export const authService: AuthService = unconfiguredAuthService;
+export const authService: AuthService = simulatedAuthService;

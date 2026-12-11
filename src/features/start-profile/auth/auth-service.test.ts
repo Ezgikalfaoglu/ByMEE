@@ -14,11 +14,12 @@ describe('simulated auth adapter', () => {
 });
 
 describe('selected auth adapter', () => {
-  it('does not report success while the backend is unconfigured', async () => {
-    await expect(authService.signUp({ name: 'Elif', email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: false, reason: 'unavailable' });
-    await expect(authService.logIn({ email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: false, reason: 'unavailable' });
-    await expect(authService.requestPasswordReset({ email: 'elif@example.com' })).resolves.toEqual({ ok: false, reason: 'unavailable' });
-    await expect(authService.verifyCode({ email: 'elif@example.com', code: '123456' })).resolves.toEqual({ ok: false, reason: 'unavailable' });
+  it('uses the synthetic adapter as the active account flow', async () => {
+    await expect(authService.signUp({ name: 'Elif', email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
+    await expect(authService.logIn({ email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
+    await expect(authService.requestPasswordReset({ email: 'elif@example.com' })).resolves.toEqual({ ok: true });
+    await expect(authService.verifyCode({ email: 'elif@example.com', code: '123456' })).resolves.toEqual({ ok: true });
+    await expect(authService.signInWithProvider('google')).resolves.toEqual({ ok: true });
   });
 });
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { readLog, resetLog, resetExecutor } from '@/execution';
 import { resetAuthorityMock } from '@/features/authority/data/authority.mock';
 import { resetLearned } from '@/features/authority/data/learned.mock';
@@ -41,6 +42,18 @@ describe('Sprint 6–7 personalization screens', () => {
     await fireEvent.changeText(screen.getByLabelText('Düzeltilmiş tercih'), '09.00’dan önce uçuş olmasın');
     await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
     expect(screen.getByText('09.00’dan önce uçuş olmasın')).toBeTruthy();
+  });
+
+  it('lets Turkish learned heading, note and facts wrap within their available space', async () => {
+    await renderScreen(<WhatILearnedScreen />, 'tr');
+    const heading = StyleSheet.flatten(screen.getByText('Hakkınızda 12 şey').props.style);
+    const note = StyleSheet.flatten(screen.getByText('İstediğiniz zaman düzeltebilirsiniz.').props.style);
+    const fact = StyleSheet.flatten(screen.getByText('08.00’den önce uçuş olmasın').props.style);
+    expect(heading.flexShrink).toBe(1);
+    expect(heading.maxWidth).toBeUndefined();
+    expect(note.flexShrink).toBe(1);
+    expect(note.maxWidth).toBeUndefined();
+    expect(fact.flexShrink).toBe(1);
   });
 
   it('does not fake connecting an account when the provider flow is unavailable', async () => {
