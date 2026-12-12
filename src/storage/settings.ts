@@ -5,10 +5,10 @@ import type { Lang } from '@/types/common';
  * - App language (02 Language and 16 Settings change it)
  * - "Setup completed" (first start opens 01 Welcome, later starts open 09 Home)
  *
- * The storage engine is behind a small interface. No new package is added without PM approval (README),
- * so the app uses the memory backend for now: everything works, but settings are lost when the app restarts.
- * When @react-native-async-storage/async-storage is approved (Issue for Ezgi), call
- * setStorageBackend(AsyncStorage) once in app/_layout.tsx. AsyncStorage already matches this interface.
+ * The storage engine is behind a small interface. The app uses AsyncStorage
+ * (@react-native-async-storage/async-storage, approved by Ezgi on 12 Dec): app/_layout.tsx calls
+ * connectDeviceStorage() (./deviceStorage.ts) before the first render, so settings survive a restart.
+ * The memory backend stays the default for tests and anything that runs before that call.
  */
 export interface StorageBackend {
   getItem(key: string): Promise<string | null>;
