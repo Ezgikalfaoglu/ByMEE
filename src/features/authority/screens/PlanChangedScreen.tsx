@@ -35,7 +35,7 @@ export type PlanChangedScreenProps = {
 };
 
 export function PlanChangedScreen({ taskId, onBack, onAccepted, onShowOthers, offline = false }: PlanChangedScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = replanTexts(tr);
   const [change, setChange] = useState<PlanChange | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,12 +45,12 @@ export function PlanChangedScreen({ taskId, onBack, onAccepted, onShowOthers, of
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const { data } = await getChange(taskId);
+      const { data } = await getChange(taskId, lang);
       setChange(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId, t.loadError]);
+  }, [taskId, t.loadError, lang]);
 
   useEffect(() => {
     void load();

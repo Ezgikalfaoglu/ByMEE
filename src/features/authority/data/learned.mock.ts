@@ -4,20 +4,22 @@
  * remove them with readLearned() / removeLearned().
  */
 
-import { clone, nextId, nowIso } from '@/services';
-import type { Id } from '@/types/common';
+import { nextId, nowIso } from '@/services';
+import type { Id, Lang } from '@/types/common';
+import { localize, type Bi, type Raw } from '../lib/localize';
 import type { LearnedFact } from '../types';
 
-const facts: LearnedFact[] = [];
+const facts: Raw<LearnedFact>[] = [];
 
-export function saveLearned(text: string, source: string): LearnedFact {
-  const fact: LearnedFact = { id: nextId('fact'), text, source, at: nowIso() };
+/** Saves one fact; text and source may be { en, tr } pairs. Returns it in English. */
+export function saveLearned(text: string | Bi, source: string | Bi, lang: Lang = 'en'): LearnedFact {
+  const fact: Raw<LearnedFact> = { id: nextId('fact'), text, source, at: nowIso() };
   facts.push(fact);
-  return clone(fact);
+  return localize<LearnedFact>(fact, lang);
 }
 
-export function readLearned(): LearnedFact[] {
-  return clone(facts);
+export function readLearned(lang: Lang = 'en'): LearnedFact[] {
+  return localize<LearnedFact[]>(facts, lang);
 }
 
 export function removeLearned(id: Id): boolean {

@@ -9,42 +9,46 @@
 
 import { clone, nowIso, run, type Result } from '@/services';
 import { hoursAfter } from '@/services/mock/base';
-import type { Id } from '@/types/common';
+import type { Id, Lang } from '@/types/common';
 import type { ApprovalChannel } from '@/execution/types';
+import { bi, localize, textIn, type Raw } from '../lib/localize';
 import type { Question, QuestionAnswer } from '../types';
 import { appendAuthorityLog } from './authority.mock';
 
 /** Reminder push after this long without an answer (story §3). */
 export const REMINDER_AFTER_HOURS = 2;
 
-export const sampleQuestion: Question = {
+export const sampleQuestionRaw: Raw<Question> = {
   id: 'q-demo',
   taskId: 'demo',
-  text: 'Window or aisle?',
-  reason: 'For your İzmir bus on Friday. You picked window the last 7 times.',
+  text: bi('Window or aisle?', 'Cam kenarı mı koridor mu?'),
+  reason: bi('For your İzmir bus on Friday. You picked window the last 7 times.', 'Cuma günkü İzmir otobüsün için. Son 7 seferde cam kenarını seçtin.'),
   options: [
-    { id: 'window', label: 'Window', voiceAliases: ['window', 'cam', 'cam kenarı', 'pencere'] },
-    { id: 'aisle', label: 'Aisle', voiceAliases: ['aisle', 'koridor'] },
-    { id: 'any', label: "Doesn't matter", voiceAliases: ["doesn't matter", 'does not matter', 'any', 'fark etmez', 'farketmez'] },
+    { id: 'window', label: bi('Window', 'Cam kenarı'), voiceAliases: ['window', 'cam', 'cam kenarı', 'pencere'] },
+    { id: 'aisle', label: bi('Aisle', 'Koridor'), voiceAliases: ['aisle', 'koridor'] },
+    { id: 'any', label: bi("Doesn't matter", 'Fark etmez'), voiceAliases: ["doesn't matter", 'does not matter', 'any', 'fark etmez', 'farketmez'] },
   ],
   usual: 'window',
   status: 'open',
   reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS),
 };
 
-const questions = new Map<Id, Question>();
+/** The sample in English (older code and tests use this name). */
+export const sampleQuestion: Question = localize<Question>(sampleQuestionRaw, 'en');
+
+const questions = new Map<Id, Raw<Question>>();
 const answers: QuestionAnswer[] = [];
 
-function openFor(taskId: Id): Question {
+function openFor(taskId: Id): Raw<Question> {
   for (const q of questions.values()) if (q.taskId === taskId) return q;
-  const fresh = { ...clone(sampleQuestion), id: `q-${taskId}`, taskId, reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS) };
+  const fresh = { ...clone(sampleQuestionRaw), id: `q-${taskId}`, taskId, reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS) };
   questions.set(fresh.id, fresh);
   return fresh;
 }
 
 /** taskService.getQuestion(taskId): the open question of the task. */
-export function getQuestion(taskId: Id): Promise<Result<Question>> {
-  return run('tasks', () => clone(openFor(taskId)));
+export function getQuestion(taskId: Id, lang: Lang = 'en'): Promise<Result<Question>> {
+  return run('tasks', () => localize<Question>(openFor(taskId), lang));
 }
 
 /** taskService.answer(questionId, value): saves, logs and lets the task resume. */
@@ -54,6 +58,7 @@ export function answerQuestion(
   channel: ApprovalChannel = 'tap',
   transcript?: string,
   remember = false,
+  lang: Lang = 'en',
 ): Promise<Result<QuestionAnswer>> {
   return run('tasks', () => {
     const question = [...questions.values()].find((q) => q.id === questionId);
@@ -64,7 +69,7 @@ export function answerQuestion(
     const answer: QuestionAnswer = {
       questionId,
       optionId,
-      label: option.label,
+      label: textIn(option.label, lang),
       channel,
       transcript: channel === 'voice' ? transcript ?? '' : undefined,
       remember,
@@ -72,8 +77,8 @@ export function answerQuestion(
     };
     answers.push(answer);
     appendAuthorityLog(
-      question.taskId,
-      `Question answered: ${option.label} · by ${channel === 'voice' ? 'voice' : 'tap'}${remember ? ' · remembered' : ''}`,
+      textIn(question.taskId, 'en'),
+      `Question answered: ${textIn(option.label, 'en')} · by ${channel === 'voice' ? 'voice' : 'tap'}${remember ? ' · remembered' : ''}`,
     );
     return clone(answer);
   });
@@ -88,8 +93,8 @@ export function matchSpokenOption(question: Question, transcript: string) {
   );
 }
 
-export function readQuestion(taskId: Id): Question | null {
-  for (const q of questions.values()) if (q.taskId === taskId) return clone(q);
+export function readQuestion(taskId: Id, lang: Lang = 'en'): Question | null {
+  for (const q of questions.values()) if (q.taskId === taskId) return localize<Question>(q, lang);
   return null;
 }
 

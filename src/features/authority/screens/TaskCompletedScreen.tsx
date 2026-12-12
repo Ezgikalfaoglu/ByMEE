@@ -52,7 +52,7 @@ const CONFETTI: [number, number, number, number, string, number][] = [
 ];
 
 export function TaskCompletedScreen({ taskId, onNotVerified, onSeeLog, onHome, onReceipt, onLearned }: TaskCompletedScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = resultTexts(tr);
   const [result, setResult] = useState<TaskResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function TaskCompletedScreen({ taskId, onNotVerified, onSeeLog, onHome, o
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const { data } = await getResult(taskId);
+      const { data } = await getResult(taskId, undefined, lang);
       if (!data.verified) {
         onNotVerified();
         return;
@@ -69,7 +69,7 @@ export function TaskCompletedScreen({ taskId, onNotVerified, onSeeLog, onHome, o
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [onNotVerified, taskId, t.loadError]);
+  }, [onNotVerified, taskId, t.loadError, lang]);
 
   useEffect(() => {
     void load();

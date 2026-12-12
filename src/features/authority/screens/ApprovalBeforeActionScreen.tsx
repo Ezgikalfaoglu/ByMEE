@@ -72,7 +72,7 @@ export function ApprovalBeforeActionScreen({
   now = Date.now,
   asSheet = false,
 }: ApprovalBeforeActionScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = approveTexts(tr);
   const [action, setAction] = useState<ApprovalRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -85,12 +85,12 @@ export function ApprovalBeforeActionScreen({
     setLoadError(null);
     setAction(null);
     try {
-      const { data } = await getAction(actionId);
+      const { data } = await getAction(actionId, lang);
       setAction(data);
       if (now() - new Date(data.lastCheckAt).getTime() > FRESH_FOR_MS) {
         setChecking(true);
         try {
-          const fresh = await recheckAction(actionId);
+          const fresh = await recheckAction(actionId, lang);
           setAction(fresh.data);
         } finally {
           setChecking(false);
@@ -99,7 +99,7 @@ export function ApprovalBeforeActionScreen({
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [actionId, now]);
+  }, [actionId, now, lang]);
 
   useEffect(() => {
     void load();

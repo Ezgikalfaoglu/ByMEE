@@ -11,7 +11,8 @@
 import { readProposal } from '@/execution/executor';
 import type { AgentName } from '@/execution/types';
 import { clone, run, type Result } from '@/services';
-import type { Id, IsoDateTime, Money } from '@/types/common';
+import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
+import { bi, localize, textIn, type Bi, type Raw } from '../../authority/lib/localize';
 import { readRule } from '../../authority/data/authority.mock';
 import { DEFAULT_LIMIT } from '../../authority/lib/authority';
 
@@ -66,39 +67,47 @@ export type Agent = {
 export type AgentLimits = { booking: Money; messages: 'drafts_only'; payments: 'always_asks' };
 
 /** "Price agent · 09:18" style labels on the timeline. */
-export const STEP_AGENT_LABELS: Record<AgentName, string> = {
-  calendar: 'Calendar agent',
-  flights: 'Flight agent',
-  prices: 'Price agent',
-  booking: 'Booking agent',
-  messages: 'Messages agent',
-  payments: 'Payments agent',
+export const STEP_AGENT_LABELS: Record<AgentName, Bi> = {
+  calendar: bi('Calendar agent', 'Takvim ajanı'),
+  flights: bi('Flight agent', 'Uçuş ajanı'),
+  prices: bi('Price agent', 'Fiyat ajanı'),
+  booking: bi('Booking agent', 'Rezervasyon ajanı'),
+  messages: bi('Messages agent', 'Mesaj ajanı'),
+  payments: bi('Payments agent', 'Ödeme ajanı'),
 };
 
-export const AGENT_LABELS: Record<AgentName, string> = {
-  calendar: 'Calendar',
-  flights: 'Flights',
-  prices: 'Prices',
-  booking: 'Booking',
-  messages: 'Messages',
-  payments: 'Payments',
+/** "Price agent · 09:18" / "Fiyat ajanı · 09:18" */
+const atTime = (label: Bi, time: string | Bi): Bi => {
+  const tEn = typeof time === 'string' ? time : time.en;
+  const tTr = typeof time === 'string' ? time : time.tr;
+  return bi(`${label.en} · ${tEn}`, `${label.tr} · ${tTr}`);
+};
+const NOW_WORD = bi('now', 'şimdi');
+
+export const AGENT_LABELS: Record<AgentName, Bi> = {
+  calendar: bi('Calendar', 'Takvim'),
+  flights: bi('Flights', 'Uçuşlar'),
+  prices: bi('Prices', 'Fiyatlar'),
+  booking: bi('Booking', 'Rezervasyon'),
+  messages: bi('Messages', 'Mesajlar'),
+  payments: bi('Payments', 'Ödemeler'),
 };
 
 /** The Antalya trip at "3/5": frames "22 · BM-034 · Live plan" and "23 · BM-035 · Agents". */
-export const samplePlan: Plan = {
+export const samplePlanRaw: Raw<Plan> = {
   taskId: 'demo',
-  title: 'Antalya trip',
+  title: bi('Antalya trip', 'Antalya gezisi'),
   status: 'running',
   steps: [
-    { id: 's1', order: 1, title: 'Understood dates and budget', agent: 'calendar', status: 'done', detail: 'Calendar agent · 09:12', at: '2026-06-01T09:12:00.000Z', estimateMin: 1, logEntryId: 'log-1' },
-    { id: 's2', order: 2, title: 'Found a flight · ₺2.340', agent: 'flights', status: 'done', detail: 'Flight agent · 09:14', at: '2026-06-01T09:14:00.000Z', estimateMin: 2, logEntryId: 'log-2' },
-    { id: 's3', order: 3, title: 'Comparing hotels', agent: 'prices', status: 'running', detail: 'Price agent · now', at: null, estimateMin: 2 },
-    { id: 's4', order: 4, title: 'Ask you to approve the hotel', agent: 'booking', status: 'waiting', detail: 'Over your ₺5.000 limit', at: null, estimateMin: 1, actionId: 'book-demo' },
-    { id: 's5', order: 5, title: 'Complete the booking', agent: 'booking', status: 'next', detail: '', at: null, estimateMin: 1 },
+    { id: 's1', order: 1, title: bi('Understood dates and budget', 'Tarihler ve bütçe anlaşıldı'), agent: 'calendar', status: 'done', detail: atTime(STEP_AGENT_LABELS.calendar, '09:12'), at: '2026-06-01T09:12:00.000Z', estimateMin: 1, logEntryId: 'log-1' },
+    { id: 's2', order: 2, title: bi('Found a flight · ₺2.340', 'Uçuş bulundu · ₺2.340'), agent: 'flights', status: 'done', detail: atTime(STEP_AGENT_LABELS.flights, '09:14'), at: '2026-06-01T09:14:00.000Z', estimateMin: 2, logEntryId: 'log-2' },
+    { id: 's3', order: 3, title: bi('Comparing hotels', 'Oteller karşılaştırılıyor'), agent: 'prices', status: 'running', detail: atTime(STEP_AGENT_LABELS.prices, NOW_WORD), at: null, estimateMin: 2 },
+    { id: 's4', order: 4, title: bi('Ask you to approve the hotel', 'Oteli onaylaman istenecek'), agent: 'booking', status: 'waiting', detail: bi('Over your ₺5.000 limit', '₺5.000 limitinin üstünde'), at: null, estimateMin: 1, actionId: 'book-demo' },
+    { id: 's5', order: 5, title: bi('Complete the booking', 'Rezervasyonu tamamla'), agent: 'booking', status: 'next', detail: '', at: null, estimateMin: 1 },
   ],
   now: {
-    agentLabel: 'Price agent',
-    title: 'Comparing the latest prices of 3 hotels',
+    agentLabel: STEP_AGENT_LABELS.prices,
+    title: bi('Comparing the latest prices of 3 hotels', '3 otelin güncel fiyatları karşılaştırılıyor'),
     prices: [
       { name: 'Kervan', price: 8450 },
       { name: 'Sealife', price: 9120 },
@@ -109,7 +118,13 @@ export const samplePlan: Plan = {
   noValidOption: false,
 };
 
-const plans = new Map<Id, Plan>();
+/** The sample in English (older code and tests use this name). */
+export const samplePlan: Plan = localize<Plan>(samplePlanRaw, 'en');
+
+/** What the screens and tests get: the stored plan in one language. */
+const out = (plan: Raw<Plan>, lang: Lang = 'en'): Plan => localize<Plan>(plan, lang);
+
+const plans = new Map<Id, Raw<Plan>>();
 const lastChange = new Map<Id, number>();
 
 /** In the app the sample plan moves by itself every few seconds; tests turn this off. */
@@ -119,10 +134,10 @@ export function setPlanAutoAdvance(on: boolean) {
   autoAdvance = on;
 }
 
-function stored(taskId: Id): Plan {
+function stored(taskId: Id): Raw<Plan> {
   let plan = plans.get(taskId);
   if (!plan) {
-    plan = { ...clone(samplePlan), taskId };
+    plan = { ...clone(samplePlanRaw), taskId };
     plans.set(taskId, plan);
     lastChange.set(taskId, Date.now());
   }
@@ -148,27 +163,27 @@ export function progressOf(plan: Plan): { done: number; total: number; minutesLe
 }
 
 /** taskService.get(id) + agentService.plan(id) */
-export function getPlan(taskId: Id): Promise<Result<Plan>> {
+export function getPlan(taskId: Id, lang: Lang = 'en'): Promise<Result<Plan>> {
   return run('tasks', () => {
     autoTick(taskId);
-    return clone(stored(taskId));
+    return out(stored(taskId), lang);
   });
 }
 
 /** taskService.subscribe(id): polls every `intervalMs` (3 s); returns the unsubscribe function. */
-export function subscribePlan(taskId: Id, onUpdate: (plan: Plan) => void, onError: (e: unknown) => void, intervalMs = 3000): () => void {
+export function subscribePlan(taskId: Id, onUpdate: (plan: Plan) => void, onError: (e: unknown) => void, intervalMs = 3000, lang: Lang = 'en'): () => void {
   const timer = setInterval(() => {
-    getPlan(taskId).then(({ data }) => onUpdate(data), onError);
+    getPlan(taskId, lang).then(({ data }) => onUpdate(data), onError);
   }, intervalMs);
   return () => clearInterval(timer);
 }
 
 /** agentService.getAgents(taskId): one card per agent in the plan, status from its steps. */
-export function getAgents(taskId: Id): Promise<Result<{ agents: Agent[]; limits: AgentLimits; title: string }>> {
+export function getAgents(taskId: Id, lang: Lang = 'en'): Promise<Result<{ agents: Agent[]; limits: AgentLimits; title: string }>> {
   return run('tasks', () => {
     const plan = stored(taskId);
     const names = [...new Set(plan.steps.map((s) => s.agent))];
-    const agents: Agent[] = names.map((name) => {
+    const agents: Raw<Agent>[] = names.map((name) => {
       const steps = plan.steps.filter((s) => s.agent === name);
       const status: AgentStatus = steps.some((s) => s.status === 'blocked')
         ? 'blocked'
@@ -179,17 +194,17 @@ export function getAgents(taskId: Id): Promise<Result<{ agents: Agent[]; limits:
             : 'done';
       return { name, label: AGENT_LABELS[name], status, lastAction: lastActionOf(name, steps, status) };
     });
-    return { agents, limits: limitsFor(taskId), title: plan.title };
+    return localize<{ agents: Agent[]; limits: AgentLimits; title: string }>({ agents, limits: limitsFor(taskId), title: plan.title }, lang);
   });
 }
 
-function lastActionOf(name: AgentName, steps: Step[], status: AgentStatus): string {
-  if (status === 'needs_you') return 'Waiting for you';
+function lastActionOf(name: AgentName, steps: Raw<Step>[], status: AgentStatus): string | Bi {
+  if (status === 'needs_you') return bi('Waiting for you', 'Seni bekliyor');
   const running = steps.find((s) => s.status === 'running');
-  if (running) return running.title.replace('Comparing hotels', 'Comparing 3 hotels');
+  if (running) return running.id === 's3' ? bi('Comparing 3 hotels', '3 otel karşılaştırılıyor') : running.title;
   const done = [...steps].reverse().find((s) => s.status === 'done');
   if (done) {
-    if (name === 'calendar') return 'Jun 12–15 is free';
+    if (name === 'calendar') return bi('Jun 12–15 is free', '12–15 Haz boş');
     if (name === 'flights') return 'TK 2412 · ₺2.340';
     return done.title;
   }
@@ -208,52 +223,54 @@ export function limitsFor(taskId: Id): AgentLimits {
  */
 export function advancePlan(taskId: Id): Plan {
   const plan = stored(taskId);
-  if (plan.status === 'paused' || plan.status === 'stopped' || plan.noValidOption || plan.recheckFailed) return clone(plan);
+  if (plan.status === 'paused' || plan.status === 'stopped' || plan.noValidOption || plan.recheckFailed) return out(plan);
   const pending = plan.now?.prices.find((p) => p.price === null);
   if (pending) {
     pending.price = 9870;
-    return clone(plan);
+    return out(plan);
   }
   const running = plan.steps.find((s) => s.status === 'running');
   if (running) {
     running.status = 'done';
-    running.detail = `${STEP_AGENT_LABELS[running.agent]} · ${running.order === 5 ? '09:31' : '09:18'}`;
+    running.detail = atTime(STEP_AGENT_LABELS[running.agent], running.order === 5 ? '09:31' : '09:18');
     running.at = running.order === 5 ? '2026-06-01T09:31:00.000Z' : '2026-06-01T09:18:00.000Z';
     running.logEntryId = `log-${running.order}`;
     plan.now = null;
     plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : plan.steps.every((s) => s.status === 'done') ? 'done' : 'running';
-    return clone(plan);
+    return out(plan);
   }
   const waiting = plan.steps.find((s) => s.status === 'waiting');
   if (waiting?.actionId) {
-    const proposal = readProposal(waiting.actionId);
+    const proposal = readProposal(textIn(waiting.actionId, 'en'));
     if (proposal?.recheck?.changed) {
       // BM-045: the re-check right before running found a change → 41 Plan changed.
-      waiting.detail = `Changed: ${proposal.recheck.diff.map((d) => d.field).join(', ')}`;
+      const fields = proposal.recheck.diff.map((d) => d.field);
+      const trField = { amount: 'fiyat', available: 'müsaitlik', terms: 'koşullar' } as const;
+      waiting.detail = bi(`Changed: ${fields.join(', ')}`, `Değişti: ${fields.map((f) => trField[f]).join(', ')}`);
       plan.recheckFailed = true;
       plan.status = 'changed';
     } else if (proposal?.status === 'done') {
       waiting.status = 'done';
-      waiting.detail = `You approved · ${STEP_AGENT_LABELS[waiting.agent]}`;
+      waiting.detail = bi(`You approved · ${STEP_AGENT_LABELS[waiting.agent].en}`, `Onayladın · ${STEP_AGENT_LABELS[waiting.agent].tr}`);
       waiting.at = '2026-06-01T09:25:00.000Z';
       waiting.logEntryId = `log-${waiting.order}`;
       const next = plan.steps.find((s) => s.status === 'next');
       if (next) {
         next.status = 'running';
-        next.detail = `${STEP_AGENT_LABELS[next.agent]} · now`;
-        plan.now = { agentLabel: STEP_AGENT_LABELS[next.agent], title: 'Completing the booking at Kervan', prices: [] };
+        next.detail = atTime(STEP_AGENT_LABELS[next.agent], NOW_WORD);
+        plan.now = { agentLabel: STEP_AGENT_LABELS[next.agent], title: bi('Completing the booking at Kervan', "Kervan'da rezervasyon tamamlanıyor"), prices: [] };
         plan.status = 'running';
       } else {
         plan.status = 'done';
       }
     } else if (proposal?.status === 'cancelled' || proposal?.status === 'blocked') {
       waiting.status = 'blocked';
-      waiting.detail = proposal.status === 'cancelled' ? 'You cancelled this.' : proposal.decision.reason;
+      waiting.detail = proposal.status === 'cancelled' ? bi('You cancelled this.', 'Bunu iptal ettin.') : proposal.decision.reason;
       plan.status = 'stopped';
     }
-    return clone(plan);
+    return out(plan);
   }
-  return clone(plan);
+  return out(plan);
 }
 
 /** Test helper: every step done → the screen replaces itself with 44. */
@@ -265,7 +282,7 @@ export function completePlan(taskId: Id): Plan {
   });
   plan.now = null;
   plan.status = 'done';
-  return clone(plan);
+  return out(plan);
 }
 
 /** Test and demo helper: nothing fits the constraints → the screen opens 42 No valid option (BM-048). */
@@ -274,7 +291,7 @@ export function failOptions(taskId: Id): Plan {
   plan.noValidOption = true;
   plan.status = 'stopped';
   plan.now = null;
-  return clone(plan);
+  return out(plan);
 }
 
 /** 40 Emergency stop: every running or waiting plan pauses. Returns the ids that changed. */
@@ -283,7 +300,7 @@ export function pausePlans(): Id[] {
   for (const plan of plans.values()) {
     if (plan.status === 'running' || plan.status === 'waiting') {
       plan.status = 'paused';
-      paused.push(plan.taskId);
+      paused.push(textIn(plan.taskId, 'en'));
     }
   }
   return paused;
@@ -295,8 +312,8 @@ export function resumePlans(): Id[] {
   for (const plan of plans.values()) {
     if (plan.status !== 'paused') continue;
     plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : 'running';
-    lastChange.set(plan.taskId, Date.now());
-    resumed.push(plan.taskId);
+    lastChange.set(textIn(plan.taskId, 'en'), Date.now());
+    resumed.push(textIn(plan.taskId, 'en'));
   }
   return resumed;
 }
@@ -306,15 +323,15 @@ export function stopPlan(taskId: Id): Plan {
   const plan = stored(taskId);
   plan.status = 'stopped';
   plan.now = null;
-  return clone(plan);
+  return out(plan);
 }
 
 /** 42 "Try with these changes": the plan starts over with the new definition. */
 export function restartPlan(taskId: Id): Plan {
-  const fresh: Plan = { ...clone(samplePlan), taskId, title: stored(taskId).title };
+  const fresh: Raw<Plan> = { ...clone(samplePlanRaw), taskId, title: stored(taskId).title };
   plans.set(taskId, fresh);
   lastChange.set(taskId, Date.now());
-  return clone(fresh);
+  return out(fresh);
 }
 
 /** 41 "Accept the new plan" within the limit: the plan runs again (BM-056). */
@@ -323,7 +340,7 @@ export function acceptChangedPlan(taskId: Id): Plan {
   plan.recheckFailed = false;
   plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : 'running';
   lastChange.set(taskId, Date.now());
-  return clone(plan);
+  return out(plan);
 }
 
 /** Test helper: the re-check (BM-045) failed → 41 Plan changed. */
@@ -331,12 +348,12 @@ export function failRecheck(taskId: Id): Plan {
   const plan = stored(taskId);
   plan.recheckFailed = true;
   plan.status = 'changed';
-  return clone(plan);
+  return out(plan);
 }
 
-export function readPlan(taskId: Id): Plan | null {
+export function readPlan(taskId: Id, lang: Lang = 'en'): Plan | null {
   const plan = plans.get(taskId);
-  return plan ? clone(plan) : null;
+  return plan ? out(plan, lang) : null;
 }
 
 /** Tests call this in beforeEach. */

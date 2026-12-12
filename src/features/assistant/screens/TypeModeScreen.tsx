@@ -50,7 +50,7 @@ export type TypeModeScreenProps = {
 type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id } };
 
 export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onAttach, offline = false }: TypeModeScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = chatTexts(tr);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -65,12 +65,12 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
     setLoadError(null);
     setLines(null);
     try {
-      const { data } = await getHistory(chatId);
+      const { data } = await getHistory(chatId, lang);
       setLines(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [chatId]);
+  }, [chatId, lang]);
 
   useEffect(() => {
     void load();
@@ -86,7 +86,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
       setLines((list) => (list ?? []).map((l) => (l.id === line.id ? { ...l, status: 'sending' as const } : l)));
       setTyping(true);
       try {
-        const { data } = await sendMessage(chatId, line.text);
+        const { data } = await sendMessage(chatId, line.text, lang);
         setLines((list) =>
           (list ?? []).map((l) => (l.id === line.id ? { ...l, status: 'sent' as const } : l)).concat(data.reply),
         );
@@ -97,7 +97,7 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
         setTyping(false);
       }
     },
-    [chatId],
+    [chatId, lang],
   );
 
   const send = useCallback(

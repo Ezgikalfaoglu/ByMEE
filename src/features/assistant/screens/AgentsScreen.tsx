@@ -51,7 +51,7 @@ const tonesFor = (t: AgentsTexts): Record<AgentStatus, { bg: string; fg: string;
 });
 
 export function AgentsScreen({ taskId, onBack, onAgentPress, onLimitsPress }: AgentsScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = agentsTexts(tr);
   const TONES = tonesFor(t);
   const [data, setData] = useState<{ agents: Agent[]; limits: AgentLimits; title: string } | null>(null);
@@ -61,12 +61,12 @@ export function AgentsScreen({ taskId, onBack, onAgentPress, onLimitsPress }: Ag
     setLoadError(null);
     setData(null);
     try {
-      const result = await getAgents(taskId);
+      const result = await getAgents(taskId, lang);
       setData(result.data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId]);
+  }, [taskId, lang]);
 
   useEffect(() => {
     void load();

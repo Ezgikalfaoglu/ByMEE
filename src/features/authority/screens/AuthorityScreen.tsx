@@ -46,7 +46,7 @@ export type AuthorityScreenProps = {
 type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
 
 export function AuthorityScreen({ taskId, onSaved, onBack }: AuthorityScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = authorityTexts(tr);
   const validForOptions: SegmentedOption<ValidFor>[] = [
     { value: 'task', label: t.thisTask },
@@ -62,14 +62,14 @@ export function AuthorityScreen({ taskId, onSaved, onBack }: AuthorityScreenProp
   const loadSetup = useCallback(async () => {
     setLoad({ status: 'loading' });
     try {
-      const { data } = await getAuthoritySetup(taskId);
+      const { data } = await getAuthoritySetup(taskId, lang);
       setTask(data.task);
       setRule(data.rule ?? createDefaultRule(data.task));
       setLoad({ status: 'ready' });
     } catch (error) {
       setLoad({ status: 'error', message: isServiceError(error) ? error.message : t.loadError });
     }
-  }, [taskId]);
+  }, [taskId, lang]);
 
   useEffect(() => {
     void loadSetup();

@@ -8,62 +8,69 @@
  */
 
 import { clone, run, type Result } from '@/services';
-import type { Id } from '@/types/common';
+import type { Id, Lang } from '@/types/common';
 import { appendAuthorityLog } from '../../authority/data/authority.mock';
+import { bi, localize, textIn, type Raw } from '../../authority/lib/localize';
 import type { TaskDraft } from '../lib/understoodFacts';
 import { REQUIRED_FIELDS, type TaskDefinition, type TaskField, type TaskPatch } from '../types';
 
-/** Elif's Antalya weekend, as on the Figma frame. Same id as the authority sample task. */
-export const sampleTaskDefinition: TaskDefinition = {
+/** Elif's Antalya weekend, as on the Figma frame, in both languages. Same id as the authority sample task. */
+export const sampleTaskRaw: Raw<TaskDefinition> = {
   id: 'demo',
-  title: 'Antalya trip',
-  goal: 'Weekend in Antalya',
-  when: 'Jun 12–15 · 3 nights',
-  who: '2 adults',
-  budget: 'Up to ₺12.000 total',
-  mustHave: ['Sea view', 'free cancellation'],
-  avoid: ['Flights before 08:00'],
+  title: bi('Antalya trip', 'Antalya gezisi'),
+  goal: bi('Weekend in Antalya', "Antalya'da hafta sonu"),
+  when: bi('Jun 12–15 · 3 nights', '12–15 Haz · 3 gece'),
+  who: bi('2 adults', '2 yetişkin'),
+  budget: bi('Up to ₺12.000 total', 'Toplam en fazla ₺12.000'),
+  mustHave: [bi('Sea view', 'Deniz manzarası'), bi('free cancellation', 'ücretsiz iptal')],
+  avoid: [bi('Flights before 08:00', "08:00'den önceki uçuşlar")],
   edited: [],
   status: 'draft',
   language: 'en',
-  transcript: 'Weekend in Antalya, June 12 to 15, 2 adults, up to 12.000 lira, sea view and free cancellation, no flights before 8',
+  transcript: bi(
+    'Weekend in Antalya, June 12 to 15, 2 adults, up to 12.000 lira, sea view and free cancellation, no flights before 8',
+    "Antalya'da hafta sonu, 12-15 Haziran, 2 yetişkin, en fazla 12.000 lira, deniz manzaralı ve ücretsiz iptal, 8'den önce uçuş olmasın",
+  ),
 };
 
-const tasks = new Map<Id, TaskDefinition>();
+/** The sample in English (older code and tests use this name). */
+export const sampleTaskDefinition: TaskDefinition = localize<TaskDefinition>(sampleTaskRaw, 'en');
+
+const tasks = new Map<Id, Raw<TaskDefinition>>();
 let created = 0;
 
-function stored(id: Id): TaskDefinition {
+function stored(id: Id): Raw<TaskDefinition> {
   const task = tasks.get(id);
   if (task) return task;
   // Unknown ids answer with the sample task so every screen can be opened on its own.
-  const fresh = { ...clone(sampleTaskDefinition), id };
+  const fresh = { ...clone(sampleTaskRaw), id };
   tasks.set(id, fresh);
   return fresh;
 }
 
 /** taskService.get(id) */
-export function getTask(id: Id): Promise<Result<TaskDefinition>> {
-  return run('tasks', () => clone(stored(id)));
+export function getTask(id: Id, lang: Lang = 'en'): Promise<Result<TaskDefinition>> {
+  return run('tasks', () => localize<TaskDefinition>(stored(id), lang));
 }
 
 /** taskService.updateDefinition(id, patch): a row edited on 21; the field shows "Edited". */
-export function updateDefinition(id: Id, patch: TaskPatch): Promise<Result<TaskDefinition>> {
+export function updateDefinition(id: Id, patch: TaskPatch, lang: Lang = 'en'): Promise<Result<TaskDefinition>> {
   return run('tasks', () => {
     const task = stored(id);
     const edited = new Set(task.edited);
     for (const key of Object.keys(patch) as TaskField[]) edited.add(key);
     Object.assign(task, patch, { edited: [...edited] });
-    return clone(task);
+    return localize<TaskDefinition>(task, lang);
   });
 }
 
 /** taskService.start(id): "Looks good, start". Logged for 45 Activity log. */
-export function startTask(id: Id): Promise<Result<TaskDefinition>> {
+export function startTask(id: Id, lang: Lang = 'en'): Promise<Result<TaskDefinition>> {
   return run('tasks', () => {
     const task = stored(id);
     task.status = 'running';
-    appendAuthorityLog(id, `Task started: ${task.title}`);
-    return clone(task);
+    appendAuthorityLog(id, `Task started: ${textIn(task.title, 'en')}`);
+    return localize<TaskDefinition>(task, lang);
   });
 }
 
@@ -84,8 +91,8 @@ export function createTaskFromDraft(draft: TaskDraft): TaskDefinition {
     language: draft.language,
     transcript: draft.transcript,
   };
-  tasks.set(task.id, task);
-  return clone(task);
+  tasks.set(task.id, clone(task));
+  return task;
 }
 
 /** Required fields that are still empty, in row order. */
@@ -94,9 +101,9 @@ export function missingFields(task: TaskDefinition): TaskField[] {
 }
 
 /** Synchronous read for tests and the execution layer. */
-export function readTask(id: Id): TaskDefinition | null {
+export function readTask(id: Id, lang: Lang = 'en'): TaskDefinition | null {
   const task = tasks.get(id);
-  return task ? clone(task) : null;
+  return task ? localize<TaskDefinition>(task, lang) : null;
 }
 
 /** Tests call this in beforeEach. */

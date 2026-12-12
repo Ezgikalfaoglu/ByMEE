@@ -40,7 +40,7 @@ export type PaymentApprovalScreenProps = {
 };
 
 export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonPress, offline = false }: PaymentApprovalScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = paymentTexts(tr);
   const [request, setRequest] = useState<ApprovalRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -52,12 +52,12 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
     setLoadError(null);
     setRequest(null);
     try {
-      const { data } = await getAction(actionId);
+      const { data } = await getAction(actionId, lang);
       setRequest(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [actionId]);
+  }, [actionId, lang]);
 
   useEffect(() => {
     void load();

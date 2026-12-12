@@ -42,7 +42,7 @@ export type EmergencyStopScreenProps = {
 type Phase = 'idle' | 'stopping' | 'paused' | 'failed';
 
 export function EmergencyStopScreen({ taskId, onCancel, onDone, onResumed, offline = false, holdMs }: EmergencyStopScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = stopTexts(tr);
   const [tasks, setTasks] = useState<StoppableTask[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,12 +53,12 @@ export function EmergencyStopScreen({ taskId, onCancel, onDone, onResumed, offli
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const { data } = await getStoppable(taskId);
+      const { data } = await getStoppable(taskId, lang);
       setTasks(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId, t.loadError]);
+  }, [taskId, t.loadError, lang]);
 
   useEffect(() => {
     void load();
@@ -68,14 +68,14 @@ export function EmergencyStopScreen({ taskId, onCancel, onDone, onResumed, offli
     if (phase === 'stopping' || phase === 'paused') return;
     setPhase('stopping');
     try {
-      const { data } = await stopAll(taskId);
+      const { data } = await stopAll(taskId, lang);
       setResult(data);
       setTasks(data.stopped);
       setPhase(data.failed.length ? 'failed' : 'paused');
     } catch {
       setPhase('failed');
     }
-  }, [phase, taskId]);
+  }, [phase, taskId, lang]);
 
   const resume = useCallback(async () => {
     setResuming(true);

@@ -9,9 +9,10 @@
  */
 
 import { appendLog } from '@/execution';
-import { clone, run, type Result } from '@/services';
-import type { Id } from '@/types/common';
+import { run, type Result } from '@/services';
+import type { Id, Lang } from '@/types/common';
 import { createDefaultRule } from '../lib/authority';
+import { bi, localize, type Raw } from '../lib/localize';
 import { readAction, updatePaymentLimit } from './actions.mock';
 import { readRule, saveRule, sampleTask } from './authority.mock';
 import type { AuthorityRule, LimitContext, RaiseLimitOptions } from '../types';
@@ -19,9 +20,9 @@ import type { AuthorityRule, LimitContext, RaiseLimitOptions } from '../types';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Frame "43 · BM-057 · New limit": the ₺650 bus ticket over the ₺500 limit. */
-export const sampleLimitContext: LimitContext = {
+export const sampleLimitContextRaw: Raw<LimitContext> = {
   taskId: 'izmir-bus',
-  title: 'Bus to İzmir',
+  title: bi('Bus to İzmir', 'İzmir otobüsü'),
   current: 500,
   suggested: 700,
   min: 500,
@@ -30,6 +31,7 @@ export const sampleLimitContext: LimitContext = {
   itemAmount: 650,
   actionId: null,
 };
+export const sampleLimitContext: LimitContext = localize<LimitContext>(sampleLimitContextRaw, 'en');
 
 /** Smallest limit that works, rounded up to ₺100 (nice to have "Suggest the smallest limit"). */
 export const suggestFor = (amount: number) => Math.ceil(amount / 100) * 100;
@@ -37,8 +39,8 @@ export const suggestFor = (amount: number) => Math.ceil(amount / 100) * 100;
 /** The suggestion is always above the current limit, so "Set" really raises it. */
 const above = (target: number, current: number, step: number) => Math.max(target, current + step);
 
-export function limitContextOf(taskId: Id, actionId?: Id | null, suggested?: number): LimitContext {
-  const request = actionId ? readAction(actionId) : null;
+export function limitContextOf(taskId: Id, actionId?: Id | null, suggested?: number, lang: Lang = 'en'): LimitContext {
+  const request = actionId ? readAction(actionId, lang) : null;
   const payment = request?.payment;
   if (payment) {
     const current = payment.autoLimit;
@@ -49,7 +51,7 @@ export function limitContextOf(taskId: Id, actionId?: Id | null, suggested?: num
   const current = rule?.limitPerAction ?? sampleLimitContext.current;
   const target = above(suggested ?? sampleLimitContext.suggested, current, sampleLimitContext.step);
   return {
-    ...clone(sampleLimitContext),
+    ...localize<LimitContext>(sampleLimitContextRaw, lang),
     taskId,
     current,
     suggested: target,
@@ -60,8 +62,8 @@ export function limitContextOf(taskId: Id, actionId?: Id | null, suggested?: num
 }
 
 /** What 43 shows. */
-export function getLimitContext(taskId: Id, actionId?: Id | null, suggested?: number): Promise<Result<LimitContext>> {
-  return run('execution', () => limitContextOf(taskId, actionId, suggested));
+export function getLimitContext(taskId: Id, actionId?: Id | null, suggested?: number, lang: Lang = 'en'): Promise<Result<LimitContext>> {
+  return run('execution', () => limitContextOf(taskId, actionId, suggested, lang));
 }
 
 /** authorityService.raiseLimit(taskId, amount, expiresAt): "Set ₺700". */

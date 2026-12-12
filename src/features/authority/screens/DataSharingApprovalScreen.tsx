@@ -34,7 +34,7 @@ export type DataSharingApprovalScreenProps = {
 };
 
 export function DataSharingApprovalScreen({ actionId, onShared, onCancelled, offline = false }: DataSharingApprovalScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = shareDataTexts(tr);
   const [request, setRequest] = useState<ApprovalRequest | null>(null);
   const [items, setItems] = useState<ShareItem[]>([]);
@@ -46,13 +46,13 @@ export function DataSharingApprovalScreen({ actionId, onShared, onCancelled, off
     setLoadError(null);
     setRequest(null);
     try {
-      const { data } = await getAction(actionId);
+      const { data } = await getAction(actionId, lang);
       setRequest(data);
       setItems(data.share?.items ?? []);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [actionId]);
+  }, [actionId, lang]);
 
   useEffect(() => {
     void load();

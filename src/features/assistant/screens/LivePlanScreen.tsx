@@ -70,7 +70,7 @@ export function LivePlanScreen({
   offline = false,
   pollIntervalMs = 3000,
 }: LivePlanScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = livePlanTexts(tr);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -112,12 +112,12 @@ export function LivePlanScreen({
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const { data } = await getPlan(taskId);
+      const { data } = await getPlan(taskId, lang);
       apply(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId, apply]);
+  }, [taskId, apply, lang]);
 
   useEffect(() => {
     void load();
@@ -126,8 +126,8 @@ export function LivePlanScreen({
   // Live updates: the mock polls; a failed poll keeps the last state and shows "Reconnecting…".
   useEffect(() => {
     if (offline) return;
-    return subscribePlan(taskId, apply, () => setReconnecting(true), pollIntervalMs);
-  }, [taskId, apply, offline, pollIntervalMs]);
+    return subscribePlan(taskId, apply, () => setReconnecting(true), pollIntervalMs, lang);
+  }, [taskId, apply, offline, pollIntervalMs, lang]);
 
   const progress = plan ? progressOf(plan) : null;
   const pill = offline

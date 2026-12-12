@@ -10,52 +10,55 @@
 import { appendLog } from '@/execution';
 import { readPlan, restartPlan, stopPlan } from '@/features/assistant/data/plan.mock';
 import { clone, run, type Result } from '@/services';
-import type { Id } from '@/types/common';
+import type { Id, Lang } from '@/types/common';
+import { bi, localize, textIn, type Raw } from '../lib/localize';
 import type { Suggestion, TaskBlockers } from '../types';
 
 /** Frame "42 · BM-048 · No valid option": dinner in Kadıköy, nothing fits. */
-export const sampleBlockers: TaskBlockers = {
+export const sampleBlockersRaw: Raw<TaskBlockers> = {
   taskId: 'demo',
-  title: 'Dinner in Kadıköy',
+  title: bi('Dinner in Kadıköy', "Kadıköy'de akşam yemeği"),
   blockers: [
-    { id: 'b1', constraint: 'Saturday 20:00, 4 people', reason: 'All 12 places are full', status: 'blocked' },
-    { id: 'b2', constraint: 'Under ₺600 per person', reason: 'Only 2 places, both full', status: 'blocked' },
+    { id: 'b1', constraint: bi('Saturday 20:00, 4 people', 'Cumartesi 20:00, 4 kişi'), reason: bi('All 12 places are full', '12 mekânın hepsi dolu'), status: 'blocked' },
+    { id: 'b2', constraint: bi('Under ₺600 per person', "Kişi başı ₺600'ün altında"), reason: bi('Only 2 places, both full', 'Sadece 2 mekân var, ikisi de dolu'), status: 'blocked' },
     { id: 'b3', constraint: 'Kadıköy', reason: '', status: 'ok' },
   ],
   suggestions: [
-    { id: 'c1', label: 'Saturday 21:30', kind: 'time' },
-    { id: 'c2', label: 'Moda instead', kind: 'place' },
-    { id: 'c3', label: 'Up to ₺700', kind: 'budget', amount: 700 },
+    { id: 'c1', label: bi('Saturday 21:30', 'Cumartesi 21:30'), kind: 'time' },
+    { id: 'c2', label: bi('Moda instead', 'Onun yerine Moda'), kind: 'place' },
+    { id: 'c3', label: bi('Up to ₺700', "₺700'e kadar"), kind: 'budget', amount: 700 },
   ],
 };
+export const sampleBlockers: TaskBlockers = localize<TaskBlockers>(sampleBlockersRaw, 'en');
 
-const blockersById = new Map<Id, TaskBlockers>();
-const applied = new Map<Id, Suggestion[]>();
+const blockersById = new Map<Id, Raw<TaskBlockers>>();
+const applied = new Map<Id, Raw<Suggestion>[]>();
 
-function stored(taskId: Id): TaskBlockers {
+function stored(taskId: Id): Raw<TaskBlockers> {
   let item = blockersById.get(taskId);
   if (!item) {
-    item = { ...clone(sampleBlockers), taskId, title: readPlan(taskId)?.noValidOption ? readPlan(taskId)!.title : sampleBlockers.title };
+    const fromPlan = readPlan(taskId)?.noValidOption ? bi(readPlan(taskId, 'en')!.title, readPlan(taskId, 'tr')!.title) : null;
+    item = { ...clone(sampleBlockersRaw), taskId, title: fromPlan ?? sampleBlockersRaw.title };
     blockersById.set(taskId, item);
   }
   return item;
 }
 
 /** taskService.getBlockers(taskId): each constraint with its reason, plus the chips. */
-export function getBlockers(taskId: Id): Promise<Result<TaskBlockers>> {
-  return run('tasks', () => clone(stored(taskId)));
+export function getBlockers(taskId: Id, lang: Lang = 'en'): Promise<Result<TaskBlockers>> {
+  return run('tasks', () => localize<TaskBlockers>(stored(taskId), lang));
 }
 
 /** taskService.updateDefinition + re-run: only the chips the user picked change the task. */
-export function tryWithChanges(taskId: Id, suggestionIds: Id[]): Promise<Result<{ applied: Suggestion[] }>> {
+export function tryWithChanges(taskId: Id, suggestionIds: Id[], lang: Lang = 'en'): Promise<Result<{ applied: Suggestion[] }>> {
   return run('tasks', () => {
     const item = stored(taskId);
-    const chosen = item.suggestions.filter((s) => suggestionIds.includes(s.id));
+    const chosen = item.suggestions.filter((s) => suggestionIds.includes(textIn(s.id, 'en')));
     if (chosen.length === 0) throw new Error('Pick at least one change first.');
     applied.set(taskId, clone(chosen));
     appendLog({
       taskId,
-      title: `Trying again with ${chosen.map((s) => s.label).join(', ')}`,
+      title: `Trying again with ${chosen.map((s) => textIn(s.label, 'en')).join(', ')}`,
       actor: 'beemy',
       status: 'auto',
       approvedBy: 'you',
@@ -64,7 +67,7 @@ export function tryWithChanges(taskId: Id, suggestionIds: Id[]): Promise<Result<
       result: `constraints relaxed by you · ${chosen.map((s) => s.kind).join(', ')}`,
     });
     restartPlan(taskId);
-    return { applied: clone(chosen) };
+    return { applied: localize<Suggestion[]>(chosen, lang) };
   });
 }
 
@@ -85,8 +88,8 @@ export function stopTask(taskId: Id): Promise<Result<void>> {
   });
 }
 
-export function readAppliedChanges(taskId: Id): Suggestion[] {
-  return clone(applied.get(taskId) ?? []);
+export function readAppliedChanges(taskId: Id, lang: Lang = 'en'): Suggestion[] {
+  return localize<Suggestion[]>(applied.get(taskId) ?? [], lang);
 }
 
 /** Tests call this in beforeEach. */

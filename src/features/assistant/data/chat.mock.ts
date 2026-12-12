@@ -8,7 +8,8 @@
  */
 
 import { clone, nextId, nowIso, run, type Result } from '@/services';
-import type { Id, IsoDateTime, Money } from '@/types/common';
+import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
+import { bi, localize, type Raw } from '../../authority/lib/localize';
 
 export type ResultCard = {
   /** e.g. "Kamil Koç · Fri 18:30" */
@@ -35,81 +36,78 @@ export type ChatMessage = {
   status: 'sent' | 'sending' | 'failed' | 'queued';
 };
 
-const busCard: ResultCard = {
-  title: 'Kamil Koç · Fri 18:30',
-  subtitle: 'Seat 14 · window · ₺620',
+const busCard: Raw<ResultCard> = {
+  title: bi('Kamil Koç · Fri 18:30', 'Kamil Koç · Cum 18:30'),
+  subtitle: bi('Seat 14 · window · ₺620', 'Koltuk 14 · cam kenarı · ₺620'),
   amount: 620,
   recipient: 'Kamil Koç',
   cardLast4: '4821',
-  seat: '14 · window',
-  leaves: 'Fri 18:30',
-  refund: 'Until 2 h before',
+  seat: bi('14 · window', '14 · cam kenarı'),
+  leaves: bi('Fri 18:30', 'Cum 18:30'),
+  refund: bi('Until 2 h before', '2 saat öncesine kadar'),
 };
 
-/** The conversation on frame "19 · BM-024 · Type mode". */
-export const sampleHistory: ChatMessage[] = [
-  { id: 'm1', from: 'you', text: 'Find a cheap bus to İzmir on Friday evening', at: nowIso(), status: 'sent' },
-  {
-    id: 'm2',
-    from: 'beemy',
-    text: 'Got it. Friday after 17:00, under ₺700, one seat. Anything else?',
-    at: nowIso(),
-    quickReplies: ['Window seat', 'Under ₺600', 'Return Sunday'],
-    status: 'sent',
-  },
-  { id: 'm3', from: 'you', text: 'Window seat please', at: nowIso(), status: 'sent' },
-  { id: 'm4', from: 'beemy', text: 'Done. I found 3 buses. The cheapest is ₺620 at 18:30.', at: nowIso(), card: busCard, status: 'sent' },
+const ASK = bi('Got it. Friday after 17:00, under ₺700, one seat. Anything else?', "Anladım. Cuma 17:00'den sonra, ₺700'ün altında, tek koltuk. Başka bir şey var mı?");
+const QUICK = [bi('Window seat', 'Cam kenarı'), bi('Under ₺600', "₺600'ün altında"), bi('Return Sunday', 'Pazar dönüş')];
+const FOUND = bi('Done. I found 3 buses. The cheapest is ₺620 at 18:30.', "Tamam. 3 otobüs buldum. En ucuzu 18:30'da ₺620.");
+
+/** The conversation on frame "19 · BM-024 · Type mode", in both languages. */
+export const sampleHistoryRaw: Raw<ChatMessage>[] = [
+  { id: 'm1', from: 'you', text: bi('Find a cheap bus to İzmir on Friday evening', 'Cuma akşamı İzmir için ucuz bir otobüs bul'), at: nowIso(), status: 'sent' },
+  { id: 'm2', from: 'beemy', text: ASK, at: nowIso(), quickReplies: QUICK, status: 'sent' },
+  { id: 'm3', from: 'you', text: bi('Window seat please', 'Cam kenarı lütfen'), at: nowIso(), status: 'sent' },
+  { id: 'm4', from: 'beemy', text: FOUND, at: nowIso(), card: busCard, status: 'sent' },
 ];
 
-const chats = new Map<Id, ChatMessage[]>();
+/** The sample in English (older code and tests use this name). */
+export const sampleHistory: ChatMessage[] = localize<ChatMessage[]>(sampleHistoryRaw, 'en');
 
-function history(chatId: Id): ChatMessage[] {
+const chats = new Map<Id, Raw<ChatMessage>[]>();
+
+function history(chatId: Id): Raw<ChatMessage>[] {
   let list = chats.get(chatId);
   if (!list) {
-    list = chatId === 'demo' ? clone(sampleHistory) : [];
+    list = chatId === 'demo' ? clone(sampleHistoryRaw) : [];
     chats.set(chatId, list);
   }
   return list;
 }
 
-/** Scripted Beemy reply. One question per message; quick replies only under a question. */
-export function replyTo(text: string): Omit<ChatMessage, 'id' | 'at' | 'status' | 'from'> {
-  const t = text.toLowerCase();
-  if (/\b(bus|otobüs|otobus)\b/.test(t)) {
-    return {
-      text: 'Got it. Friday after 17:00, under ₺700, one seat. Anything else?',
-      quickReplies: ['Window seat', 'Under ₺600', 'Return Sunday'],
-    };
-  }
-  if (/\b(window|cam|under|altında|return|dönüş)\b/.test(t)) {
-    return { text: 'Done. I found 3 buses. The cheapest is ₺620 at 18:30.', card: clone(busCard) };
-  }
-  return { text: 'Got it. Anything else?' };
+/** Words in a message, lower case (Turkish letters kept, so "dönüş" is one word). */
+const wordsOf = (text: string) => text.toLocaleLowerCase('tr').split(/[^a-z0-9çğıöşü₺]+/i).filter(Boolean);
+
+/** Scripted Beemy reply (both languages, the app picks one). One question per message; quick replies only under a question. */
+export function replyTo(text: string): Omit<Raw<ChatMessage>, 'id' | 'at' | 'status' | 'from'> {
+  const words = wordsOf(text);
+  const has = (...list: string[]) => list.some((w) => words.includes(w));
+  if (has('bus', 'otobüs', 'otobus')) return { text: ASK, quickReplies: clone(QUICK) };
+  if (has('window', 'cam', 'under', 'altında', 'return', 'dönüş')) return { text: FOUND, card: clone(busCard) };
+  return { text: bi('Got it. Anything else?', 'Anladım. Başka bir şey var mı?') };
 }
 
-/** The messages so far (loading history). */
-export function getHistory(chatId: Id): Promise<Result<ChatMessage[]>> {
-  return run('tasks', () => clone(history(chatId)));
+/** The messages so far (loading history), in the app language. */
+export function getHistory(chatId: Id, lang: Lang = 'en'): Promise<Result<ChatMessage[]>> {
+  return run('tasks', () => localize<ChatMessage[]>(history(chatId), lang));
 }
 
-/** taskService.sendMessage(chatId, text): stores my message and returns Beemy's reply. */
-export function sendMessage(chatId: Id, text: string): Promise<Result<{ mine: ChatMessage; reply: ChatMessage }>> {
+/** taskService.sendMessage(chatId, text): stores my message and returns Beemy's reply in the app language. */
+export function sendMessage(chatId: Id, text: string, lang: Lang = 'en'): Promise<Result<{ mine: ChatMessage; reply: ChatMessage }>> {
   return run('tasks', () => {
     const list = history(chatId);
-    const mine: ChatMessage = { id: nextId('msg'), from: 'you', text, at: nowIso(), status: 'sent' };
-    const reply: ChatMessage = { id: nextId('msg'), from: 'beemy', at: nowIso(), status: 'sent', ...replyTo(text) };
+    const mine: Raw<ChatMessage> = { id: nextId('msg'), from: 'you', text, at: nowIso(), status: 'sent' };
+    const reply: Raw<ChatMessage> = { id: nextId('msg'), from: 'beemy', at: nowIso(), status: 'sent', ...replyTo(text) };
     list.push(mine, reply);
-    return { mine: clone(mine), reply: clone(reply) };
+    return { mine: localize<ChatMessage>(mine, lang), reply: localize<ChatMessage>(reply, lang) };
   });
 }
 
 /** Test helper: start a chat with given messages. */
-export function seedHistory(chatId: Id, messages: ChatMessage[]) {
+export function seedHistory(chatId: Id, messages: Raw<ChatMessage>[]) {
   chats.set(chatId, clone(messages));
 }
 
-export function readHistory(chatId: Id): ChatMessage[] {
-  return clone(history(chatId));
+export function readHistory(chatId: Id, lang: Lang = 'en'): ChatMessage[] {
+  return localize<ChatMessage[]>(history(chatId), lang);
 }
 
 /** Tests call this in beforeEach. */
