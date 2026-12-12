@@ -15,16 +15,20 @@
 import { appendLog, readLog, resetLog } from '@/execution/log';
 import type { LogEntry } from '@/execution/types';
 import { clone, nowIso, run, type Result } from '@/services';
-import type { Id } from '@/types/common';
+import type { Id, Lang } from '@/types/common';
+import { bi, localize, type Raw } from '../lib/localize';
 import type { AuthorityRule, AuthorityTask } from '../types';
 
 /** Elif Yılmaz plans a trip to Antalya: the example on frame "35 · BM-013 · Authority setup · Berfin". */
-export const sampleTask: AuthorityTask = {
+export const sampleTaskRaw: Raw<AuthorityTask> = {
   id: 'demo',
-  title: 'Antalya trip',
+  title: bi('Antalya trip', 'Antalya gezisi'),
   shareRecipients: ['hotel'],
   endsAt: null,
 };
+
+/** The sample in English (older code and tests use this name). */
+export const sampleTask: AuthorityTask = localize<AuthorityTask>(sampleTaskRaw, 'en');
 
 /** Log lines go to the shared activity log (src/execution/log); 45 Activity log reads one list. */
 export type AuthorityLogEntry = LogEntry;
@@ -33,9 +37,9 @@ export type AuthorityLogEntry = LogEntry;
 const rules = new Map<Id, AuthorityRule>();
 
 /** Task info for the header plus the rule saved earlier, if any. */
-export function getAuthoritySetup(taskId: Id): Promise<Result<{ task: AuthorityTask; rule: AuthorityRule | null }>> {
+export function getAuthoritySetup(taskId: Id, lang: Lang = 'en'): Promise<Result<{ task: AuthorityTask; rule: AuthorityRule | null }>> {
   return run('execution', () => ({
-    task: { ...clone(sampleTask), id: taskId },
+    task: { ...localize<AuthorityTask>(sampleTaskRaw, lang), id: taskId },
     rule: readRule(taskId),
   }));
 }

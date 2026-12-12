@@ -41,7 +41,7 @@ export type NoValidOptionScreenProps = {
 };
 
 export function NoValidOptionScreen({ taskId, onBack, onTried, onStopped, onNeedsLimit, offline = false }: NoValidOptionScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = noOptionTexts(tr);
   const toast = useToastIfAvailable();
   const [data, setData] = useState<TaskBlockers | null>(null);
@@ -56,12 +56,12 @@ export function NoValidOptionScreen({ taskId, onBack, onTried, onStopped, onNeed
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      const { data: blockers } = await getBlockers(taskId);
+      const { data: blockers } = await getBlockers(taskId, lang);
       setData(blockers);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId, t.loadError]);
+  }, [taskId, t.loadError, lang]);
 
   useEffect(() => {
     void load();

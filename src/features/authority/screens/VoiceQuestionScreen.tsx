@@ -42,7 +42,7 @@ export type VoiceQuestionScreenProps = {
 };
 
 export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRemember = true, offline = false, engine }: VoiceQuestionScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = questionTexts(tr);
   const [question, setQuestion] = useState<Question | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,12 +57,12 @@ export function VoiceQuestionScreen({ taskId, onAnswered, onClose, offerToRememb
     setLoadError(null);
     setQuestion(null);
     try {
-      const { data } = await getQuestion(taskId);
+      const { data } = await getQuestion(taskId, lang);
       setQuestion(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId]);
+  }, [taskId, lang]);
 
   useEffect(() => {
     void load();

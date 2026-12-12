@@ -11,25 +11,27 @@
 import { approveNow, cancelNow, proposeNow, readApprovals as readExecutorApprovals, readProposal } from '@/execution/executor';
 import type { Approval, ApprovalChannel, ProposedAction } from '@/execution/types';
 import { clone, nowIso, run, type Result } from '@/services';
-import type { Id, IsoDateTime } from '@/types/common';
+import type { Id, IsoDateTime, Lang } from '@/types/common';
+import { bi, localize, textIn, type Raw } from '../lib/localize';
 import type { ApprovalRequest } from '../types';
 
 /** Elif applies for an internship: Beemy wants to send the application and CV to Acme Software. */
-export const sampleRequest: ApprovalRequest = {
+export const sampleRequestRaw: Raw<ApprovalRequest> = {
   id: 'act-demo',
   taskId: 'demo',
-  taskTitle: 'Internship application',
+  taskTitle: bi('Internship application', 'Staj başvurusu'),
   step: { index: 3, total: 4 },
   kind: 'send',
-  summary: 'Application to Acme Software',
-  what: 'Application and CV',
-  to: 'Acme Software · HR',
+  summary: bi('Application to Acme Software', "Acme Software'e başvuru"),
+  what: bi('Application and CV', 'Başvuru ve CV'),
+  to: bi('Acme Software · HR', 'Acme Software · İK'),
   file: 'CV_Elif_EN.pdf',
   lastCheckAt: nowIso(),
-  lastCheckNote: 'posting still open',
+  lastCheckNote: bi('posting still open', 'ilan hâlâ açık'),
   lastCheckOk: true,
   status: 'proposed',
 };
+export const sampleRequest: ApprovalRequest = localize<ApprovalRequest>(sampleRequestRaw, 'en');
 
 /** The same action as the executor sees it. */
 export const sampleProposedAction: ProposedAction = {
@@ -44,30 +46,31 @@ export const sampleProposedAction: ProposedAction = {
 };
 
 /** Elif's bus to İzmir: ₺650 with the saved card, over the ₺500 auto limit (frame "37 · BM-030"). */
-export const samplePaymentRequest: ApprovalRequest = {
+export const samplePaymentRequestRaw: Raw<ApprovalRequest> = {
   id: 'pay-demo',
   taskId: 'izmir-bus',
-  taskTitle: 'Bus to İzmir',
+  taskTitle: bi('Bus to İzmir', 'İzmir otobüsü'),
   step: { index: 2, total: 3 },
   kind: 'pay',
-  summary: 'Bus to İzmir · Kamil Koç',
-  what: 'Bus ticket',
+  summary: bi('Bus to İzmir · Kamil Koç', 'İzmir otobüsü · Kamil Koç'),
+  what: bi('Bus ticket', 'Otobüs bileti'),
   to: 'Kamil Koç',
   file: null,
   lastCheckAt: nowIso(),
-  lastCheckNote: 'seat still free',
+  lastCheckNote: bi('seat still free', 'koltuk hâlâ boş'),
   lastCheckOk: true,
   status: 'proposed',
   payment: {
     amount: 650,
-    purpose: 'Bus to İzmir · Kamil Koç',
+    purpose: bi('Bus to İzmir · Kamil Koç', 'İzmir otobüsü · Kamil Koç'),
     cardLast4: '4821',
-    seat: '14 · window',
-    leaves: 'Fri 18:30',
-    refund: 'Until 2 h before',
+    seat: bi('14 · window', '14 · cam kenarı'),
+    leaves: bi('Fri 18:30', 'Cum 18:30'),
+    refund: bi('Until 2 h before', '2 saat öncesine kadar'),
     autoLimit: 500,
   },
 };
+export const samplePaymentRequest: ApprovalRequest = localize<ApprovalRequest>(samplePaymentRequestRaw, 'en');
 
 export const samplePaymentAction: ProposedAction = {
   id: 'pay-demo',
@@ -82,31 +85,32 @@ export const samplePaymentAction: ProposedAction = {
 };
 
 /** Beemy wants to send Elif's details with the application (frame "38 · BM-038"). Home address is never pre-ticked. */
-export const sampleShareRequest: ApprovalRequest = {
+export const sampleShareRequestRaw: Raw<ApprovalRequest> = {
   id: 'share-demo',
   taskId: 'demo',
-  taskTitle: 'Internship application',
+  taskTitle: bi('Internship application', 'Staj başvurusu'),
   step: { index: 3, total: 4 },
   kind: 'share',
-  summary: 'Application details for Acme HR',
-  what: 'Personal details',
-  to: 'Acme HR',
+  summary: bi('Application details for Acme HR', 'Acme İK için başvuru bilgileri'),
+  what: bi('Personal details', 'Kişisel bilgiler'),
+  to: bi('Acme HR', 'Acme İK'),
   file: 'CV_Elif_EN.pdf',
   lastCheckAt: nowIso(),
-  lastCheckNote: 'posting still open',
+  lastCheckNote: bi('posting still open', 'ilan hâlâ açık'),
   lastCheckOk: true,
   status: 'proposed',
   share: {
-    recipient: 'Acme HR',
+    recipient: bi('Acme HR', 'Acme İK'),
     items: [
-      { id: 'name', label: 'Full name', ticked: true },
-      { id: 'email', label: 'Email', ticked: true },
-      { id: 'phone', label: 'Phone number', hint: 'Not needed for this form', ticked: false },
+      { id: 'name', label: bi('Full name', 'Ad soyad'), ticked: true },
+      { id: 'email', label: bi('Email', 'E-posta'), ticked: true },
+      { id: 'phone', label: bi('Phone number', 'Telefon numarası'), hint: bi('Not needed for this form', 'Bu form için gerekmiyor'), ticked: false },
       { id: 'cv', label: 'CV_Elif_EN.pdf', ticked: true },
-      { id: 'address', label: 'Home address', hint: 'Never shared without asking', ticked: false },
+      { id: 'address', label: bi('Home address', 'Ev adresi'), hint: bi('Never shared without asking', 'Sormadan asla paylaşılmaz'), ticked: false },
     ],
   },
 };
+export const sampleShareRequest: ApprovalRequest = localize<ApprovalRequest>(sampleShareRequestRaw, 'en');
 
 export const sampleShareAction: ProposedAction = {
   id: 'share-demo',
@@ -120,21 +124,22 @@ export const sampleShareAction: ProposedAction = {
 };
 
 /** The hotel the Antalya plan waits for on 22: ₺8.450 is over the ₺5.000 limit, so 36 asks. */
-export const sampleBookingRequest: ApprovalRequest = {
+export const sampleBookingRequestRaw: Raw<ApprovalRequest> = {
   id: 'book-demo',
   taskId: 'demo',
-  taskTitle: 'Antalya trip',
+  taskTitle: bi('Antalya trip', 'Antalya gezisi'),
   step: { index: 4, total: 5 },
   kind: 'book',
-  summary: 'Kervan Hotel · Jun 12–15',
-  what: '3 nights, sea view, free cancellation',
-  to: 'Kervan Hotel · Lara',
+  summary: bi('Kervan Hotel · Jun 12–15', 'Kervan Otel · 12–15 Haz'),
+  what: bi('3 nights, sea view, free cancellation', '3 gece, deniz manzarası, ücretsiz iptal'),
+  to: bi('Kervan Hotel · Lara', 'Kervan Otel · Lara'),
   file: null,
   lastCheckAt: nowIso(),
-  lastCheckNote: 'room still available at ₺8.450',
+  lastCheckNote: bi('room still available at ₺8.450', 'oda hâlâ ₺8.450 fiyatla müsait'),
   lastCheckOk: true,
   status: 'proposed',
 };
+export const sampleBookingRequest: ApprovalRequest = localize<ApprovalRequest>(sampleBookingRequestRaw, 'en');
 
 export const sampleBookingAction: ProposedAction = {
   id: 'book-demo',
@@ -148,25 +153,25 @@ export const sampleBookingAction: ProposedAction = {
   proposedBy: 'booking',
 };
 
-const requests = new Map<Id, ApprovalRequest>();
+const requests = new Map<Id, Raw<ApprovalRequest>>();
 
-/** Registers a request and its action with the executor (used by seeds and other screens). */
-export function registerRequest(request: ApprovalRequest, action: ProposedAction) {
-  requests.set(request.id, clone(request));
+/** Registers a request and its action with the executor (used by seeds and other screens). Texts may be { en, tr } pairs. */
+export function registerRequest(request: Raw<ApprovalRequest>, action: ProposedAction) {
+  requests.set(textIn(request.id, 'en'), clone(request));
   if (!readProposal(action.id)) proposeNow(action);
 }
 
-function stored(actionId: Id): ApprovalRequest {
+function stored(actionId: Id): Raw<ApprovalRequest> {
   let request = requests.get(actionId);
   if (!request) {
     // Unknown ids answer with a sample so every screen can be opened on its own: "pay…" payment, "share…" data sharing.
     const [sampleReq, sampleAct] = actionId.startsWith('pay')
-      ? [samplePaymentRequest, samplePaymentAction]
+      ? [samplePaymentRequestRaw, samplePaymentAction]
       : actionId.startsWith('share')
-        ? [sampleShareRequest, sampleShareAction]
+        ? [sampleShareRequestRaw, sampleShareAction]
         : actionId.startsWith('book')
-          ? [sampleBookingRequest, sampleBookingAction]
-          : [sampleRequest, sampleProposedAction];
+          ? [sampleBookingRequestRaw, sampleBookingAction]
+          : [sampleRequestRaw, sampleProposedAction];
     registerRequest({ ...clone(sampleReq), id: actionId, lastCheckAt: nowIso() }, { ...clone(sampleAct), id: actionId });
     request = requests.get(actionId)!;
   }
@@ -174,7 +179,7 @@ function stored(actionId: Id): ApprovalRequest {
   if (proposal?.status === 'done') request.status = 'done';
   else if (proposal?.status === 'cancelled') {
     request.status = 'blocked';
-    request.blockedReason = 'You cancelled this.';
+    request.blockedReason = bi('You cancelled this.', 'Bunu iptal ettin.');
   } else if (proposal?.status === 'blocked') {
     request.status = 'blocked';
     request.blockedReason = proposal.decision.reason;
@@ -183,17 +188,17 @@ function stored(actionId: Id): ApprovalRequest {
 }
 
 /** executor.get(actionId) */
-export function getAction(actionId: Id): Promise<Result<ApprovalRequest>> {
-  return run('execution', () => clone(stored(actionId)));
+export function getAction(actionId: Id, lang: Lang = 'en'): Promise<Result<ApprovalRequest>> {
+  return run('execution', () => localize<ApprovalRequest>(stored(actionId), lang));
 }
 
 /** Re-check right before showing the sheet (BM-045): refreshes "Last check". */
-export function recheckAction(actionId: Id): Promise<Result<ApprovalRequest>> {
+export function recheckAction(actionId: Id, lang: Lang = 'en'): Promise<Result<ApprovalRequest>> {
   return run('execution', () => {
     const request = stored(actionId);
     request.lastCheckAt = nowIso();
     request.lastCheckOk = true;
-    return clone(request);
+    return localize<ApprovalRequest>(request, lang);
   });
 }
 
@@ -238,9 +243,9 @@ export function updatePaymentLimit(actionId: Id, autoLimit: number) {
   requests.set(actionId, request);
 }
 
-export function readAction(actionId: Id): ApprovalRequest | null {
+export function readAction(actionId: Id, lang: Lang = 'en'): ApprovalRequest | null {
   const request = requests.get(actionId);
-  return request ? clone(stored(actionId)) : null;
+  return request ? localize<ApprovalRequest>(stored(actionId), lang) : null;
 }
 
 export function readApprovals(): Approval[] {

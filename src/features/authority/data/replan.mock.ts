@@ -10,62 +10,75 @@
 import { appendLog, readProposal } from '@/execution';
 import { acceptChangedPlan, readPlan } from '@/features/assistant/data/plan.mock';
 import { clone, nowIso, run, type Result } from '@/services';
-import type { Id } from '@/types/common';
+import type { Id, Lang } from '@/types/common';
 import { DEFAULT_LIMIT } from '../lib/authority';
-import { registerRequest } from './actions.mock';
+import { bi, localize, type Raw } from '../lib/localize';
+import { readAction, registerRequest } from './actions.mock';
 import { readRule } from './authority.mock';
 import type { AcceptResult, PlanChange } from '../types';
 
 /** Frame "41 · BM-056 · Plan changed": the airline cancelled the flight. */
-export const sampleChange: PlanChange = {
+export const sampleChangeRaw: Raw<PlanChange> = {
   taskId: 'demo',
-  title: 'Antalya trip',
-  reason: 'Your airline cancelled TK 2412.',
+  title: bi('Antalya trip', 'Antalya gezisi'),
+  reason: bi('Your airline cancelled TK 2412.', 'Havayolun TK 2412 uçuşunu iptal etti.'),
   before: { label: 'TK 2412 · 08:40', amount: 2340 },
   after: { label: 'PC 2010 · 10:15', amount: 2460 },
   diff: 120,
   impacts: [
-    { id: 'i1', title: 'Hotel check-in still fits', detail: '14:00 at Lara Kervan', status: 'done' },
-    { id: 'i2', title: 'Transfer moved to 11:45', detail: 'No extra cost', status: 'done' },
-    { id: 'i3', title: 'Price is ₺120 higher', detail: 'Needs your OK', status: 'waiting' },
+    { id: 'i1', title: bi('Hotel check-in still fits', 'Otel girişi hâlâ uyuyor'), detail: bi('14:00 at Lara Kervan', "Lara Kervan'da 14:00"), status: 'done' },
+    { id: 'i2', title: bi('Transfer moved to 11:45', "Transfer 11:45'e alındı"), detail: bi('No extra cost', 'Ek ücret yok'), status: 'done' },
+    { id: 'i3', title: bi('Price is ₺120 higher', 'Fiyat ₺120 daha yüksek'), detail: bi('Needs your OK', 'Onayın gerekiyor'), status: 'waiting' },
   ],
 };
+export const sampleChange: PlanChange = localize<PlanChange>(sampleChangeRaw, 'en');
 
 const decided = new Set<Id>();
 
 /** The change the re-check found on this task's waiting step, or the sample. */
-function changeOf(taskId: Id): PlanChange {
+function changeOf(taskId: Id): Raw<PlanChange> {
   const plan = readPlan(taskId);
+  const title = plan ? bi(plan.title, readPlan(taskId, 'tr')!.title) : sampleChangeRaw.title;
   const step = plan?.steps.find((s) => s.actionId && readProposal(s.actionId)?.recheck?.changed);
   const proposal = step?.actionId ? readProposal(step.actionId) : null;
   const price = proposal?.recheck?.diff.find((d) => d.field === 'amount');
   if (plan && proposal && price && typeof price.before === 'number' && typeof price.after === 'number') {
     const diff = price.after - price.before;
+    const request = readAction(proposal.action.id);
+    const what = request ? bi(request.summary, readAction(proposal.action.id, 'tr')!.summary) : proposal.action.title;
+    const en = typeof what === 'string' ? what : what.en;
+    const tr = typeof what === 'string' ? what : what.tr;
     return {
       taskId,
-      title: plan.title,
-      reason: `The price of ${proposal.action.title} changed right before booking.`,
-      before: { label: proposal.action.title, amount: price.before },
-      after: { label: proposal.action.title, amount: price.after },
+      title,
+      reason: bi(`The price of ${en} changed right before booking.`, `${tr} fiyatı rezervasyondan hemen önce değişti.`),
+      before: { label: what, amount: price.before },
+      after: { label: what, amount: price.after },
       diff,
       impacts: [
-        { id: 'i1', title: 'Dates and place still fit', detail: proposal.action.title, status: 'done' },
-        { id: 'i2', title: `Price is ₺${diff} ${diff >= 0 ? 'higher' : 'lower'}`, detail: 'Needs your OK', status: 'waiting' },
+        { id: 'i1', title: bi('Dates and place still fit', 'Tarihler ve yer hâlâ uyuyor'), detail: what, status: 'done' },
+        {
+          id: 'i2',
+          title: bi(`Price is ₺${Math.abs(diff)} ${diff >= 0 ? 'higher' : 'lower'}`, `Fiyat ₺${Math.abs(diff)} daha ${diff >= 0 ? 'yüksek' : 'düşük'}`),
+          detail: bi('Needs your OK', 'Onayın gerekiyor'),
+          status: 'waiting',
+        },
       ],
     };
   }
-  return { ...clone(sampleChange), taskId, title: plan?.title ?? sampleChange.title };
+  return { ...clone(sampleChangeRaw), taskId, title };
 }
 
 /** taskService.getChange(taskId) */
-export function getChange(taskId: Id): Promise<Result<PlanChange>> {
-  return run('tasks', () => changeOf(taskId));
+export function getChange(taskId: Id, lang: Lang = 'en'): Promise<Result<PlanChange>> {
+  return run('tasks', () => localize<PlanChange>(changeOf(taskId), lang));
 }
 
 /** "Accept the new plan": within the limit → the plan continues; over it → 37 with the new amount. */
 export function acceptChange(taskId: Id): Promise<Result<AcceptResult>> {
   return run('execution', () => {
-    const change = changeOf(taskId);
+    const raw = changeOf(taskId);
+    const change = localize<PlanChange>(raw, 'en');
     const limit = readRule(taskId)?.limitPerAction ?? DEFAULT_LIMIT;
     decided.add(taskId);
     if (change.diff <= limit) {
@@ -88,18 +101,18 @@ export function acceptChange(taskId: Id): Promise<Result<AcceptResult>> {
       {
         id: actionId,
         taskId,
-        taskTitle: change.title,
+        taskTitle: raw.title,
         step: { index: 1, total: 1 },
         kind: 'pay',
-        summary: change.after.label,
-        what: change.after.label,
+        summary: raw.after.label,
+        what: raw.after.label,
         to: change.after.label.split(' · ')[0],
         file: null,
         lastCheckAt: nowIso(),
-        lastCheckNote: 'new plan',
+        lastCheckNote: bi('new plan', 'yeni plan'),
         lastCheckOk: true,
         status: 'proposed',
-        payment: { amount: change.after.amount, purpose: change.after.label, cardLast4: '4821', seat: '—', leaves: change.after.label.split(' · ')[1] ?? '', refund: '—', autoLimit: limit },
+        payment: { amount: change.after.amount, purpose: raw.after.label, cardLast4: '4821', seat: '—', leaves: change.after.label.split(' · ')[1] ?? '', refund: '—', autoLimit: limit },
       },
       { id: actionId, taskId, type: 'pay', title: change.after.label, amount: change.after.amount, recipient: change.after.label.split(' · ')[0], data: [], payload: {}, proposedBy: 'payments' },
     );

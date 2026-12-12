@@ -56,7 +56,7 @@ const rowValue = (task: TaskDefinition, field: TaskField): string | null => {
 };
 
 export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }: TaskSummaryScreenProps) {
-  const { t: tr } = useI18n();
+  const { t: tr, lang } = useI18n();
   const t = taskSummaryTexts(tr);
   const ROWS = rowsFor(t);
   const [task, setTask] = useState<TaskDefinition | null>(null);
@@ -69,12 +69,12 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
     setLoadError(null);
     setTask(null);
     try {
-      const { data } = await getTask(taskId);
+      const { data } = await getTask(taskId, lang);
       setTask(data);
     } catch (e) {
       setLoadError(isServiceError(e) ? e.message : t.loadError);
     }
-  }, [taskId]);
+  }, [taskId, lang]);
 
   useEffect(() => {
     void load();
