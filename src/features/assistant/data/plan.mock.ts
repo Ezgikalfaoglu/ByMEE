@@ -9,6 +9,7 @@
  */
 
 import { readProposal } from '@/execution/executor';
+import { readLog } from '@/execution/log';
 import type { AgentName } from '@/execution/types';
 import { clone, run, type Result } from '@/services';
 import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
@@ -99,8 +100,8 @@ export const samplePlanRaw: Raw<Plan> = {
   title: bi('Antalya trip', 'Antalya gezisi'),
   status: 'running',
   steps: [
-    { id: 's1', order: 1, title: bi('Understood dates and budget', 'Tarihler ve bütçe anlaşıldı'), agent: 'calendar', status: 'done', detail: atTime(STEP_AGENT_LABELS.calendar, '09:12'), at: '2026-06-01T09:12:00.000Z', estimateMin: 1, logEntryId: 'log-1' },
-    { id: 's2', order: 2, title: bi('Found a flight · ₺2.340', 'Uçuş bulundu · ₺2.340'), agent: 'flights', status: 'done', detail: atTime(STEP_AGENT_LABELS.flights, '09:14'), at: '2026-06-01T09:14:00.000Z', estimateMin: 2, logEntryId: 'log-2' },
+    { id: 's1', order: 1, title: bi('Understood dates and budget', 'Tarihler ve bütçe anlaşıldı'), agent: 'calendar', status: 'done', detail: atTime(STEP_AGENT_LABELS.calendar, '09:12'), at: '2026-06-01T09:12:00.000Z', estimateMin: 1, logEntryId: 'sample-plan-1' },
+    { id: 's2', order: 2, title: bi('Found a flight · ₺2.340', 'Uçuş bulundu · ₺2.340'), agent: 'flights', status: 'done', detail: atTime(STEP_AGENT_LABELS.flights, '09:14'), at: '2026-06-01T09:14:00.000Z', estimateMin: 2, logEntryId: 'sample-plan-2' },
     { id: 's3', order: 3, title: bi('Comparing hotels', 'Oteller karşılaştırılıyor'), agent: 'prices', status: 'running', detail: atTime(STEP_AGENT_LABELS.prices, NOW_WORD), at: null, estimateMin: 2 },
     { id: 's4', order: 4, title: bi('Ask you to approve the hotel', 'Oteli onaylaman istenecek'), agent: 'booking', status: 'waiting', detail: bi('Over your ₺5.000 limit', '₺5.000 limitinin üstünde'), at: null, estimateMin: 1, actionId: 'book-demo' },
     { id: 's5', order: 5, title: bi('Complete the booking', 'Rezervasyonu tamamla'), agent: 'booking', status: 'next', detail: '', at: null, estimateMin: 1 },
@@ -234,7 +235,7 @@ export function advancePlan(taskId: Id): Plan {
     running.status = 'done';
     running.detail = atTime(STEP_AGENT_LABELS[running.agent], running.order === 5 ? '09:31' : '09:18');
     running.at = running.order === 5 ? '2026-06-01T09:31:00.000Z' : '2026-06-01T09:18:00.000Z';
-    running.logEntryId = `log-${running.order}`;
+    running.logEntryId = `sample-plan-${running.order}`;
     plan.now = null;
     plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : plan.steps.every((s) => s.status === 'done') ? 'done' : 'running';
     return out(plan);
@@ -253,7 +254,8 @@ export function advancePlan(taskId: Id): Plan {
       waiting.status = 'done';
       waiting.detail = bi(`You approved · ${STEP_AGENT_LABELS[waiting.agent].en}`, `Onayladın · ${STEP_AGENT_LABELS[waiting.agent].tr}`);
       waiting.at = '2026-06-01T09:25:00.000Z';
-      waiting.logEntryId = `log-${waiting.order}`;
+      // The real approval entry the executor wrote (opens 46 with who approved and how).
+      waiting.logEntryId = readLog().find((e) => e.actionId === waiting.actionId && e.status === 'approved')?.id ?? 'sample-booked';
       const next = plan.steps.find((s) => s.status === 'next');
       if (next) {
         next.status = 'running';
@@ -278,7 +280,7 @@ export function completePlan(taskId: Id): Plan {
   const plan = stored(taskId);
   plan.steps.forEach((s) => {
     s.status = 'done';
-    s.logEntryId = s.logEntryId ?? `log-${s.order}`;
+    s.logEntryId = s.logEntryId ?? `sample-plan-${s.order}`;
   });
   plan.now = null;
   plan.status = 'done';

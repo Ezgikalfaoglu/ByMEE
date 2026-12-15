@@ -24,16 +24,19 @@ import {
 import { resetAuthorityMock, sampleTaskRaw } from '../data/authority.mock';
 import { resetBlockersMock, sampleBlockersRaw } from '../data/blockers.mock';
 import { resetLearned } from '../data/learned.mock';
+import { resetLogMock, sampleEntriesRaw } from '../data/log.mock';
 import { sampleLimitContextRaw } from '../data/limit.mock';
 import { resetQuestionsMock, sampleQuestionRaw } from '../data/questions.mock';
 import { resetReplanMock, sampleChangeRaw } from '../data/replan.mock';
 import { LEARNED_TEXT, RESULT_SAMPLE, resetResultMock } from '../data/result.mock';
 import { otherTasks, resetStopMock } from '../data/stop.mock';
 import { englishOnly } from '../lib/localize';
+import { ActivityLogScreen } from './ActivityLogScreen';
 import { ApprovalBeforeActionScreen } from './ApprovalBeforeActionScreen';
 import { AuthorityScreen } from './AuthorityScreen';
 import { DataSharingApprovalScreen } from './DataSharingApprovalScreen';
 import { EmergencyStopScreen } from './EmergencyStopScreen';
+import { LogEntryDetailsScreen } from './LogEntryDetailsScreen';
 import { NewLimitScreen } from './NewLimitScreen';
 import { NoValidOptionScreen } from './NoValidOptionScreen';
 import { PaymentApprovalScreen } from './PaymentApprovalScreen';
@@ -55,6 +58,7 @@ jest.mock('@expo/vector-icons', () => {
   const Icon = ({ name }: { name: string }) => <View testID={`icon-${name}`} />;
   return { Feather: Icon, Ionicons: Icon, MaterialCommunityIcons: Icon };
 });
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(), isSpeakingAsync: jest.fn(async () => false) }), { virtual: true });
 jest.mock(
   'expo-audio',
   () => ({
@@ -95,6 +99,7 @@ const ENGLISH = englishOnly(
   sampleLimitContextRaw,
   RESULT_SAMPLE,
   LEARNED_TEXT,
+  sampleEntriesRaw(),
 );
 
 /** All texts on the screen right now. */
@@ -139,6 +144,7 @@ beforeEach(() => {
   resetReplanMock();
   resetResultMock();
   resetLearned();
+  resetLogMock();
 });
 afterEach(async () => {
   try {
@@ -254,6 +260,23 @@ describe('Turkish sample data (TR mode, no English sample text left)', () => {
     registerRequest(samplePaymentRequestRaw, { ...sampleBookingAction, id: 'pay-demo', type: 'pay', amount: 650 });
     await render(<NewLimitScreen taskId="izmir-bus" actionId="pay-demo" onSet={jest.fn()} onKeep={jest.fn()} />);
     await screen.findByText('İzmir otobüsü');
+    expect(englishLeft()).toEqual([]);
+  });
+
+  it('45 Activity log', async () => {
+    await render(<ActivityLogScreen onEntry={jest.fn()} pollIntervalMs={100000} />);
+    await screen.findByText('Lara Kervan Otel ayırtıldı');
+    expect(screen.getAllByText(/sesle onayladın/).length).toBeGreaterThan(0);
+    expect(englishLeft()).toEqual([]);
+  });
+
+  it('46 Log entry details (approved and blocked)', async () => {
+    await render(<LogEntryDetailsScreen entryId="sample-booked" onBack={jest.fn()} onCancelBooking={jest.fn()} />);
+    await screen.findByText('Sen · sesle');
+    expect(englishLeft()).toEqual([]);
+    await screen.unmount();
+    await render(<LogEntryDetailsScreen entryId="sample-phishing" onBack={jest.fn()} onCancelBooking={jest.fn()} />);
+    await screen.findByText('Oltalama bağlantıları her zaman engellenir');
     expect(englishLeft()).toEqual([]);
   });
 

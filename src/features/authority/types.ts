@@ -58,7 +58,7 @@ export type AuthorityTask = {
 export type Decision = 'auto' | 'needs_approval' | 'blocked';
 
 /** What Beemy wants to do; the verb picks the question ("Can I send this?") and the button. */
-export type ActionKind = 'send' | 'book' | 'add' | 'pay' | 'share';
+export type ActionKind = 'send' | 'book' | 'add' | 'pay' | 'share' | 'cancel';
 
 /**
  * What an approval sheet shows for a ProposedAction (36 Approval before action,

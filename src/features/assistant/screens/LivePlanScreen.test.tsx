@@ -77,7 +77,7 @@ describe('22 · Live plan (BM-034)', () => {
   it('a done step opens its log entry; the Now card opens 23; the buttons go where the story says', async () => {
     const h = await renderScreen();
     await fireEvent.press(screen.getByTestId('step-s1'));
-    expect(h.onLogEntry).toHaveBeenCalledWith('log-1', expect.objectContaining({ id: 's1' }));
+    expect(h.onLogEntry).toHaveBeenCalledWith('sample-plan-1', expect.objectContaining({ id: 's1' }));
     await fireEvent.press(screen.getByTestId('now-card'));
     expect(h.onAgents).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Change the plan' }));

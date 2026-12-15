@@ -12,6 +12,8 @@ const VERBS: Record<ActionKind, RegExp> = {
   add: /\b(add|ekle)\b/iu,
   pay: /\b(pay|öde)\b/iu,
   share: /\b(share|paylaş)\b/iu,
+  // Approving a cancellation needs a plain "yes": the word "cancel" alone must never approve anything.
+  cancel: /(?!)/u,
 };
 
 export function isApproveCommand(transcript: string, kind: ActionKind): boolean {

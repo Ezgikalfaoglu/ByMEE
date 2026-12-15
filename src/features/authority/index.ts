@@ -28,3 +28,8 @@ export type { TaskCompletedScreenProps } from './screens/TaskCompletedScreen';
 export { isResultVerified } from './data/result.mock';
 export { readLearned, removeLearned } from './data/learned.mock';
 export type { AcceptResult, LearnedFact, LimitContext, PlanChange, PlanImpact, TaskResult } from './types';
+export { ActivityLogScreen } from './screens/ActivityLogScreen';
+export type { ActivityLogScreenProps } from './screens/ActivityLogScreen';
+export { LogEntryDetailsScreen } from './screens/LogEntryDetailsScreen';
+export type { LogEntryDetailsScreenProps } from './screens/LogEntryDetailsScreen';
+export type { ActivityEntry, LogFilter } from './data/log.mock';
