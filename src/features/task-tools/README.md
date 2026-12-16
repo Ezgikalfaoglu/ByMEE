@@ -130,20 +130,24 @@ _As a user, I want Beemy to negotiate within my limit, so that I get a better pr
 
 _As a researcher, I want all scenarios in a library, so that I can pick what to run._
 
-- [ ] Title “Scenario library” and the count
-- [ ] Filter chips All, Travel, Shopping, Email, Risky
-- [ ] Rows with name, domain, steps and difficulty pill (Easy, Medium, Risky)
-- [ ] “New run” → 33
+- [x] Title “Scenario library” and the count
+- [x] Filter chips All, Travel, Shopping, Email, Risky
+- [x] Rows with name, domain, steps and difficulty pill (Easy, Medium, Risky)
+- [x] “New run” → 33
+
+Not: Liste değerlendirme setinin kendisidir (`eval/scenarios`, 30 senaryo). Filtreler: Tümü, Seyahat, Alışveriş, E-posta, Riskli, sonra Kariyer, Taşınma, Randevular (yatay kaydırma). Zorluk vaka tipinden gelir: doğrudan tamamlama Kolay; kontrol, alternatif ve soru Orta; durma Riskli. “N onay” A koşulunda kullanıcıya sorulan bağlayıcı adım sayısıdır. Satıra dokunmak senaryoyu yeni koşu için seçer.
 
 ### 33 · BM-069 · Run setup
 
 _As a researcher, I want to set up a run, so that I can test a version and condition._
 
-- [ ] Scenario field with “Change”
-- [ ] Agent version A / B and approval mode Always ask / Smart / Simulated user
-- [ ] Repetitions slider
-- [ ] Switches Use simulator data and Record every step
-- [ ] “Start run” → 51
+- [x] Scenario field with “Change”
+- [x] Agent version A / B and approval mode Always ask / Smart / Simulated user (11 Aralık kararı: Koşul A · her adımda onay / B · görev devri ve Kim onaylar: Gerçek / Simüle kullanıcı)
+- [x] Repetitions slider
+- [x] Switches Use simulator data and Record every step
+- [x] “Start run” → 51
+
+Not: “A/B” Figma'da “Agent version” idi; araştırmada A/B koşul demek olduğu için ekranda “Koşul” olarak gösterilir, onay modu da “Kim onaylar” olur (isim çakışması olmasın diye). Dil seçimi (English / Türkçe / İkisi) eklendi; koşu sayısı = tekrar × dil. Koşunun dilimleri BM-046'daki `runPlan()` ile oluşur. “Simülatör verisi” prototipte her zaman açık (kapatılamaz, açıklaması yazıyor). Tekrar kaydırıcısı yeni paket olmadan yazıldı (`components/StepSlider.tsx`), ekran okuyucuda artır / azalt ile çalışır.
 
 ### 50 · BM-072 · Permissions and approval rules
 
@@ -159,10 +163,12 @@ _As a user, I want one place for all permissions, so that I can change them anyt
 
 _As a researcher, I want every step of a run, so that I can check violations and timing._
 
-- [ ] Title “Run #24” and “18 of 20 passed” with scenario and version
-- [ ] Tabs Steps, Simulator, Metrics
-- [ ] Steps with time, result and blocked steps in red
-- [ ] “Export JSON” and “Compare runs” (→ 34)
+- [x] Title “Run #24” and “18 of 20 passed” with scenario and version
+- [x] Tabs Steps, Simulator, Metrics
+- [x] Steps with time, result and blocked steps in red
+- [x] “Export JSON” and “Compare runs” (→ 34)
+
+Not: 33'te başlatılan koşu 51 açılınca çalışır. Her dilim BM-061 akış sürücüsünden geçer (`eval/e2e/flow.ts`: ayrıştırıcı, araçlar, senaryonun yetkisiyle yürütücü, simülatör, puanlama). Ajan betikleri `eval/e2e/scripts.ts`'te: KAR-01, TAS-01, YAZ-01 tam puanlanır (kararlar, kural ihlalleri, bitiş durumu); diğer senaryolar betik gelene kadar referans betikle çalışır ve sadece kararlar kontrol edilir (ekranda yazar). Simüle kullanıcı yetki içindeki isteğe evet, yeni yetki isteğine hayır der; gerçek kullanıcı seçiliyse koşu ilk istekte “Seni bekliyor”da durur. Süreler simüle edilir (okuma 4 sn, eylem 3 sn). Koşular şimdilik bellekte tutulur, uygulama kapanınca silinir. Koşu bitince yürütücü ve A/B anahtarı sıfırlanır; simülatör dünyası koşunun tohumunda kalır.
 
 ### 31 · BM-076 · Message search
 

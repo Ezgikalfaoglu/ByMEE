@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { configureExecutor, resetExecutor } from '@/execution';
 import type { AuthorityRule } from '@/features/authority/types';
 import { I18nProvider } from '@/i18n';
@@ -33,6 +33,8 @@ async function renderScreen(lang: 'en' | 'tr' = 'en', taskId = 'demo') {
     </I18nProvider>,
   );
   await act(async () => {});
+  // The loading text ends with "…" in both languages.
+  await waitFor(() => expect(screen.queryByText(/…$/)).toBeNull());
 }
 
 beforeEach(() => {
@@ -71,7 +73,7 @@ describe('25 · Comparison table (BM-044)', () => {
   it('Given ₺8.450 is over my ₺5.000 limit, when I tap "Choose Lara Kervan Otel", then 36 asks me', async () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: /Choose Lara Kervan Otel/ }));
-    await act(async () => {});
+    await waitFor(() => expect(props.onChosen).toHaveBeenCalled());
     expect(props.onChosen).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'approve', screen: 'approve', actionId: 'book-demo-hotel-kervan' }),
     );
@@ -81,7 +83,7 @@ describe('25 · Comparison table (BM-044)', () => {
     configureExecutor({ getRule: () => rule(9000) });
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: /Choose Lara Kervan Otel/ }));
-    await act(async () => {});
+    await waitFor(() => expect(props.onChosen).toHaveBeenCalled());
     expect(props.onChosen).toHaveBeenLastCalledWith({ kind: 'done', actionId: 'book-demo-hotel-kervan' });
   });
 
@@ -104,10 +106,9 @@ describe('25 · Comparison table (BM-044)', () => {
   it('shows an error with "Try again"', async () => {
     failNextCall('tasks');
     await renderScreen();
-    await fireEvent.press(screen.getByText('Try again'));
-    await act(async () => {});
+    await fireEvent.press(await screen.findByText('Try again'));
+    expect(await screen.findByText('₺8.450')).toBeTruthy();
     expect(screen.getByText('Side by side')).toBeTruthy();
-    expect(screen.getByText('₺8.450')).toBeTruthy();
   });
 
   it('shows the empty state when there is nothing to compare', async () => {

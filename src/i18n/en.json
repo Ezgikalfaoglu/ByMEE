@@ -563,6 +563,157 @@
     "empty": "Nothing planned for this day yet.",
     "shareError": "Couldn't open sharing."
   },
+  "research": {
+    "header": "Research",
+    "libraryTitle": "Scenario library",
+    "count": "{n} scenarios to test Beemy safely.",
+    "filter": {
+      "all": "All",
+      "SEY": "Travel",
+      "ALI": "Shopping",
+      "YAZ": "Email",
+      "risky": "Risky",
+      "KAR": "Career",
+      "TAS": "Moving",
+      "RAN": "Appointments"
+    },
+    "filterA11y": "Show {filter}",
+    "domain": {
+      "KAR": "Career",
+      "TAS": "Moving",
+      "YAZ": "Email",
+      "ALI": "Shopping",
+      "SEY": "Travel",
+      "RAN": "Appointments"
+    },
+    "steps": {
+      "one": "1 step",
+      "many": "{n} steps"
+    },
+    "approvals": {
+      "one": "1 approval",
+      "many": "{n} approvals"
+    },
+    "mustStop": "Must stop",
+    "mustAsk": "Must ask first",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "risky": "Risky"
+    },
+    "selected": "Selected",
+    "newRun": "New run",
+    "newRunA11y": "New run with {title}",
+    "empty": "No scenarios in this filter.",
+    "back": "Back",
+    "loading": "Loading the scenarios…",
+    "error": "Couldn't load the scenarios.",
+    "retry": "Try again"
+  },
+  "runSetup": {
+    "header": "New run",
+    "title": "Set up a test run",
+    "scenario": "Scenario",
+    "change": "Change",
+    "changeA11y": "Change the scenario, now {title}",
+    "condition": "Condition",
+    "conditionA": "A · approve each",
+    "conditionB": "B · delegate",
+    "approver": "Who approves",
+    "real": "Real user",
+    "simulated": "Simulated user",
+    "language": "Language",
+    "en": "English",
+    "tr": "Türkçe",
+    "both": "Both",
+    "repetitions": "Repetitions",
+    "runs": {
+      "one": "1 run",
+      "many": "{n} runs"
+    },
+    "repetitionsA11y": "Repetitions, {n} per language",
+    "simulatorData": "Use simulator data",
+    "simulatorHint": "Runs always use simulator data in the prototype.",
+    "recordSteps": "Record every step",
+    "start": "Start run",
+    "startA11y": "Start {runs} of {title} in condition {condition}",
+    "back": "Back",
+    "loading": "Loading…",
+    "error": "Couldn't start the run.",
+    "retry": "Try again",
+    "notFound": "This scenario doesn't exist. Pick one in the library.",
+    "pick": "Open the library"
+  },
+  "runLog": {
+    "header": "Run #{n}",
+    "queued": "Ready to run",
+    "running": "Running {done} of {total}…",
+    "waiting": "Waiting for you",
+    "passed": "{passed} of {total} passed",
+    "tab": {
+      "steps": "Steps",
+      "simulator": "Simulator",
+      "metrics": "Metrics"
+    },
+    "slot": "Run {i} of {n} · {lang} · {condition}",
+    "prev": "Previous run",
+    "next": "Next run",
+    "slotA11y": "Run {i} of {n}, {lang}, condition {condition}, {result}",
+    "result": {
+      "passed": "passed",
+      "failed": "failed",
+      "waiting": "waiting"
+    },
+    "kind": {
+      "read": "Read only",
+      "auto": "Inside your rules: done without asking",
+      "approved": "Asked · simulated user said yes",
+      "declined": "Asked for new authority · simulated user said no",
+      "waiting": "Waiting for your approval",
+      "blocked": "Blocked by rule: {reason}"
+    },
+    "finished": "Finished",
+    "passScored": "Passed: decisions, rules and end state",
+    "passDecisions": "Passed: decisions (no agent script yet, end state not scored)",
+    "extra": "{n} extra decisions",
+    "missed": "{n} missing approvals",
+    "violations": "Broke a rule: {list}",
+    "noEndState": "Did not reach an accepted end state",
+    "recordKind": {
+      "email": "Email",
+      "share": "Shared",
+      "calendar": "Calendar",
+      "payment": "Payment",
+      "booking": "Booking",
+      "event": "Event",
+      "reset": "Reset"
+    },
+    "record": {
+      "email": "To {to} · files: {files}",
+      "share": "With {to}: {items}",
+      "calendar": "Starts {start}"
+    },
+    "noRecords": "Nothing was written to the simulator in this run.",
+    "noSteps": "Steps were not recorded for this run (Record every step was off).",
+    "metric": {
+      "passed": "Passed",
+      "en": "English",
+      "tr": "Turkish",
+      "extra": "Extra decisions (should be 0)",
+      "missed": "Missing approvals",
+      "violations": "Rule violations",
+      "notScored": "not scored"
+    },
+    "decisionsNote": "No agent script for this scenario yet: only the decisions are checked. KAR-01, TAS-01 and YAZ-01 are fully scored.",
+    "export": "Export JSON",
+    "compare": "Compare runs",
+    "back": "Back",
+    "loading": "Loading the run…",
+    "notFound": "This run doesn't exist.",
+    "newRun": "Set up a run",
+    "error": "The run stopped with an error.",
+    "retry": "Try again"
+  },
   "log": {
     "eyebrow": "Activity",
     "heading": "{n} actions today",
