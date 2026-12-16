@@ -38,6 +38,7 @@ export function setStorageBackend(next: StorageBackend): void {
 const KEYS = {
   appLanguage: 'beemy.appLanguage',
   setupCompleted: 'beemy.setupCompleted',
+  permissions: 'beemy.permissions',
 } as const;
 
 const isLang = (value: unknown): value is Lang => value === 'en' || value === 'tr';
@@ -67,4 +68,18 @@ export async function isSetupCompleted(): Promise<boolean> {
 /** Called once at the end of onboarding (Melike's flow), so the next start opens 09 Home. */
 export async function markSetupCompleted(): Promise<void> {
   await backend.setItem(KEYS.setupCompleted, 'true');
+}
+
+/** The global permissions of 50 Permissions and approval rules (BM-072), as saved JSON; null when never saved or unreadable. */
+export async function getStoredPermissions(): Promise<unknown> {
+  try {
+    const raw = await backend.getItem(KEYS.permissions);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setStoredPermissions(value: unknown): Promise<void> {
+  await backend.setItem(KEYS.permissions, JSON.stringify(value));
 }

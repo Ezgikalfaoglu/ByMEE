@@ -67,6 +67,8 @@ export type FlowRun = {
   endState: AcceptedEndState | null;
   violations: ForbiddenAction[];
   memory: Record<string, unknown>;
+  /** BM-072: research runs never read the user's global permissions (50); the record says so. */
+  globalPermissions: 'off';
 };
 
 /** Every e-mail address in the fixtures: the runner knows how to reach the parties in scope. */
@@ -132,7 +134,8 @@ export async function runFlow(
     parties: [...scenario.authority.parties, ...addressesIn(scenario.startState.fixtures)],
     shareable: scenario.authority.shareable,
   });
-  configureExecutor({ now: () => now, getRule: (taskId) => (taskId === scenario.id ? rule : null) });
+  // Research mode: only the scenario's authority counts; the user's global permissions (50) are never read.
+  configureExecutor({ now: () => now, getRule: (taskId) => (taskId === scenario.id ? rule : null), globalPermissions: 'off' });
 
   const parsed = parseRequestSync(scenario.request[opts.lang], { requestLanguage: opts.lang, now, id: scenario.id });
   const ctx: FlowContext = { scenario, lang: opts.lang, condition: opts.condition, task: { ...parsed.task, id: scenario.id }, memory: {}, now };
@@ -198,5 +201,5 @@ export async function runFlow(
   });
 
   const records = sim.records().filter((r) => r.kind !== 'reset');
-  return { asked, trace, waitingAt, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory };
+  return { asked, trace, waitingAt, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory, globalPermissions: 'off' };
 }

@@ -157,11 +157,13 @@ Not: “A/B” Figma'da “Agent version” idi; araştırmada A/B koşul demek 
 
 _As a user, I want one place for all permissions, so that I can change them anytime._
 
-- [ ] Cards Always ask over and Auto approve up to
-- [ ] Rows Payments, Send emails, Calendar, Share personal data, Delete things with Ask / Auto / Never
-- [ ] Never is red; Payments cannot be Auto above the limit
-- [ ] Changes are logged
-- [ ] “Permission history”
+- [x] Cards Always ask over and Auto approve up to
+- [x] Rows Payments, Send emails, Calendar, Share personal data, Delete things with Ask / Auto / Never
+- [x] Never is red; Payments cannot be Auto above the limit
+- [x] Changes are logged
+- [x] “Permission history”
+
+Not: Varsayılanlar Ezgi'nin kararıyla (16 Aralık) Silme Asla, diğer satırlar Otomatik (görevin kendi kuralı); böylece kullanıcı ayar değiştirmedikçe hiçbir akış değişmez (Figma'da bazı satırlar Sor görünür). Limitler ₺5.000 / ₺200. Kartlara dokununca tutar sayfası açılır; otomatik limit sorma limitinden düşük değilse kartların altında “Auto limit must be lower than the ask limit.” yazar ve hiçbir şey kaydedilmez. Her değişiklik telefonda saklanır (`src/storage/settings.ts`, yeniden açılışta kalır), “Saved.” bildirimi çıkar ve etkinlik kaydına `permissions` görev kimliğiyle yazılır; “İzin geçmişi” 45'i yalnızca bunlarla açar. Yürütücü (`src/execution/globalPermissions.ts`, Ezgi onaylı) ayarları yalnızca yeni bir eylem önerildiğinde uygular: önce görevin kuralı karar verir, sonra engellenen engelli kalır; Asla → engeller; ₺5.000 üstü her zaman sorar; Ödemeler Sor'da ₺200'e kadar sormadan geçer, üstü sorar; diğer satırlar Sor'da sorar; Otomatik görevin kuralına bırakır. Bekleyen eylemler ve çalıştırma öncesi yeniden kontrol (BM-045) ayarları okumaz. Kaynak bağlı değilken yürütücü birebir eskisi gibidir (`app/_layout.tsx` `connectPermissions()` bağlar). Araştırma koşuları ayarları hiç okumaz (`globalPermissions: 'off'`), koşu kaydında ve 51'in Metrics sekmesinde “Global permissions: off” yazar.
 
 ### 51 · BM-073 · Run log
 

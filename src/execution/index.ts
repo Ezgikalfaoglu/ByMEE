@@ -20,6 +20,16 @@ export type { LatestTerms, RecheckConfig, RecheckDiff, RecheckField, RecheckResu
 export { hasRun, newTransactionId, resetIdempotency, withIdempotency } from './idempotency';
 export type { ExecutorConfig, Proposal } from './executor';
 export { appendLog, readLog, readLogEntry, resetLog } from './log';
+export {
+  PERMISSION_MODES,
+  PERMISSION_TYPES,
+  PERMISSION_TYPE_OF,
+  applyGlobalPermissions,
+  connectGlobalPermissions,
+  disconnectGlobalPermissions,
+  readGlobalPermissions,
+} from './globalPermissions';
+export type { GlobalPermissions, PermissionMode, PermissionType } from './globalPermissions';
 export type { LogInput } from './log';
 export type {
   ActionStatus,

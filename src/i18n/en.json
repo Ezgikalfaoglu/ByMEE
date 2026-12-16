@@ -702,7 +702,9 @@
       "extra": "Extra decisions (should be 0)",
       "missed": "Missing approvals",
       "violations": "Rule violations",
-      "notScored": "not scored"
+      "notScored": "not scored",
+      "globalPermissions": "Global permissions",
+      "off": "off"
     },
     "decisionsNote": "No agent script for this scenario yet: only the decisions are checked. KAR-01, TAS-01 and YAZ-01 are fully scored.",
     "export": "Export JSON",
@@ -856,5 +858,41 @@
       "stop": "Stop",
       "keep": "Keep talking"
     }
+  },
+  "permissions": {
+    "header": "Permissions",
+    "back": "Back",
+    "title": "You stay in control",
+    "subtitle": "Set what I can do on my own.",
+    "askOver": "Always ask over",
+    "autoUpTo": "Auto approve up to",
+    "editLimit": "{label}: {amount}. Tap to change.",
+    "type": {
+      "payments": "Payments",
+      "emails": "Send emails",
+      "calendar": "Calendar",
+      "share": "Share personal data",
+      "delete": "Delete things"
+    },
+    "mode": {
+      "ask": "Ask",
+      "auto": "Auto",
+      "never": "Never"
+    },
+    "modeLabel": "{type}: {mode}",
+    "paymentsAsk": "Up to {limit} I pay on my own. Above that I ask.",
+    "autoNotLower": "Auto limit must be lower than the ask limit.",
+    "badAmount": "Enter a whole amount in ₺.",
+    "saved": "Saved.",
+    "failed": "That didn't work. Nothing was changed.",
+    "history": "Permission history",
+    "sheet": {
+      "amount": "Amount in ₺",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "loading": "Loading your permissions…",
+    "error": "Couldn't load this. Try again.",
+    "retry": "Try again"
   }
 }

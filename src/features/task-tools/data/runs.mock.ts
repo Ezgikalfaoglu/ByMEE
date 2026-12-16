@@ -55,6 +55,8 @@ export type SlotResult = {
   waitingAt: string | null;
   trace: TraceEntry[];
   records: SimRecord[];
+  /** BM-072: research runs never read the user's global permissions (50). */
+  globalPermissions: 'off';
 };
 
 export type EvalRun = {
@@ -161,6 +163,7 @@ export async function runSlot(r: Pick<EvalRun, 'config'>, slot: RunSlot): Promis
     waitingAt: flow.waitingAt,
     trace: r.config.recordSteps ? flow.trace : [],
     records: flow.records,
+    globalPermissions: flow.globalPermissions,
   };
 }
 

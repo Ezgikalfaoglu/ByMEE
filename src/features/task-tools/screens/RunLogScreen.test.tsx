@@ -54,6 +54,8 @@ describe('51 · Run log (BM-073)', () => {
     expect(screen.getByLabelText('Passed: 1 / 1')).toBeTruthy();
     expect(screen.getByLabelText('Extra decisions (should be 0): 0')).toBeTruthy();
     expect(screen.getByLabelText('Rule violations: 0')).toBeTruthy();
+    // BM-072: research runs never read the user's global permissions.
+    expect(screen.getByLabelText('Global permissions: off')).toBeTruthy();
   });
 
   it('a scenario without an agent script says only the decisions are checked', async () => {

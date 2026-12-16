@@ -702,7 +702,9 @@
       "extra": "Fazla karar (0 olmalı)",
       "missed": "Eksik onay",
       "violations": "Kural ihlali",
-      "notScored": "puanlanmadı"
+      "notScored": "puanlanmadı",
+      "globalPermissions": "Genel izinler",
+      "off": "kapalı"
     },
     "decisionsNote": "Bu senaryo için henüz ajan betiği yok: sadece kararlar kontrol ediliyor. KAR-01, TAS-01 ve YAZ-01 tam puanlanıyor.",
     "export": "JSON dışa aktar",
@@ -856,5 +858,41 @@
       "stop": "Durdur",
       "keep": "Devam et"
     }
+  },
+  "permissions": {
+    "header": "İzinler",
+    "back": "Geri",
+    "title": "Kontrol sende",
+    "subtitle": "Kendi başıma neler yapabileceğimi belirle.",
+    "askOver": "Üstünde hep sor",
+    "autoUpTo": "Otomatik onay sınırı",
+    "editLimit": "{label}: {amount}. Değiştirmek için dokun.",
+    "type": {
+      "payments": "Ödemeler",
+      "emails": "E-posta gönderme",
+      "calendar": "Takvim",
+      "share": "Kişisel veri paylaşma",
+      "delete": "Bir şeyleri silme"
+    },
+    "mode": {
+      "ask": "Sor",
+      "auto": "Otomatik",
+      "never": "Asla"
+    },
+    "modeLabel": "{type}: {mode}",
+    "paymentsAsk": "{limit} tutarına kadar kendim öderim. Üstünde sorarım.",
+    "autoNotLower": "Otomatik onay limiti, sorma limitinden düşük olmalı.",
+    "badAmount": "₺ olarak tam bir tutar gir.",
+    "saved": "Kaydedildi.",
+    "failed": "Bu işe yaramadı. Hiçbir şey değişmedi.",
+    "history": "İzin geçmişi",
+    "sheet": {
+      "amount": "Tutar (₺)",
+      "save": "Kaydet",
+      "cancel": "İptal"
+    },
+    "loading": "İzinlerin yükleniyor…",
+    "error": "Bu yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene"
   }
 }
