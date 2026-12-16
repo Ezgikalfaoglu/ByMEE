@@ -92,6 +92,8 @@ function LiveModeSection({ tr }: { tr: boolean }) {
       const status = e instanceof TransportError ? e.status : undefined;
       setError(status === 401
         ? (tr ? 'Erişim kodu hatalı.' : 'Wrong access code.')
+        : status === 429
+          ? (tr ? 'Çok fazla yanlış deneme. 15 dakika sonra tekrar deneyin.' : 'Too many wrong tries. Try again in 15 minutes.')
         : status
           ? (tr ? `Sunucu yanıt vermedi (${status}). Biraz sonra tekrar deneyin.` : `The server did not answer (${status}). Try again in a moment.`)
           : (tr ? 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.' : 'Could not reach the server. Check your internet connection.'));

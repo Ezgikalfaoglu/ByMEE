@@ -49,6 +49,14 @@ npx wrangler secret put SESSION_SECRET
 npx wrangler secret put ACCESS_CODE
 ```
 
+## Security (17 Dec 2026)
+
+- **Access code:** after 5 wrong codes from one address, `/session` answers 429 for 15 minutes (counter in the `GOOGLE_TOKENS` KV). The app shows "Too many wrong tries".
+- **Sessions:** a session token is valid 30 days. To end every session at once (a phone is lost, the code leaked), set a new `SESSION_SECRET` and a new `ACCESS_CODE`.
+- **Cost:** one `/model` call has at most 20 messages, 40,000 characters and 4,096 output tokens; only Haiku 5.5 and Sonnet 5.5. The `beemy-demo` workspace keeps its $10/month limit.
+- **Web demo (CORS):** only the origins in `ALLOWED_ORIGINS` (`wrangler.toml`) get CORS headers; the phone app sends no origin and is not affected. `npx expo start --web` runs on `http://localhost:8081`, which is in the list. A hosted web build needs its address added there.
+- **Keys:** only in Worker secrets. Nothing secret is in `wrangler.toml`, the app or the repo history (checked 17 Dec).
+
 ## Run locally
 
 ```bash

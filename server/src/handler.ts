@@ -50,9 +50,20 @@ export type Env = {
   GOOGLE_CLIENT_SECRET?: string;
   /** Comma-separated addresses Beemy may e-mail in the demo (Worker secret). */
   ALLOWED_RECIPIENTS?: string;
-  /** KV namespace: refresh tokens, one-time sign-in states, sent action ids. */
+  /** KV namespace: refresh tokens, one-time sign-in states, sent action ids, wrong-code counters. */
   GOOGLE_TOKENS?: TokenStore;
+  /** Comma-separated web origins that may call the server from a browser (wrangler.toml [vars]). */
+  ALLOWED_ORIGINS?: string;
 };
+
+/** Web origins allowed when ALLOWED_ORIGINS is not set: the Expo web dev server on this computer. */
+export const DEFAULT_ORIGINS = ['http://localhost:8081', 'http://127.0.0.1:8081', 'http://localhost:19006'];
+/** Wrong access codes from one address before /session answers 429 for a while. */
+export const MAX_WRONG_CODES = 5;
+export const WRONG_CODE_WINDOW = 15 * 60; // seconds
+/** A /model request may carry at most this much text (system + messages), so one call stays cheap. */
+export const MAX_PROMPT_CHARS = 40_000;
+export const MAX_MESSAGES = 20;
 
 export const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'] as const;
 export type ServerModel = (typeof MODELS)[number];
@@ -118,6 +129,9 @@ export function readModelRequest(body: unknown): ModelRequest | string {
     if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') return 'every message needs role user|assistant and text content';
   }
   if (b.messages[0].role !== 'user') return 'the first message must come from the user';
+  if (b.messages.length > MAX_MESSAGES) return `at most ${MAX_MESSAGES} messages`;
+  const chars = b.system.length + b.messages.reduce((n, m) => n + m.content.length, 0);
+  if (chars > MAX_PROMPT_CHARS) return `the prompt may have at most ${MAX_PROMPT_CHARS} characters`;
   const maxTokens = b.maxTokens ?? 2048;
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > MAX_TOKENS) return `maxTokens must be 1–${MAX_TOKENS}`;
   return { model: b.model as ServerModel, system: b.system, messages: b.messages, maxTokens, cacheSystem: b.cacheSystem !== false };
@@ -128,18 +142,64 @@ const bearer = (request: Request) => {
   return header.startsWith('Bearer ') ? header.slice(7).trim() : null;
 };
 
+/** The web origins that may call the server from a browser (the app on a phone sends no Origin). */
+export function allowedOrigins(env: Pick<Env, 'ALLOWED_ORIGINS'>): string[] {
+  const list = (env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
+  return list.length ? list : DEFAULT_ORIGINS;
+}
+
+/** CORS for the web demo: only listed origins get the headers; others are left to the browser to block. */
+function withCors(response: Response, origin: string | null, env: Env): Response {
+  if (!origin || !allowedOrigins(env).includes(origin)) return response;
+  const headers = new Headers(response.headers);
+  headers.set('access-control-allow-origin', origin);
+  headers.set('vary', 'Origin');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export async function handle(request: Request, env: Env, deps: Deps): Promise<Response> {
   const started = deps.now().getTime();
   const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+  const origin = request.headers.get('origin');
   const extra: Partial<LogLine> = {};
   let response: Response;
+  if (request.method === 'OPTIONS') {
+    // Preflight of a browser call (web demo). Only listed origins get an answer they can use.
+    const ok = !!origin && allowedOrigins(env).includes(origin);
+    response = ok
+      ? new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': origin!,
+            'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
+            'access-control-allow-headers': 'authorization, content-type',
+            'access-control-max-age': '600',
+            vary: 'Origin',
+          },
+        })
+      : new Response(null, { status: 403 });
+    deps.log({ method: request.method, path, status: response.status, ms: deps.now().getTime() - started });
+    return response;
+  }
   try {
     response = await route(request, path, env, deps, extra);
   } catch {
     response = json(500, { error: 'server_error' });
   }
   deps.log({ method: request.method, path, status: response.status, ms: deps.now().getTime() - started, ...extra });
-  return response;
+  return withCors(response, origin, env);
+}
+
+/** Counts wrong access codes per address in KV, so the code cannot be guessed (BM-096 safety). */
+async function tooManyWrongCodes(request: Request, env: Env, add: boolean): Promise<boolean> {
+  const store = env.GOOGLE_TOKENS;
+  if (!store) return false;
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const key = `wrongcode:${ip}`;
+  const count = Number((await store.get(key)) ?? 0) || 0;
+  if (count >= MAX_WRONG_CODES) return true;
+  if (add) await store.put(key, String(count + 1), { expirationTtl: WRONG_CODE_WINDOW });
+  return false;
 }
 
 async function route(request: Request, path: string, env: Env, deps: Deps, extra: Partial<LogLine>): Promise<Response> {
@@ -151,9 +211,13 @@ async function route(request: Request, path: string, env: Env, deps: Deps, extra
 
   // Open, but needs the access code: hands out a session token.
   if (path === '/session' && request.method === 'POST') {
+    if (await tooManyWrongCodes(request, env, false)) return json(429, { error: 'too_many_attempts', retryAfterSeconds: WRONG_CODE_WINDOW });
     const body = (await request.json().catch(() => null)) as { accessCode?: unknown } | null;
     const code = typeof body?.accessCode === 'string' ? body.accessCode : '';
-    if (!env.ACCESS_CODE || !env.SESSION_SECRET || !sameText(code, env.ACCESS_CODE)) return json(401, { error: 'wrong_access_code' });
+    if (!env.ACCESS_CODE || !env.SESSION_SECRET || !sameText(code, env.ACCESS_CODE)) {
+      await tooManyWrongCodes(request, env, true);
+      return json(401, { error: 'wrong_access_code' });
+    }
     return json(200, await createSessionToken(env.SESSION_SECRET, deps.now()));
   }
 
