@@ -141,11 +141,13 @@ Not: Liste değerlendirme setinin kendisidir (`eval/scenarios`, 30 senaryo). Fil
 
 _As a researcher, I want to set up a run, so that I can test a version and condition._
 
-- [ ] Scenario field with “Change”
-- [ ] Agent version A / B and approval mode Always ask / Smart / Simulated user
-- [ ] Repetitions slider
-- [ ] Switches Use simulator data and Record every step
-- [ ] “Start run” → 51
+- [x] Scenario field with “Change”
+- [x] Agent version A / B and approval mode Always ask / Smart / Simulated user (11 Aralık kararı: Koşul A · her adımda onay / B · görev devri ve Kim onaylar: Gerçek / Simüle kullanıcı)
+- [x] Repetitions slider
+- [x] Switches Use simulator data and Record every step
+- [x] “Start run” → 51
+
+Not: “A/B” Figma'da “Agent version” idi; araştırmada A/B koşul demek olduğu için ekranda “Koşul” olarak gösterilir, onay modu da “Kim onaylar” olur (isim çakışması olmasın diye). Dil seçimi (English / Türkçe / İkisi) eklendi; koşu sayısı = tekrar × dil. Koşunun dilimleri BM-046'daki `runPlan()` ile oluşur. “Simülatör verisi” prototipte her zaman açık (kapatılamaz, açıklaması yazıyor). Tekrar kaydırıcısı yeni paket olmadan yazıldı (`components/StepSlider.tsx`), ekran okuyucuda artır / azalt ile çalışır.
 
 ### 50 · BM-072 · Permissions and approval rules
 

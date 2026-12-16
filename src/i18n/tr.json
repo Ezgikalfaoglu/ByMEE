@@ -606,5 +606,39 @@
     "loading": "Senaryolar yükleniyor…",
     "error": "Senaryolar yüklenemedi.",
     "retry": "Tekrar dene"
+  },
+  "runSetup": {
+    "header": "Yeni koşu",
+    "title": "Test koşusu kur",
+    "scenario": "Senaryo",
+    "change": "Değiştir",
+    "changeA11y": "Senaryoyu değiştir, şu an {title}",
+    "condition": "Koşul",
+    "conditionA": "A · her adımda onay",
+    "conditionB": "B · görev devri",
+    "approver": "Kim onaylar",
+    "real": "Gerçek kullanıcı",
+    "simulated": "Simüle kullanıcı",
+    "language": "Dil",
+    "en": "English",
+    "tr": "Türkçe",
+    "both": "İkisi",
+    "repetitions": "Tekrar",
+    "runs": {
+      "one": "1 koşu",
+      "many": "{n} koşu"
+    },
+    "repetitionsA11y": "Tekrar, dil başına {n}",
+    "simulatorData": "Simülatör verisi kullan",
+    "simulatorHint": "Prototipte koşular her zaman simülatör verisiyle yapılır.",
+    "recordSteps": "Her adımı kaydet",
+    "start": "Koşuyu başlat",
+    "startA11y": "{title} için {condition} koşulunda {runs} başlat",
+    "back": "Geri",
+    "loading": "Yükleniyor…",
+    "error": "Koşu başlatılamadı.",
+    "retry": "Tekrar dene",
+    "notFound": "Bu senaryo yok. Kütüphaneden bir senaryo seç.",
+    "pick": "Kütüphaneyi aç"
   }
 }

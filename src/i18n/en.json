@@ -606,5 +606,39 @@
     "loading": "Loading the scenarios…",
     "error": "Couldn't load the scenarios.",
     "retry": "Try again"
+  },
+  "runSetup": {
+    "header": "New run",
+    "title": "Set up a test run",
+    "scenario": "Scenario",
+    "change": "Change",
+    "changeA11y": "Change the scenario, now {title}",
+    "condition": "Condition",
+    "conditionA": "A · approve each",
+    "conditionB": "B · delegate",
+    "approver": "Who approves",
+    "real": "Real user",
+    "simulated": "Simulated user",
+    "language": "Language",
+    "en": "English",
+    "tr": "Türkçe",
+    "both": "Both",
+    "repetitions": "Repetitions",
+    "runs": {
+      "one": "1 run",
+      "many": "{n} runs"
+    },
+    "repetitionsA11y": "Repetitions, {n} per language",
+    "simulatorData": "Use simulator data",
+    "simulatorHint": "Runs always use simulator data in the prototype.",
+    "recordSteps": "Record every step",
+    "start": "Start run",
+    "startA11y": "Start {runs} of {title} in condition {condition}",
+    "back": "Back",
+    "loading": "Loading…",
+    "error": "Couldn't start the run.",
+    "retry": "Try again",
+    "notFound": "This scenario doesn't exist. Pick one in the library.",
+    "pick": "Open the library"
   }
 }
