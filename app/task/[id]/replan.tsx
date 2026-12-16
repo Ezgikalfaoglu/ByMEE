@@ -10,7 +10,7 @@ export default function PlanChangedRoute() {
       <Stack.Screen options={{ headerShown: false }} />
       <PlanChangedScreen
         taskId={id}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onAccepted={(result) =>
           result.next === 'plan'
             ? router.replace(`/task/${id}`)

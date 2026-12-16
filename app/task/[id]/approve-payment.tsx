@@ -11,7 +11,7 @@ export default function PaymentApprovalRoute() {
       <PaymentApprovalScreen
         actionId={actionId}
         onPaid={() => router.replace(`/task/${id}/result`)}
-        onCancelled={() => router.back()}
+        onCancelled={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onReasonPress={() => router.push({ pathname: '/task/[id]/new-limit', params: { id, actionId } })}
       />
     </>

@@ -12,7 +12,7 @@ export default function TaskSummaryRoute() {
         taskId={id}
         onStart={(target) => (target === 'authority' ? router.push(`/task/${id}/authority`) : router.replace(`/task/${id}`))}
         onCorrectByVoice={() => router.push('/voice')}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
       />
     </>
   );

@@ -98,7 +98,7 @@ describe('45 · Activity log (BM-070)', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 90));
     });
-    expect(screen.getAllByText('Kervan Hotel · Jun 12–15').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Lara Kervan Otel · Jun 12–15').length).toBeGreaterThan(0);
   });
 
   it('from 44: only this task, with a chip to see everything', async () => {

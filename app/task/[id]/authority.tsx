@@ -8,7 +8,7 @@ export default function AuthoritySetupRoute() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <AuthorityScreen taskId={id} onSaved={() => router.replace(`/task/${id}`)} onBack={() => router.back()} />
+      <AuthorityScreen taskId={id} onSaved={() => router.replace(`/task/${id}`)} onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))} />
     </>
   );
 }

@@ -10,7 +10,7 @@ export default function NoValidOptionRoute() {
       <Stack.Screen options={{ headerShown: false }} />
       <NoValidOptionScreen
         taskId={id}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onTried={() => router.replace(`/task/${id}`)}
         onStopped={() => router.replace('/tasks')}
         onNeedsLimit={(s) => router.push({ pathname: '/task/[id]/new-limit', params: { id, suggested: String(s.amount ?? '') } })}

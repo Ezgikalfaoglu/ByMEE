@@ -10,8 +10,8 @@ export default function EmergencyStopRoute() {
       <Stack.Screen options={{ headerShown: false }} />
       <EmergencyStopScreen
         taskId={id}
-        onCancel={() => router.back()}
-        onResumed={() => router.back()}
+        onCancel={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
+        onResumed={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onDone={() => router.replace('/home')}
       />
     </>

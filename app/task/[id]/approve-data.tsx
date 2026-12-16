@@ -8,7 +8,7 @@ export default function DataSharingApprovalRoute() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <DataSharingApprovalScreen actionId={actionId} onShared={() => router.back()} onCancelled={() => router.back()} />
+      <DataSharingApprovalScreen actionId={actionId} onShared={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))} onCancelled={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))} />
     </>
   );
 }

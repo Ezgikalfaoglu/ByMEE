@@ -63,6 +63,6 @@ describe('20 → 36: the Antalya card opens its own approval', () => {
     const antalya = data.find((t) => t.id === 'task-antalya')!;
     const actionId = new URLSearchParams(taskHref(antalya).split('?')[1]).get('actionId')!;
     const { data: request } = await getAction(actionId, 'tr');
-    expect(request).toMatchObject({ kind: 'book', summary: 'Kervan Otel · 12–15 Haz', to: 'Kervan Otel · Lara' });
+    expect(request).toMatchObject({ kind: 'book', summary: 'Lara Kervan Otel · 12–15 Haz', to: 'Lara Kervan Otel · Antalya' });
   });
 });

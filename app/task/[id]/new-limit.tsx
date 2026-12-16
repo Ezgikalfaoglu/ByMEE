@@ -13,8 +13,8 @@ export default function NewLimitRoute() {
         taskId={id}
         actionId={actionId ?? null}
         suggested={amount !== undefined && Number.isFinite(amount) ? amount : undefined}
-        onSet={() => router.back()}
-        onKeep={() => router.back()}
+        onSet={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
+        onKeep={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
       />
     </>
   );

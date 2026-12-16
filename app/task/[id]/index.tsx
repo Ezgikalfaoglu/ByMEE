@@ -11,7 +11,7 @@ export default function LivePlanRoute() {
       <Stack.Screen options={{ headerShown: false }} />
       <LivePlanScreen
         taskId={id}
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onAgents={() => router.push({ pathname: '/agents', params: { taskId: id } })}
         onApprove={(actionId) => router.push({ pathname: '/task/[id]/approve', params: { id, actionId } })}
         onLogEntry={(logEntryId) => router.push({ pathname: '/log/[entryId]', params: { entryId: logEntryId } })}

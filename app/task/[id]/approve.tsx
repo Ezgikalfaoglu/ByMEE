@@ -10,10 +10,10 @@ export default function ApprovalBeforeActionRoute() {
       <Stack.Screen options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }} />
       <ApprovalBeforeActionScreen
         actionId={actionId}
-        onApproved={() => router.back()}
+        onApproved={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onChange={() => router.push(`/task/${id}/summary`)}
-        onCancelled={() => router.back()}
-        onBack={() => router.back()}
+        onCancelled={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         asSheet
       />
     </>

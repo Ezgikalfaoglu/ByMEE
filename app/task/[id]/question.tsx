@@ -5,5 +5,5 @@ import { VoiceQuestionScreen } from '@/features/authority';
 export default function VoiceQuestionRoute() {
   const router = useRouter();
   const { id = 'demo' } = useLocalSearchParams<{ id: string }>();
-  return <VoiceQuestionScreen taskId={id} onAnswered={() => router.back()} onClose={() => router.back()} />;
+  return <VoiceQuestionScreen taskId={id} onAnswered={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))} onClose={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))} />;
 }
