@@ -216,10 +216,12 @@ Not: Rutin, son 6 haftadaki siparişlerde aynı uygulama, aynı gün ve aynı ö
 
 _As a user, I want to teach Beemy by doing a task once, so that it can repeat it._
 
-- [ ] Pill “Recording 00:42” and title “Show me once”
-- [ ] “What I saw” list with captured steps; the current step is marked
-- [ ] Password fields are never recorded (note shown)
-- [ ] Buttons Pause, Finish (red), Discard
+- [x] Pill “Recording 00:42” and title “Show me once”
+- [x] “What I saw” list with captured steps; the current step is marked
+- [x] Password fields are never recorded (note shown)
+- [x] Buttons Pause, Finish (red), Discard
+
+Not: Prototip başka uygulamaları izleyemediği için kayıt Figma 48'in örnek oturumunu oynatır (`data/teach.mock.ts`): Trendyol'da filtre kahve alınır; yolda şifre alanına, sonda kart alanına yazılır. Her saniye o ana kadar görülen adımlar okunur (yeni adım 1 sn içinde görünür, `lib/teach.ts`). Şifre, kart, CVV ve IBAN alanları hiç adım olmaz, yazılan metin de tutulmaz. En yeni adım “şimdi” diye işaretlidir; 00:42'de ekran tam Figma 48'dir. Pause saati ve yakalamayı durdurur, Resume devam ettirir. Finish (ve kapat / Discard) kaydı duraklatıp sayfa açar: “Name this workflow” (yazarak ya da mikrofonla) → Save → iş akışı “Sen isteyince” tetikleyicisiyle kaydedilir ve 49'a dönülür; “Discard these steps?” → Discard hiçbir şey kaydetmez, “Keep recording” devam eder. Okuma başarısız olursa “Recording stopped. Your steps are saved.” görünür, o ana kadarki adımlar kalır ve Finish onları kaydeder. Kayıt durumu ekran okuyucuya duyurulur. 49'da mikrofonla söylenen ad buraya hazır gelir (`?name=`).
 
 ### 49 · BM-080 · Learned workflows
 
