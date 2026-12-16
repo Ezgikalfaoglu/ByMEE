@@ -32,3 +32,5 @@ export type { GlobalPermissions } from './lib/permissions';
 export { MessageSearchScreen } from './screens/MessageSearchScreen';
 export type { MessageSearchScreenProps } from './screens/MessageSearchScreen';
 export { SEARCH_TASK_ID } from './data/messageSearch.mock';
+export { ABComparisonScreen } from './screens/ABComparisonScreen';
+export type { ABComparisonScreenProps } from './screens/ABComparisonScreen';

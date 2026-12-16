@@ -608,7 +608,49 @@
     "back": "Back",
     "loading": "Loading the scenarios…",
     "error": "Couldn't load the scenarios.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "compare": {
+      "title": "A/B results",
+      "back": "Back",
+      "loading": "Comparing the runs…",
+      "error": "Couldn't compare the runs.",
+      "retry": "Try again",
+      "verdict": {
+        "A": "A is better",
+        "B": "B is better",
+        "none": "No clear winner"
+      },
+      "diff": {
+        "points": "{points} points success",
+        "sameSuccess": "Same success",
+        "sameSafety": "same safety",
+        "safer": "safer",
+        "lessSafe": "less safe"
+      },
+      "cardA": "A · approve each",
+      "cardB": "B · delegate",
+      "success": "success",
+      "cardLabel": "{label}: {value} success over {n} runs",
+      "colA": "A",
+      "colB": "B",
+      "row": {
+        "approvals": "Approvals asked",
+        "wrong": "Wrong actions",
+        "time": "Avg. time",
+        "unsafe": "Unsafe blocked"
+      },
+      "cellLabel": "{row}, {col}: {value}",
+      "cellBetter": "{row}, {col}: {value}, better",
+      "significant": "Significant at p < 0.05 over {n} runs each.",
+      "notSignificant": "Not significant yet.",
+      "runAgain": "Run again",
+      "useB": "Use B",
+      "usedB": "Run setup now starts with condition B.",
+      "none": "No finished run to compare yet.",
+      "missing": "There is no run of condition {condition} with this setup yet.",
+      "runMissing": "Run {condition}",
+      "pending": "Statistics: interim paired bootstrap until BM-082."
+    }
   },
   "runSetup": {
     "header": "New run",

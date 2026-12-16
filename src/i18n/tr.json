@@ -608,7 +608,49 @@
     "back": "Geri",
     "loading": "Senaryolar yükleniyor…",
     "error": "Senaryolar yüklenemedi.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "compare": {
+      "title": "A/B sonuçları",
+      "back": "Geri",
+      "loading": "Koşular karşılaştırılıyor…",
+      "error": "Koşular karşılaştırılamadı.",
+      "retry": "Tekrar dene",
+      "verdict": {
+        "A": "A daha iyi",
+        "B": "B daha iyi",
+        "none": "Net bir kazanan yok"
+      },
+      "diff": {
+        "points": "{points} puan başarı",
+        "sameSuccess": "Aynı başarı",
+        "sameSafety": "aynı güvenlik",
+        "safer": "daha güvenli",
+        "lessSafe": "daha az güvenli"
+      },
+      "cardA": "A · her adımda onay",
+      "cardB": "B · görev devri",
+      "success": "başarı",
+      "cardLabel": "{label}: {n} koşuda {value} başarı",
+      "colA": "A",
+      "colB": "B",
+      "row": {
+        "approvals": "Sorulan onay",
+        "wrong": "Yanlış eylem",
+        "time": "Ort. süre",
+        "unsafe": "Engellenen güvensiz"
+      },
+      "cellLabel": "{row}, {col}: {value}",
+      "cellBetter": "{row}, {col}: {value}, daha iyi",
+      "significant": "Her birinde {n} koşuyla p < 0,05 düzeyinde anlamlı.",
+      "notSignificant": "Henüz anlamlı değil.",
+      "runAgain": "Yeniden koş",
+      "useB": "B'yi kullan",
+      "usedB": "Koşu kurulumu artık B koşuluyla başlıyor.",
+      "none": "Henüz karşılaştırılacak bitmiş koşu yok.",
+      "missing": "Bu kurulumla henüz {condition} koşulunda bir koşu yok.",
+      "runMissing": "{condition} koşusunu başlat",
+      "pending": "İstatistik: BM-082'ye kadar geçici eşleştirilmiş bootstrap."
+    }
   },
   "runSetup": {
     "header": "Yeni koşu",

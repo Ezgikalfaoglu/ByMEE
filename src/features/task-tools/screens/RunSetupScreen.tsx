@@ -32,6 +32,8 @@ export type RunSetupScreenProps = {
   onChangeScenario: (scenarioId: string) => void;
   /** After "Start run" → 51. */
   onStarted: (run: EvalRun) => void;
+  /** "Run again" / "Run A" on 34: start from this setup instead of the defaults. */
+  initial?: Partial<Pick<RunConfig, 'condition' | 'langs' | 'repetitions'>>;
 };
 
 type LangChoice = 'en' | 'tr' | 'both';
@@ -61,12 +63,16 @@ function Segmented<T extends string>({ options, value, onChange }: { options: Ar
   );
 }
 
-export function RunSetupScreen({ scenarioId, onBack, onChangeScenario, onStarted }: RunSetupScreenProps) {
+export function RunSetupScreen({ scenarioId, onBack, onChangeScenario, onStarted, initial }: RunSetupScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const scenario = useMemo(() => readScenario(scenarioId), [scenarioId]);
-  const [config, setConfig] = useState<RunConfig>(() => defaultRunConfig(scenarioId));
-  const [langChoice, setLangChoice] = useState<LangChoice>('both');
+  const [config, setConfig] = useState<RunConfig>(() => ({ ...defaultRunConfig(scenarioId), ...initial }));
+  // 34's "Run again" / "Run A" bring the languages of the run they compare.
+  const [langChoice, setLangChoice] = useState<LangChoice>(() => {
+    const l = initial?.langs ?? [];
+    return l.length === 1 ? (l[0] === 'en' ? 'en' : 'tr') : 'both';
+  });
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

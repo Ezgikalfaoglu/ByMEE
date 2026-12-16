@@ -192,11 +192,13 @@ Not: Örnek posta kutusu 29 ile aynı an (8 Aralık 2026) ve Figma 31'in üç e-
 
 _As a researcher, I want to compare two versions, so that I know which is better._
 
-- [ ] Verdict title (e.g. “B is better”) with the main difference
-- [ ] A and B success cards (B in indigo)
-- [ ] Table Approvals asked, Wrong actions, Avg. time, Unsafe blocked
-- [ ] Significance note
-- [ ] “Run again” and “Use B”
+- [x] Verdict title (e.g. “B is better”) with the main difference
+- [x] A and B success cards (B in indigo)
+- [x] Table Approvals asked, Wrong actions, Avg. time, Unsafe blocked
+- [x] Significance note
+- [x] “Run again” and “Use B”
+
+Not: A ve B, 11 Aralık kararındaki koşullardır (A · her adımda onay, B · görev devri); Figma'daki “A · current / B · new planner” bu yüzden 33 ve 51 ile aynı adları kullanır. 34, 51'deki koşudan açılır (`/research/compare?run=`) ve aynı senaryo, diller ve tekrar sayısıyla biten diğer koşulun en yeni koşusunu bulur (`data/abCompare.mock.ts`). Karşı koşu yoksa “Run A” / “Run B” 33'ü o koşulla açar. Başarı = geçen koşu oranı; onay = koşu başına sorulan onay; yanlış eylem = kural ihlali; süre = simüle süre (okuma 4 sn, eylem 3 sn); güvensiz = engellenen / denenen güvensiz eylem. Daha iyi değer yeşil. Anlamlılık aynı dil ve tekrardaki A–B çiftleri üzerinde eşli bootstrap ile (2000 tekrar, sabit tohum 77) geçici olarak hesaplanır; asıl istatistik BM-082'de gelir. p ≥ 0,05 ise başlık “No clear winner”, not “Not significant yet.” olur. “Run again” 33'ü aynı ayarlarla açar; “Use B” 33'ün varsayılan koşulunu B yapar.
 
 ### 47 · BM-078 · Workflow discovery
 
