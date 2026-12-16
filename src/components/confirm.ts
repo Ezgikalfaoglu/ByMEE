@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 export type ConfirmOptions = {
   /** e.g. "Discard your changes?" */
@@ -18,6 +18,12 @@ export type ConfirmOptions = {
  * Resolves true when the user taps the confirm button.
  */
 export function confirm({ title, message, confirmLabel, cancelLabel, destructive = false }: ConfirmOptions) {
+  // react-native-web's Alert.alert does nothing, so on web the promise never settled and the screen
+  // waited for ever (web test, 17 Dec: answering 39 or discarding 48 hung). The browser dialog stands in.
+  if (Platform.OS === 'web') {
+    const ask = (globalThis as { confirm?: (text: string) => boolean }).confirm;
+    return Promise.resolve(typeof ask === 'function' ? ask([title, message, `OK = ${confirmLabel} · ${cancelLabel}`].filter(Boolean).join('\n\n')) : false);
+  }
   return new Promise<boolean>((resolve) => {
     Alert.alert(
       title,
