@@ -1,0 +1,6 @@
+# BM-089: no key or token may ever enter the repo.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+node_modules/
