@@ -6,18 +6,20 @@ import { AppText, confirm, StateView, useToast } from '@/components';
 import { markSignedOut } from '@/storage/settings';
 import { useApp } from '../app-context';
 import { useLanguagePreference } from '../lib/useLanguagePreference';
+import { useProfile } from '../lib/greeting';
 import { readLearnedItems, readRules, readSourceItems, readVoicePreference, readWakePreference, saveVoicePreference, saveWakePreference } from '../data/personalization';
 import { C } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds, webTabKeyboardProps } from '../components/PersonalizationParts';
 
 const voices = ['Butter', 'Breeze', 'Ember'];
 export function SettingsAndAccountScreen() {
+  const profile = useProfile();
   const { language } = useApp();
   const { changeLanguage, failed, retry } = useLanguagePreference(); const tr = language === 'tr'; const toast = useToast();
   const [voice, setVoice] = useState(readVoicePreference); const [wake, setWake] = useState(readWakePreference); const [privacyOpen, setPrivacyOpen] = useState(false); const [signOutOpen, setSignOutOpen] = useState(false);
   const exportData = async () => {
     try {
-      await Share.share({ title: tr ? 'ByMEE verileriniz' : 'Your ByMEE data', message: JSON.stringify({ profile: { name: 'Elif Yılmaz', email: 'elif.y@mail.com', language }, preferences: readLearnedItems(), sources: readSourceItems(), rules: readRules() }, null, 2) });
+      await Share.share({ title: tr ? 'ByMEE verileriniz' : 'Your ByMEE data', message: JSON.stringify({ profile: { name: profile.name, email: profile.email, language }, preferences: readLearnedItems(), sources: readSourceItems(), rules: readRules() }, null, 2) });
     } catch { toast(tr ? 'Dışa aktarma bu ortamda kullanılamıyor; veri paylaşılmadı.' : 'Export is unavailable in this environment; no data was shared.'); }
   };
   const signOut = async () => {
@@ -34,7 +36,7 @@ export function SettingsAndAccountScreen() {
   };
   const row = (icon: string, title: string, trailing: React.ReactNode, onPress: () => void, label = title) => <Pressable key={title} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.settingRow, pressed && ds.pressed]}><View style={ds.icon}><Ionicons name={icon as never} size={18} color={C.night} /></View><AppText style={ds.flex}>{title}</AppText>{trailing}</Pressable>;
   return <DetailPage>
-    <DetailHeader title={tr ? 'Ayarlar' : 'Settings'} heading={tr ? 'Hesabınız' : 'Your account'} note="elif.y@mail.com" noteTop={166} height={200} mascot="settings" mascotLabel={tr ? 'Beemy karşılıyor' : 'Beemy welcoming'} mascotTop={86} />
+    <DetailHeader title={tr ? 'Ayarlar' : 'Settings'} heading={tr ? 'Hesabınız' : 'Your account'} note={profile.email} noteTop={166} height={200} mascot="settings" mascotLabel={tr ? 'Beemy karşılıyor' : 'Beemy welcoming'} mascotTop={86} />
     <View style={s.content}>
       <SectionLabel>{tr ? 'Dil' : 'Language'}</SectionLabel>
       <View style={s.segment} accessibilityRole="tablist" accessibilityLabel={tr ? 'Uygulama dili' : 'App language'}>{(['en', 'tr'] as const).map((lang) => <Pressable key={lang} accessibilityRole="tab" {...webTabKeyboardProps} aria-selected={language === lang} accessibilityState={{ selected: language === lang }} accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'} onPress={() => void changeLanguage(lang)} style={[s.language, language === lang && s.selected]}><AppText style={[s.languageText, language === lang && s.selectedText]}>{lang === 'en' ? 'English' : 'Türkçe'}</AppText></Pressable>)}</View>
