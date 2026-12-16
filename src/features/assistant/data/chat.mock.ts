@@ -10,6 +10,8 @@
 import { clone, nextId, nowIso, run, type Result } from '@/services';
 import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
 import { bi, localize, type Raw } from '../../authority/lib/localize';
+import { parseForApp, toTaskDraft } from '@/agent';
+import type { TaskDraft } from '../lib/understoodFacts';
 
 export type ResultCard = {
   /** e.g. "Kamil Koç · Fri 18:30" */
@@ -33,6 +35,8 @@ export type ChatMessage = {
   at: IsoDateTime;
   quickReplies?: string[];
   card?: ResultCard;
+  /** A request Beemy understood (any task, not only the scripted bus): "Start this task" opens 21 with it. */
+  task?: TaskDraft;
   status: 'sent' | 'sending' | 'failed' | 'queued';
 };
 
@@ -78,11 +82,37 @@ const wordsOf = (text: string) => text.toLocaleLowerCase('tr').split(/[^a-z0-9ç
 
 /** Scripted Beemy reply (both languages, the app picks one). One question per message; quick replies only under a question. */
 export function replyTo(text: string): Omit<Raw<ChatMessage>, 'id' | 'at' | 'status' | 'from'> {
+  return scriptedReply(text) ?? { text: bi('Got it. Anything else?', 'Anladım. Başka bir şey var mı?') };
+}
+
+/** The Figma bus conversation; null for every other request. */
+function scriptedReply(text: string): Omit<Raw<ChatMessage>, 'id' | 'at' | 'status' | 'from'> | null {
   const words = wordsOf(text);
   const has = (...list: string[]) => list.some((w) => words.includes(w));
   if (has('bus', 'otobüs', 'otobus')) return { text: ASK, quickReplies: clone(QUICK) };
   if (has('window', 'cam', 'under', 'altında', 'return', 'dönüş')) return { text: FOUND, card: clone(busCard) };
-  return { text: bi('Got it. Anything else?', 'Anladım. Başka bir şey var mı?') };
+  return null;
+}
+
+/**
+ * Any other request (phone test, 17 Dec: only the bus example did something): the request parser
+ * (BM-027; with a live session the language model, BM-088) reads it and Beemy says back what it
+ * understood, asks the one missing thing, and offers to start the task (→ 21 Task summary).
+ */
+export async function understand(text: string, lang: Lang): Promise<Omit<Raw<ChatMessage>, 'id' | 'at' | 'status' | 'from'>> {
+  const result = await parseForApp(text, { requestLanguage: lang, appLanguage: lang });
+  const draft: TaskDraft = { ...toTaskDraft(result, text, lang), question: result.question?.[lang] ?? null };
+  const tr = lang === 'tr';
+  if (!draft.goal) {
+    return {
+      text: tr
+        ? `${draft.question ?? 'Senin için ne yapayım?'} Örneğin: “Cumartesi Kadıköy'de 4 kişilik masa ayırt.”`
+        : `${draft.question ?? 'What should I do for you?'} For example: “Book a table for 4 in Kadıköy on Saturday.”`,
+    };
+  }
+  const facts = draft.facts.map((f) => f.label).join(' · ');
+  const next = draft.question ?? (tr ? 'Görevi başlatayım mı?' : 'Shall I start the task?');
+  return { text: `${tr ? 'Anladım' : 'Got it'}: ${draft.goal}.${facts ? ` ${facts}.` : ''} ${next}`, task: draft };
 }
 
 /** The messages so far (loading history), in the app language. */
@@ -91,11 +121,12 @@ export function getHistory(chatId: Id, lang: Lang = 'en'): Promise<Result<ChatMe
 }
 
 /** taskService.sendMessage(chatId, text): stores my message and returns Beemy's reply in the app language. */
-export function sendMessage(chatId: Id, text: string, lang: Lang = 'en'): Promise<Result<{ mine: ChatMessage; reply: ChatMessage }>> {
+export async function sendMessage(chatId: Id, text: string, lang: Lang = 'en'): Promise<Result<{ mine: ChatMessage; reply: ChatMessage }>> {
+  const answer = scriptedReply(text) ?? (await understand(text, lang));
   return run('tasks', () => {
     const list = history(chatId);
     const mine: Raw<ChatMessage> = { id: nextId('msg'), from: 'you', text, at: nowIso(), status: 'sent' };
-    const reply: Raw<ChatMessage> = { id: nextId('msg'), from: 'beemy', at: nowIso(), status: 'sent', ...replyTo(text) };
+    const reply: Raw<ChatMessage> = { id: nextId('msg'), from: 'beemy', at: nowIso(), status: 'sent', ...answer };
     list.push(mine, reply);
     return { mine: localize<ChatMessage>(mine, lang), reply: localize<ChatMessage>(reply, lang) };
   });

@@ -218,6 +218,7 @@
     "attach": "Ekle",
     "send": "Gönder",
     "book": "Ayırt",
+    "startTask": "Başlat",
     "booked": "Ayırtıldı.",
     "blocked": "Bunu yapamam: {reason}.",
     "notSent": "Gönderilemedi. Tekrar denemek için dokun.",

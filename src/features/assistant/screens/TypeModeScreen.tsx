@@ -30,6 +30,7 @@ import { ChatBubble } from '../components/ChatBubble';
 import { RoundIconButton } from '../components/RoundIconButton';
 import { getHistory, sendMessage, type ChatMessage, type ResultCard } from '../data/chat.mock';
 import { chatTexts } from '../data/chat.texts';
+import type { TaskDraft } from '../lib/understoodFacts';
 
 export type TypeModeScreenProps = {
   /** A chat belongs to one task: chatId = taskId. */
@@ -43,13 +44,15 @@ export type TypeModeScreenProps = {
   onNeedsApproval: (actionId: Id) => void;
   /** Booked without approval (allowed by the rule). */
   onBooked?: (approval: Approval, card: ResultCard) => void;
+  /** "Start this task" under an understood request → 21 Task summary with the draft. */
+  onStartTask?: (draft: TaskDraft) => void;
   onAttach?: () => Promise<{ name: string } | null>;
   offline?: boolean;
 };
 
 type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id } };
 
-export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onAttach, offline = false }: TypeModeScreenProps) {
+export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onStartTask, onAttach, offline = false }: TypeModeScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = chatTexts(tr);
   const [lines, setLines] = useState<Line[] | null>(null);
@@ -218,6 +221,23 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
                   onPress={() => book(line)}
                   fullWidth={false}
                   disabled={line.bookResult?.decision.result === 'allowed' || offline}
+                  style={styles.bookButton}
+                />
+              </View>
+            ) : null}
+            {line.task && onStartTask ? (
+              <View style={styles.card} testID="task-card">
+                <View style={styles.cardTexts}>
+                  <AppText style={styles.cardTitle} numberOfLines={2}>{line.task.goal}</AppText>
+                  {line.task.facts.length ? (
+                    <AppText style={styles.cardSubtitle}>{line.task.facts.map((f) => f.label).join(' · ')}</AppText>
+                  ) : null}
+                </View>
+                <Button
+                  label={t.startTask}
+                  onPress={() => onStartTask(line.task!)}
+                  fullWidth={false}
+                  disabled={offline}
                   style={styles.bookButton}
                 />
               </View>

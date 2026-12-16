@@ -15,6 +15,7 @@ export const chatTexts = (t: Translate) => ({
   attach: t('chat.attach'),
   send: t('chat.send'),
   book: t('chat.book'),
+  startTask: t('chat.startTask'),
   booked: t('chat.booked'),
   notSent: t('chat.notSent'),
   queued: t('chat.queued'),

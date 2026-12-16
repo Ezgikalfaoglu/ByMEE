@@ -178,7 +178,7 @@ describe('19 · Type mode (BM-024)', () => {
     await screen.findByText('Not sent. Tap to retry.');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Not sent. Tap to retry.' }));
-    await screen.findByText('Got it. Anything else?');
+    await screen.findByText(/What should I do for you\?/);
     expect(screen.queryByText('Not sent. Tap to retry.')).toBeNull();
   });
 
@@ -193,7 +193,7 @@ describe('19 · Type mode (BM-024)', () => {
     expect(readHistory('fresh')).toHaveLength(0);
 
     await view.rerender(<TypeModeScreen {...props} offline={false} />);
-    await screen.findByText('Got it. Anything else?');
+    await screen.findByText(/What should I do for you\?/);
     expect(readHistory('fresh').map((m) => m.text)).toContain('Hello');
   });
 
@@ -231,5 +231,22 @@ describe('19 · Attach (BM-024)', () => {
     await act(async () => {});
     expect(screen.getByLabelText('You: Here is the menu (+ menu.pdf)')).toBeTruthy();
     expect(screen.queryByTestId('attachments')).toBeNull();
+  });
+});
+
+describe('19 · any request, not only the bus (phone test, 17 Dec)', () => {
+  it('a Turkish appointment request is understood and "Start" hands the draft to 21', async () => {
+    const onStartTask = jest.fn();
+    await render(
+      <I18nProvider initialLang="tr">
+        <TypeModeScreen chatId="dentist" onBack={jest.fn()} onMic={jest.fn()} onNeedsApproval={jest.fn()} onStartTask={onStartTask} />
+      </I18nProvider>,
+    );
+    await screen.findByTestId('messages');
+    await fireEvent.changeText(screen.getByPlaceholderText(/Beemy/), 'Yarın 14:00 için diş hekiminden randevu al');
+    await fireEvent.press(screen.getByRole('button', { name: 'Gönder' }));
+    await screen.findByText(/Anladım: Yarın 14:00 için diş hekiminden randevu al\./);
+    await fireEvent.press(screen.getByRole('button', { name: 'Başlat' }));
+    expect(onStartTask).toHaveBeenCalledWith(expect.objectContaining({ goal: 'Yarın 14:00 için diş hekiminden randevu al', when: 'Yarın 14:00', language: 'tr' }));
   });
 });

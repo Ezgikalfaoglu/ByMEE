@@ -218,6 +218,7 @@
     "attach": "Attach",
     "send": "Send",
     "book": "Book",
+    "startTask": "Start",
     "booked": "Booked.",
     "blocked": "I can't do that: {reason}.",
     "notSent": "Not sent. Tap to retry.",
