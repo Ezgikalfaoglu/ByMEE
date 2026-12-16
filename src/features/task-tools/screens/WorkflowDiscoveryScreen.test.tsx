@@ -26,7 +26,7 @@ async function renderScreen(lang: 'en' | 'tr' = 'en', routineId?: string) {
 beforeEach(() => {
   setMockDelay(0);
   resetRoutinesMock();
-  resetWorkflowsMock();
+  resetWorkflowsMock([]);
   resetExecutor();
   resetLog();
   Object.values(props).forEach((f) => f.mockClear());

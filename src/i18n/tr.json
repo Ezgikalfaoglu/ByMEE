@@ -1002,5 +1002,43 @@
     "error": "Rutinler yüklenemedi.",
     "retry": "Tekrar dene",
     "automateError": "Otomatikleştirilemedi. Tekrar dene."
+  },
+  "workflows": {
+    "header": "İş akışları",
+    "back": "Geri",
+    "heading": {
+      "one": "1 öğrenilmiş iş akışı",
+      "many": "{n} öğrenilmiş iş akışı"
+    },
+    "subtitle": "Yalnızca senin izin verdiğin şekilde çalışırlar.",
+    "trigger": {
+      "weeklyOrder": "{when} · siparişini önerir",
+      "monthly": "Her ayın {day}",
+      "lowStock": "{item} bitmek üzereyken",
+      "manual": "Sen isteyince"
+    },
+    "tag": {
+      "paused": "Duraklatıldı",
+      "ran": "{n} kez çalıştı",
+      "ranOnce": "1 kez çalıştı",
+      "notRun": "Henüz çalışmadı",
+      "asks": "Ödemeden önce sorar",
+      "under": "{amount} altı"
+    },
+    "switchLabel": "{name} açık",
+    "toastOn": "Açıldı.",
+    "toastPaused": "Duraklatıldı.",
+    "toggleError": "Değiştirilemedi. Tekrar dene.",
+    "teach": "Yenisini öğret",
+    "mic": "Bir iş akışını sesle anlat",
+    "micStop": "Dinlemeyi durdur",
+    "listening": "Dinliyorum…",
+    "openDetails": "{name} adımlarını göster",
+    "stepsTitle": "Adımlar",
+    "close": "Kapat",
+    "loading": "İş akışları yükleniyor…",
+    "empty": "Henüz iş akışı yok. Bana bir tane öğret.",
+    "error": "İş akışları yüklenemedi.",
+    "retry": "Tekrar dene"
   }
 }

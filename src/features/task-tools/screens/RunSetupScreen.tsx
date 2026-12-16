@@ -25,6 +25,9 @@ import { StepSlider } from '../components/StepSlider';
 import { readScenario } from '../data/library.mock';
 import { defaultRunConfig, REPETITIONS, runCount, startRun, type Approver, type EvalRun, type RunConfig } from '../data/runs.mock';
 
+
+/** react-native-web colours the thumb of an on switch teal unless told otherwise; Figma's is white. */
+const WEB_THUMB = { activeThumbColor: colors.surface } as object;
 export type RunSetupScreenProps = {
   scenarioId: string;
   onBack: () => void;
@@ -224,6 +227,7 @@ export function RunSetupScreen({ scenarioId, onBack, onChangeScenario, onStarted
                     accessibilityHint={t('runSetup.simulatorHint')}
                     trackColor={{ true: colors.nightSoft, false: colors.line }}
                     thumbColor={colors.surface}
+                    {...WEB_THUMB}
                   />
                 </View>
                 <View style={styles.switchRow}>
@@ -234,6 +238,7 @@ export function RunSetupScreen({ scenarioId, onBack, onChangeScenario, onStarted
                     accessibilityLabel={t('runSetup.recordSteps')}
                     trackColor={{ true: colors.nightSoft, false: colors.line }}
                     thumbColor={colors.surface}
+                    {...WEB_THUMB}
                   />
                 </View>
               </View>

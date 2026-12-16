@@ -225,10 +225,12 @@ _As a user, I want to teach Beemy by doing a task once, so that it can repeat it
 
 _As a user, I want to see and switch my learned workflows, so that I stay in control._
 
-- [ ] Title “3 learned workflows”
-- [ ] Each card: name, trigger, switch and tags (runs, limits)
-- [ ] Paused workflows shown with a Paused tag
-- [ ] “Teach a new one” → 48 and mic
+- [x] Title “3 learned workflows”
+- [x] Each card: name, trigger, switch and tags (runs, limits)
+- [x] Paused workflows shown with a Paused tag
+- [x] “Teach a new one” → 48 and mic
+
+Not: Liste Figma 49'un üç iş akışıyla başlar (`data/workflows.mock.ts`): Friday dinner (Cumaları 18:45, 6 kez, ödemeden önce sorar), Coffee restock (1 kg paket bitmek üzereyken, 2 kez, ₺700 altı), Monthly bill check (her ayın 1'i, duraklatılmış). Açıklar önce gelir. Anahtar hemen değişir, kaydedilir ve günlüğe yazılır; “Paused.” / “On.” bildirimi çıkar, kaydedilemezse geri alınır. Kapalı iş akışının tetikleyicisi hiçbir şey çalıştırmaz (`triggerWorkflow`). İş akışının sınırı (“Under ₺700”) üstündeki siparişi engeller, altında yine ödeme onayı ister (BM-078 güvenliği). Karta dokununca adımlar sayfada görünür. “Teach a new one” 48'i açar; mikrofonla söylenen cümle 48'e iş akışının adı olarak gider. 48'den dönünce liste yeniden okunur. 47'deki Friday dinner listede zaten varsa “Automate it” onu açık tutar, kopya açmaz.
 
 ## Diğer story'lerim
 

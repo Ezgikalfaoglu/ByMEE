@@ -81,9 +81,9 @@ export function automateRoutine(routine: RoutineDraft): Promise<Result<Workflow>
       name: bi(routineTitle(routine, 'en', en), routineTitle(routine, 'tr', tr)),
       source: 'discovered',
       app: routine.app,
-      weekday: routine.weekday,
-      at: routine.suggestAt,
+      trigger: { kind: 'weekly', weekday: routine.weekday, at: routine.suggestAt },
       steps,
+      pays: true,
       spend: routine.spend,
     }),
   );
