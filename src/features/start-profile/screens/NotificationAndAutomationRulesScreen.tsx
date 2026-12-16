@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
-import { AppText, useToast } from '@/components';
+import { AppText, StateView, useToast } from '@/components';
 import { useApp } from '../app-context';
 import { addRule, displayRule, readRules, setRuleEnabled, type RuleItem } from '../data/personalization';
 import { C, Primary } from '../components/ScreenParts';
@@ -11,7 +11,10 @@ export function NotificationAndAutomationRulesScreen() {
   const { language } = useApp(); const tr = language === 'tr'; const toast = useToast();
   const [rules, setRules] = useState(readRules); const [modalOpen, setModalOpen] = useState(false); const [condition, setCondition] = useState('');
   const update = () => setRules(readRules());
-  const toggle = (rule: RuleItem, enabled: boolean) => { setRuleEnabled(rule.id, enabled); update(); };
+  const toggle = (rule: RuleItem, enabled: boolean) => {
+    const changed = setRuleEnabled(rule.id, enabled); update();
+    if (!changed) toast(tr ? 'Kural bulunamadı. Liste yenilendi.' : 'Rule not found. The list was refreshed.');
+  };
   const saveRule = () => {
     if (!condition.trim()) return;
     addRule(condition.trim(), tr ? 'Önce bana sor' : 'Ask me first'); setCondition(''); setModalOpen(false); update();
@@ -21,6 +24,7 @@ export function NotificationAndAutomationRulesScreen() {
   return <DetailPage scroll={false}>
     <DetailHeader title={tr ? 'Kurallar' : 'Rules'} heading={tr ? `${rules.length} kural` : `${rules.length} rules running`} note={tr ? 'Kuralı söyleyin, sizin için ayarlayayım.' : "Say a rule out loud, I'll set it up."} noteTop={166} tint="#FFF1DB" mascot="rules" mascotLabel={tr ? 'Beemy düşünüyor' : 'Beemy thinking'} mascotTop={92} />
     <ScrollView style={s.ruleScroll} contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
+      {rules.length === 0 ? <StateView state="empty" message={tr ? 'Henüz kural yok. Yeni kural ekleyebilirsiniz.' : 'No rules yet. You can add a new rule.'} /> : null}
       {rules.map((rule) => { const shown = displayRule(rule, tr); return <View key={rule.id} style={s.ruleCard}>
         <View style={s.ruleCopy}><AppText accessibilityRole="header" style={s.condition}>{shown.condition}</AppText><AppText style={s.action}>→ {shown.urgentOnly ? (tr ? 'Yalnızca acil onaylar ulaşır' : 'Only urgent approvals get through') : shown.action}</AppText></View>
         <Switch value={rule.enabled} onValueChange={(value) => toggle(rule, value)} accessibilityLabel={`${tr ? 'Kuralı etkinleştir' : 'Enable rule'}: ${shown.condition}`} accessibilityHint={rule.urgentOnly ? (tr ? 'Sessiz saatlerde acil onaylar dışında bildirim gelmez.' : 'Only urgent approvals pass during quiet hours.') : undefined} trackColor={{ false: '#E7E4F0', true: C.night }} thumbColor={C.white} />

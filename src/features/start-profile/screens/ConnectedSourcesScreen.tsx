@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, confirm, useToast } from '@/components';
+import { AppText, confirm, StateView, useToast } from '@/components';
 import { useApp } from '../app-context';
 import { displaySourceItem, readSourceItems, setSourceConnection, type SourceItem } from '../data/personalization';
 import { C } from '../components/ScreenParts';
@@ -14,19 +14,23 @@ export function ConnectedSourcesScreen() {
   const update = () => setSources(readSourceItems());
   const disconnect = async (source: SourceItem) => {
     const yes = await confirm({ title: tr ? `${source.name} bağlantısı kesilsin mi?` : `Disconnect ${source.name}?`, message: tr ? 'Kaynak kopyaları 24 saat içinde silinir.' : 'Copies of this source will be deleted within 24 hours.', confirmLabel: tr ? 'Bağlantıyı kes' : 'Disconnect', cancelLabel: tr ? 'İptal' : 'Cancel', destructive: true });
-    if (yes) { setSourceConnection(source.id, false); update(); toast(tr ? 'Bağlantı kesildi. Kopyalar 24 saat içinde silinir.' : 'Disconnected. Copies will be deleted within 24 hours.'); }
+    if (yes) {
+      const changed = setSourceConnection(source.id, false); update();
+      toast(changed ? (tr ? 'Bağlantı kesildi. Kopyalar 24 saat içinde silinir.' : 'Disconnected. Copies will be deleted within 24 hours.')
+        : (tr ? 'Kaynak bulunamadı. Liste yenilendi.' : 'Source not found. The list was refreshed.'));
+    }
   };
   const connect = (source: SourceItem) => setConnecting(source);
   return <DetailPage>
     <DetailHeader title={tr ? 'Bağlı kaynaklar' : 'Connected sources'} heading={tr ? `${connected} bağlı` : `${connected} connected`} note={tr ? 'Yalnızca izin verdiğiniz verileri okurum.' : 'I only read what you allow.'} noteTop={166} tint="#E6F0FD" mascot="sources" mascotLabel={tr ? 'Beemy kaynakları araştırıyor' : 'Beemy researching sources'} mascotTop={100} />
     <View style={s.content}>
-      <View style={s.listCard}>{sources.map((source, index) => { const shown = displaySourceItem(source, tr); return <View key={source.id}>
+      {sources.length === 0 ? <StateView state="empty" message={tr ? 'Henüz kaynak yok.' : 'No sources available yet.'} /> : <View style={s.listCard}>{sources.map((source, index) => { const shown = displaySourceItem(source, tr); return <View key={source.id}>
         <View style={s.sourceRow}>
           <View style={ds.icon}><Ionicons name={source.icon as never} size={18} color={C.night} /></View>
           <View style={s.copy}><AppText accessibilityRole="header" style={s.name}>{source.name}</AppText><AppText style={s.description}>{shown.detail}</AppText></View>
           {source.connected ? <Pressable accessibilityRole="button" accessibilityLabel={tr ? `${source.name} bağlantısını kes` : `Disconnect ${source.name}`} onPress={() => void disconnect(source)} style={s.connected}><AppText style={s.connectedText}>{tr ? 'Bağlı' : 'Connected'}</AppText></Pressable> : <Pressable accessibilityRole="button" onPress={() => connect(source)} style={s.connect}><AppText style={s.connectText}>{tr ? 'Bağlan' : 'Connect'}</AppText></Pressable>}
         </View>{index < sources.length - 1 ? <View style={ds.divider} /> : null}
-      </View>; })}</View>
+      </View>; })}</View>}
       <View style={s.privacy}><Ionicons name="lock-closed-outline" size={18} color={C.night} /><AppText style={s.privacyText}>{tr ? 'İstediğiniz zaman bağlantıyı kesebilirsiniz. Kopyaları 24 saat içinde silerim.' : 'Disconnect anytime. I delete copies within 24 hours.'}</AppText></View>
       <AppText style={s.demoNote}>{tr ? 'Bağlantılar örnek veridir; gerçek hesaplara erişilmez.' : 'Connections are sample data; no real accounts are accessed.'}</AppText>
     </View>

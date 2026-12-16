@@ -27,8 +27,12 @@ export function ForYouScreen() {
       recipient: item.kind === 'price' ? 'Kamil Koç' : item.kind === 'save' ? 'Spotify and iCloud' : 'Personal calendar',
       data: [], payload: { recommendationId: item.id, simulation: true }, proposedBy: kind === 'calendar_add' ? 'calendar' : kind === 'book' ? 'booking' : 'payments',
     };
-    const decision = proposeNow(action);
-    setReview({ item, action, decision, completed: decision.result === 'allowed' });
+    try {
+      const decision = proposeNow(action);
+      setReview({ item, action, decision, completed: decision.result === 'allowed' });
+    } catch {
+      toast(tr ? 'Öneri incelenemedi. Tekrar deneyin.' : 'Could not review this suggestion. Please try again.');
+    }
   };
   const approve = () => {
     if (!review || review.decision.result !== 'needs_approval') return;
@@ -43,7 +47,7 @@ export function ForYouScreen() {
   const labels: Record<InsightItem['kind'], string> = { save: tr ? 'Tasarruf' : 'Save', price: tr ? 'Fiyat düştü' : 'Price drop', routine: tr ? 'Rutin' : 'Routine' };
   const noSources = connectedCount === 0;
   return <DetailPage>
-    <DetailHeader title={tr ? 'Size özel' : 'For you'} heading={tr ? `${cards.length} şey fark ettim` : `I noticed ${cards.length} things`} note={tr ? 'Küçük kazançlarla ilgilenebilirim.' : 'Small wins I can take care of.'} tint="#E6F0FD" mascot="for-you" mascotLabel={tr ? 'Beemy araştırıyor' : 'Beemy researching'} height={250} noteTop={200} mascotTop={104} backHref="/home" />
+    <DetailHeader title={tr ? 'Size özel' : 'For you'} heading={tr ? `${cards.length} şey fark ettim` : `I noticed ${cards.length} things`} note={tr ? 'Küçük kazançlarla ilgilenebilirim.' : 'Small wins I can take care of.'} tint="#E6F0FD" mascot="for-you" mascotLabel={tr ? 'Beemy araştırıyor' : 'Beemy researching'} height={250} noteTop={200} mascotTop={104} backHref="/home" flexibleHeading />
     <View style={s.content}>
       {noSources ? <View style={s.empty}><Ionicons name="globe-outline" size={24} color={C.muted} /><AppText style={s.emptyText}>{tr ? 'Öneriler için bağlı bir kaynak gerekiyor.' : 'Connect a source to see recommendations.'}</AppText><TextLink label={tr ? 'Kaynakları yönet' : 'Manage sources'} onPress={() => router.push('/profile/sources' as never)} /></View> : cards.length ? cards.map((item) => { const shown = displayInsight(item, tr); return <View key={item.id} style={[s.card, { backgroundColor: tint[item.kind] }]} accessible accessibilityLabel={tr ? `${labels[item.kind]} · bağlı kaynaklardan alınan örnek öneri` : `${labels[item.kind]} · sample recommendation from connected sources`}>
         {shown.amount ? <View style={s.tag}><AppText style={[s.tagText, { color: tagColor[item.kind] }]}>{shown.amount}</AppText></View> : <AppText style={[s.kind, { color: tagColor[item.kind] }]}>{labels[item.kind]}</AppText>}

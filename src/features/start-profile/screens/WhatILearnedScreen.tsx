@@ -12,8 +12,15 @@ export function WhatILearnedScreen() {
   const { language } = useApp(); const tr = language === 'tr'; const toast = useToast();
   const [category, setCategory] = useState<FactCategory>('travel'); const [items, setItems] = useState(readLearnedItems); const [editing, setEditing] = useState<LearnedItem | null>(null); const [draft, setDraft] = useState('');
   const refresh = () => setItems(readLearnedItems());
-  const save = () => { if (editing && correctLearnedItem(editing.id, draft)) { refresh(); setEditing(null); toast(tr ? 'Tercih güncellendi.' : 'Preference updated.'); } };
-  const forget = (item: LearnedItem) => { if (forgetLearnedItem(item.id)) { refresh(); toast(tr ? 'Tercih unutuldu ve etkinlik kaydına eklendi.' : 'Preference forgotten and added to the activity log.'); } };
+  const save = () => {
+    if (!editing) return;
+    const changed = correctLearnedItem(editing.id, draft); refresh(); setEditing(null);
+    toast(changed ? (tr ? 'Tercih güncellendi.' : 'Preference updated.') : (tr ? 'Tercih bulunamadı. Liste yenilendi.' : 'Preference not found. The list was refreshed.'));
+  };
+  const forget = (item: LearnedItem) => {
+    const changed = forgetLearnedItem(item.id); refresh();
+    toast(changed ? (tr ? 'Tercih unutuldu ve etkinlik kaydına eklendi.' : 'Preference forgotten and added to the activity log.') : (tr ? 'Tercih bulunamadı. Liste yenilendi.' : 'Preference not found. The list was refreshed.'));
+  };
   const visible = items.filter((item) => item.category === category);
   const categoryLabels: Record<FactCategory, string> = { travel: tr ? 'Seyahat' : 'Travel', food: tr ? 'Yemek' : 'Food', money: tr ? 'Para' : 'Money' };
   return <DetailPage>
@@ -29,7 +36,7 @@ export function WhatILearnedScreen() {
     <Modal visible={Boolean(editing)} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
       <View style={s.modalShade}><View style={s.modal}>
         <AppText accessibilityRole="header" style={s.modalTitle}>{tr ? 'Tercihi düzelt' : 'Correct this preference'}</AppText>
-        <AppText style={s.modalHint}>{tr ? 'Dilerseniz metinle düzeltin.' : 'Edit it by text. Voice correction is not enabled in this build.'}</AppText>
+        <AppText style={s.modalHint}>{tr ? 'Metinle düzeltin. Bu sürümde sesle düzeltme kullanılamıyor.' : 'Edit it by text. Voice correction is not enabled in this build.'}</AppText>
         <TextInput accessibilityLabel={tr ? 'Düzeltilmiş tercih' : 'Corrected preference'} value={draft} onChangeText={setDraft} style={s.input} returnKeyType="done" />
         <Primary label={tr ? 'Kaydet' : 'Save correction'} onPress={save} disabled={!draft.trim()} />
         <TextLink label={tr ? 'Vazgeç' : 'Cancel'} onPress={() => setEditing(null)} />

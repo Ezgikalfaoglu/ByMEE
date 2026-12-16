@@ -2,17 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
-import { AppText, confirm, useToast } from '@/components';
+import { AppText, confirm, StateView, useToast } from '@/components';
 import { useApp } from '../app-context';
+import { useLanguagePreference } from '../lib/useLanguagePreference';
 import { readLearnedItems, readRules, readSourceItems, readVoicePreference, readWakePreference, saveVoicePreference, saveWakePreference } from '../data/personalization';
 import { C } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds } from '../components/PersonalizationParts';
 
 const voices = ['Butter', 'Breeze', 'Ember'];
 export function SettingsAndAccountScreen() {
-  const { language, setLanguage } = useApp(); const tr = language === 'tr'; const toast = useToast();
+  const { language } = useApp();
+  const { changeLanguage, failed, retry } = useLanguagePreference(); const tr = language === 'tr'; const toast = useToast();
   const [voice, setVoice] = useState(readVoicePreference); const [wake, setWake] = useState(readWakePreference); const [privacyOpen, setPrivacyOpen] = useState(false);
-  const changeLanguage = (next: 'en' | 'tr') => { void setLanguage(next); };
   const exportData = async () => {
     try {
       await Share.share({ title: tr ? 'ByMEE verileriniz' : 'Your ByMEE data', message: JSON.stringify({ profile: { name: 'Elif Yılmaz', email: 'elif.y@mail.com', language }, preferences: readLearnedItems(), sources: readSourceItems(), rules: readRules() }, null, 2) });
@@ -31,7 +32,8 @@ export function SettingsAndAccountScreen() {
     <DetailHeader title={tr ? 'Ayarlar' : 'Settings'} heading={tr ? 'Hesabınız' : 'Your account'} note="elif.y@mail.com" noteTop={166} height={200} mascot="settings" mascotLabel={tr ? 'Beemy karşılıyor' : 'Beemy welcoming'} mascotTop={86} />
     <View style={s.content}>
       <SectionLabel>{tr ? 'Dil' : 'Language'}</SectionLabel>
-      <View style={s.segment} accessibilityRole="tablist" accessibilityLabel={tr ? 'Uygulama dili' : 'App language'}>{(['en', 'tr'] as const).map((lang) => <Pressable key={lang} accessibilityRole="tab" accessibilityState={{ selected: language === lang }} accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'} onPress={() => changeLanguage(lang)} style={[s.language, language === lang && s.selected]}><AppText style={[s.languageText, language === lang && s.selectedText]}>{lang === 'en' ? 'English' : 'Türkçe'}</AppText></Pressable>)}</View>
+      <View style={s.segment} accessibilityRole="tablist" accessibilityLabel={tr ? 'Uygulama dili' : 'App language'}>{(['en', 'tr'] as const).map((lang) => <Pressable key={lang} accessibilityRole="tab" accessibilityState={{ selected: language === lang }} accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'} onPress={() => void changeLanguage(lang)} style={[s.language, language === lang && s.selected]}><AppText style={[s.languageText, language === lang && s.selectedText]}>{lang === 'en' ? 'English' : 'Türkçe'}</AppText></Pressable>)}</View>
+      {failed ? <StateView state="error" message={tr ? 'Dil tercihi bu cihaza kaydedilemedi.' : 'The language preference could not be saved on this device.'} actionLabel={tr ? 'Tekrar dene' : 'Try again'} onAction={() => void retry()} /> : null}
       <SectionLabel>{tr ? 'Ses' : 'Voice'}</SectionLabel>
       <View style={s.group}>
         {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{voices[voice]}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => { const next = (voice + 1) % voices.length; saveVoicePreference(next); setVoice(next); }, tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
