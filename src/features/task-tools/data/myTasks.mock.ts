@@ -1,5 +1,7 @@
 import { clone, run, type Result } from '@/services';
 import type { MyTask } from '../types';
+import { readApprovals } from '@/features/authority/data/actions.mock';
+import { readQuestion } from '@/features/authority/data/questions.mock';
 
 /**
  * Sample tasks for 20 · My tasks (BM-028). Synthetic data only.
@@ -86,11 +88,33 @@ function sampleTasks(now: Date): MyTask[] {
 
 let tasks: MyTask[] | null = null;
 
+/**
+ * A card leaves "Needs you" once its approval or answer is in (phone test, 17 Dec: the Antalya
+ * hotel stayed under "Needs you" after it was approved). Reads 36's approvals and 39's answers.
+ */
+export function withProgress(list: MyTask[]): MyTask[] {
+  const approved = new Set(readApprovals().filter((a) => a.decision === 'approved').map((a) => a.actionId));
+  return list.map((task) => {
+    if (task.group !== 'needs_you') return task;
+    if (task.action === 'approve' && task.actionId && approved.has(task.actionId)) {
+      return { ...task, group: 'running', action: undefined, amount: undefined, step: 4, totalSteps: 5, updatedAt: new Date().toISOString() };
+    }
+    if (task.action === 'answer') {
+      const question = readQuestion(task.id, 'en');
+      if (question?.status === 'answered') {
+        const step = (task.step ?? 1) + 1;
+        return { ...task, group: 'running', action: undefined, step, totalSteps: Math.max(step, task.totalSteps ?? step), updatedAt: new Date().toISOString() };
+      }
+    }
+    return task;
+  });
+}
+
 /** All tasks of the user, newest first within each group. */
 export function listMyTasks(): Promise<Result<MyTask[]>> {
   return run('tasks', () => {
     tasks ??= sampleTasks(new Date());
-    return clone(tasks);
+    return clone(withProgress(tasks));
   });
 }
 

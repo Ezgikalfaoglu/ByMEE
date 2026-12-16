@@ -13,7 +13,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, StateView } from '@/components';
@@ -53,6 +53,15 @@ export function MyTasksScreen() {
   }, [fetchTasks]);
 
   // Light status bar on the dark header; back to dark when another tab opens.
+  // The tab stays mounted: read the list again whenever it comes back into view (after 36 / 39).
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) firstFocus.current = false;
+      else void fetchTasks();
+    }, [fetchTasks]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle('light');

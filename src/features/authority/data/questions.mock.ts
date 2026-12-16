@@ -33,6 +33,24 @@ export const sampleQuestionRaw: Raw<Question> = {
   reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS),
 };
 
+/**
+ * Questions of the sample tasks on 20 · My tasks. "Answer" on the internship card must ask about
+ * the CV, not the İzmir bus seat (phone test, 17 Dec). Any other task gets the seat sample.
+ */
+export const taskQuestionsRaw: Record<Id, Omit<Raw<Question>, 'id' | 'taskId' | 'reminderDueAt'>> = {
+  'task-internship': {
+    text: bi('Which CV should I send?', 'Hangi CV’yi göndereyim?'),
+    reason: bi('Acme Software posted the internship in English. You sent the English CV to the last 3 companies.', 'Acme Software ilanı İngilizce yayınladı. Son 3 şirkete İngilizce CV’ni gönderdin.'),
+    options: [
+      { id: 'cv-en', label: bi('English CV', 'İngilizce CV'), voiceAliases: ['english', 'ingilizce', 'english cv', 'ingilizce cv'] },
+      { id: 'cv-tr', label: bi('Turkish CV', 'Türkçe CV'), voiceAliases: ['turkish', 'türkçe', 'turkish cv', 'türkçe cv'] },
+      { id: 'cv-both', label: bi('Both', 'İkisi de'), voiceAliases: ['both', 'ikisi', 'ikisi de', 'her ikisi'] },
+    ],
+    usual: 'cv-en',
+    status: 'open',
+  },
+};
+
 /** The sample in English (older code and tests use this name). */
 export const sampleQuestion: Question = localize<Question>(sampleQuestionRaw, 'en');
 
@@ -41,8 +59,10 @@ const answers: QuestionAnswer[] = [];
 
 function openFor(taskId: Id): Raw<Question> {
   for (const q of questions.values()) if (q.taskId === taskId) return q;
-  const fresh = { ...clone(sampleQuestionRaw), id: `q-${taskId}`, taskId, reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS) };
-  questions.set(fresh.id, fresh);
+  const base = taskQuestionsRaw[taskId] ?? sampleQuestionRaw;
+  const id = `q-${taskId}`;
+  const fresh = { ...clone(sampleQuestionRaw), ...clone(base), id, taskId, reminderDueAt: hoursAfter(nowIso(), REMINDER_AFTER_HOURS) } as Raw<Question>;
+  questions.set(id, fresh);
   return fresh;
 }
 
