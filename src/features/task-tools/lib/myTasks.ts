@@ -39,7 +39,9 @@ export function summaryKey(counts: TaskCounts): string {
 /** Where a card goes when tapped (routes from docs/screens.md). */
 export function taskHref(task: MyTask): string {
   if (task.group === 'needs_you') {
-    return task.action === 'answer' ? `/task/${task.id}/question` : `/task/${task.id}/approve`;
+    if (task.action === 'answer') return `/task/${task.id}/question`;
+    // 36 needs the action, or it opens its sample (the Acme internship application).
+    return task.actionId ? `/task/${task.id}/approve?actionId=${encodeURIComponent(task.actionId)}` : `/task/${task.id}/approve`;
   }
   if (task.group === 'running') return `/task/${task.id}`;
   return `/task/${task.id}/result`;

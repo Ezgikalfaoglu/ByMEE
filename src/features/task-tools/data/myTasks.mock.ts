@@ -33,6 +33,8 @@ function sampleTasks(now: Date): MyTask[] {
       title: { en: 'Antalya hotel', tr: 'Antalya oteli' },
       detail: { en: 'Lara Kervan · 3 nights', tr: 'Lara Kervan · 3 gece' },
       amount: 8450,
+      // 36's Kervan Hotel booking (₺8.450, 3 nights): "book…" ids open the hotel booking, not the internship sample.
+      actionId: 'book-antalya',
       updatedAt: minutesAgo(now, 2),
     },
     {

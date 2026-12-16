@@ -20,6 +20,8 @@ export type MyTask = {
   action?: NeedsYouAction;
   /** Shown on approval cards. */
   amount?: Money;
+  /** The action 36 Approval asks about (approval cards). Without it 36 would show its sample action. */
+  actionId?: Id;
   /** Plan progress; the card shows "Step {step} of {total}" and the step bar. */
   step?: number;
   totalSteps?: number;

@@ -1,4 +1,7 @@
+import { getAction } from '@/features/authority/data/actions.mock';
 import { translate } from '@/i18n';
+import { setMockDelay } from '@/services';
+import { listMyTasks } from '../data/myTasks.mock';
 import type { MyTask } from '../types';
 import { countByGroup, initialGroup, summaryKey, taskHref, tasksInGroup, timeAgo } from './myTasks';
 
@@ -31,6 +34,7 @@ describe('My tasks logic (BM-028)', () => {
 
   it('sends each card to the right screen', () => {
     expect(taskHref(task('t1', 'needs_you', { action: 'approve' }))).toBe('/task/t1/approve');
+    expect(taskHref(task('t1', 'needs_you', { action: 'approve', actionId: 'book-antalya' }))).toBe('/task/t1/approve?actionId=book-antalya');
     expect(taskHref(task('t2', 'needs_you', { action: 'answer' }))).toBe('/task/t2/question');
     expect(taskHref(task('t3', 'running'))).toBe('/task/t3');
     expect(taskHref(task('t4', 'done'))).toBe('/task/t4/result');
@@ -49,5 +53,16 @@ describe('My tasks logic (BM-028)', () => {
     const { key, n } = timeAgo('2026-12-07T10:00:00Z', now);
     expect(translate('en', key, { n: n! })).toBe('2 min ago');
     expect(timeAgo('2026-12-06T09:00:00Z', now).key).toBe('myTasks.time.yesterday');
+  });
+});
+
+describe('20 → 36: the Antalya card opens its own approval', () => {
+  it('36 shows the Kervan Hotel booking, not the internship sample', async () => {
+    setMockDelay(0);
+    const { data } = await listMyTasks();
+    const antalya = data.find((t) => t.id === 'task-antalya')!;
+    const actionId = new URLSearchParams(taskHref(antalya).split('?')[1]).get('actionId')!;
+    const { data: request } = await getAction(actionId, 'tr');
+    expect(request).toMatchObject({ kind: 'book', summary: 'Kervan Otel · 12–15 Haz', to: 'Kervan Otel · Lara' });
   });
 });
