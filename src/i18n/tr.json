@@ -810,5 +810,51 @@
       "same": "değişmedi",
       "week": "bu hafta {change}"
     }
+  },
+  "offers": {
+    "header": "Teklifler",
+    "back": "Geri",
+    "title": {
+      "one": "1 satıcıyla görüşüyorum",
+      "many": "{n} satıcıyla görüşüyorum"
+    },
+    "subtitle": "{item} · limitin {limit}",
+    "move": {
+      "asked": "İstedikleri",
+      "offered": "Teklifim",
+      "counter": "Karşı teklifleri",
+      "accepted": "Kabul etti",
+      "declined": "Reddettiği teklif"
+    },
+    "status": {
+      "waiting": "Bekliyor",
+      "best": "Şimdilik en iyi",
+      "accepted": "Kabul etti",
+      "declined": "Reddetti",
+      "stopped": "Durduruldu",
+      "needsLimit": "Daha yüksek limit gerekli"
+    },
+    "note": "{limit} üstüne sana sormadan çıkmam.",
+    "accept": "{amount} kabul et",
+    "acceptLabel": "{seller} satıcısının {amount} teklifini kabul et",
+    "stop": "Durdur",
+    "stopLabel": "Satıcılarla görüşmeyi durdur",
+    "stopped": "Satıcılarla görüşmeyi durdurdum. Hiçbir şey satın alınmadı.",
+    "done": "Tamam: {seller} satıcısından {amount} ile alındı.",
+    "blocked": "Bunu yapamam: {reason}.",
+    "noBest": "Henüz limitin altında fiyat kabul eden satıcı yok.",
+    "loading": "Tekliflere bakıyorum…",
+    "empty": "Henüz satıcı yok. Biri cevap verince haber veririm.",
+    "error": "Teklifler yüklenemedi.",
+    "retry": "Tekrar dene",
+    "cardLabel": "{seller}, {status}",
+    "raise": "Limitimi artır",
+    "raiseLabel": "Limitimi artır: {seller} {amount} istiyor",
+    "confirm": {
+      "title": "Pazarlığı durduralım mı?",
+      "body": "Satıcılara kibarca hayır diyeceğim.",
+      "stop": "Durdur",
+      "keep": "Devam et"
+    }
   }
 }

@@ -22,3 +22,6 @@ export { PriceTrackingScreen } from './screens/PriceTrackingScreen';
 export type { PriceTrackingScreenProps } from './screens/PriceTrackingScreen';
 export { WATCH_TASK_ID } from './data/watch.mock';
 export type { BookOutcome } from './data/watch.mock';
+export { OffersAndNegotiationScreen } from './screens/OffersAndNegotiationScreen';
+export type { OffersAndNegotiationScreenProps } from './screens/OffersAndNegotiationScreen';
+export type { AcceptOutcome } from './data/offers.mock';

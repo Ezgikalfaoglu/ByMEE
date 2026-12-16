@@ -810,5 +810,51 @@
       "same": "no change",
       "week": "{change} this week"
     }
+  },
+  "offers": {
+    "header": "Offers",
+    "back": "Back",
+    "title": {
+      "one": "Talking to 1 seller",
+      "many": "Talking to {n} sellers"
+    },
+    "subtitle": "{item} · your limit {limit}",
+    "move": {
+      "asked": "They asked",
+      "offered": "I offered",
+      "counter": "They came back with",
+      "accepted": "Accepted",
+      "declined": "Said no at"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "best": "Best so far",
+      "accepted": "Accepted",
+      "declined": "Said no",
+      "stopped": "Stopped",
+      "needsLimit": "Needs higher limit"
+    },
+    "note": "I won't go above {limit} without asking you.",
+    "accept": "Accept {amount}",
+    "acceptLabel": "Accept {amount} from {seller}",
+    "stop": "Stop",
+    "stopLabel": "Stop talking to the sellers",
+    "stopped": "I stopped talking to the sellers. Nothing was bought.",
+    "done": "Done: bought from {seller} for {amount}.",
+    "blocked": "I can't do that: {reason}.",
+    "noBest": "No seller has accepted a price under your limit yet.",
+    "loading": "Checking the offers…",
+    "empty": "No sellers yet. I'll tell you when one answers.",
+    "error": "Couldn't load the offers.",
+    "retry": "Try again",
+    "cardLabel": "{seller}, {status}",
+    "raise": "Raise my limit",
+    "raiseLabel": "Raise my limit: {seller} wants {amount}",
+    "confirm": {
+      "title": "Stop negotiating?",
+      "body": "Sellers will get a polite no.",
+      "stop": "Stop",
+      "keep": "Keep talking"
+    }
   }
 }

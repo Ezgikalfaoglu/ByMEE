@@ -122,11 +122,13 @@ Not: Figma'daki dört ürün 30 günlük sentetik fiyatlarla gelir (`data/watch.
 
 _As a user, I want Beemy to negotiate within my limit, so that I get a better price without stress._
 
-- [ ] Title “Talking to 2 sellers” and the item with my limit
-- [ ] Offer history per seller (asked, offered, came back with)
-- [ ] Best offer card in mint
-- [ ] Note “I won't go above ₺4.000 without asking you.”
-- [ ] “Accept ₺3.950” (approval rules) and “Stop”
+- [x] Title “Talking to 2 sellers” and the item with my limit
+- [x] Offer history per seller (asked, offered, came back with)
+- [x] Best offer card in mint
+- [x] Note “I won't go above ₺4.000 without asking you.”
+- [x] “Accept ₺3.950” (approval rules) and “Stop”
+
+Not: Örnek Figma 28'dir (`data/offers.mock.ts`): ikinci el iPad Air, limit ₺4.000; TeknoBazaar hâlâ pazarlıkta, Ayşe K. ₺3.950'yi kabul etti. En iyi teklif, limitin altında kabul edilmiş en ucuz fiyattır (nane kart, “Kabul et” tutarı); yoksa “Kabul et” görünmez, sadece “Durdur” kalır. Limit görevin tutar sınırıdır ve notu yürütücünün `offer` kuralı sağlar: B'de görev teklif vermeyi devrettiyse limite kadar teklif sormadan gider, üstü onaya düşer; A'da her teklif sorar. `nextOffer()` bir sonraki teklifi önerir (karşı teklifle son teklifin ortası, ₺50'ye yuvarlı, limiti aşmaz). “Kabul et” yürütücüye `pay` önerir: 35'te kayıtlı kural yoksa 37 açılır; kural kayıtlı kartı kapatıyorsa ödeme engellenir ve ekran nedenini yazar. “Durdur” önce sorar (“Stop negotiating? Sellers will get a polite no.”), sonra bekleyen satıcıları durdurur, 37'de bekleyen ödemeyi iptal eder; sonra hiçbir şey kabul edilemez. Satıcı limitin üstünde kalırsa ve Beemy zaten limiti teklif ettiyse kart “Needs higher limit” olur, “Limitimi artır” satıcının fiyatıyla 43 New limit'i açar (v6.3). Teklifler pazarlık sürerken 5 saniyede bir yenilenir. Geri → 22 Live plan.
 
 ### 32 · BM-068 · Scenario library
 
