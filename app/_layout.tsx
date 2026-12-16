@@ -14,7 +14,7 @@ import { ToastProvider } from '@/components';
 import { I18nProvider, useI18n } from '@/i18n';
 import { colors } from '@/theme';
 import { AppProvider } from '@/features/start-profile/app-context';
-import { connectPermissions } from '@/features/task-tools';
+import { connectPermissions } from '@/features/task-tools/data/permissions.mock';
 import { connectDeviceStorage } from '@/storage/deviceStorage';
 
 // BM-006: language and "setup completed" are kept on the phone (AsyncStorage), before anything reads them.

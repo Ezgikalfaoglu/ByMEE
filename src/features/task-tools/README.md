@@ -180,11 +180,13 @@ Not: 33'te başlatılan koşu 51 açılınca çalışır. Her dilim BM-061 akı�
 
 _As a user, I want to ask a question about my emails, so that I get the answer, not a list._
 
-- [ ] Search field with voice input
-- [ ] Filter chips (Last 30 days, Gmail, With files)
-- [ ] Answer card in indigo with source and “Add to calendar”
-- [ ] List of matching emails with date
-- [ ] Read only
+- [x] Search field with voice input
+- [x] Filter chips (Last 30 days, Gmail, With files)
+- [x] Answer card in indigo with source and “Add to calendar”
+- [x] List of matching emails with date
+- [x] Read only
+
+Not: Örnek posta kutusu 29 ile aynı an (8 Aralık 2026) ve Figma 31'in üç e-postası (`data/messageSearch.mock.ts`, `lib/messageSearch.ts`). Sorunun kelimeleri gönderen, konu ve gövdede aranır; İngilizce ve Türkçe karşılıklar eşleşir (interview = mülakat = görüşme), Türkçe ekler önemsenmez (“Mülakatım ne zaman?”). Oltalama e-postası hiç gösterilmez. “Ne zaman” sorusuna cevap kartı yalnızca en iyi e-posta gün ve saat söylüyorsa çıkar; yoksa “I couldn't find a clear answer. Here are the closest emails.” ve liste. Mikrofon Berfin'in `useSpeech`'ini kullanır: konuşma alanı doldurur, durunca arar. “Takvime ekle” takvim aracıyla (BM-052) yürütücüye `calendar_add` önerir: kural yoksa 36 açılır, çakışma varsa hiçbir şey önerilmez. Satıra dokunmak e-postayı posta uygulamasında açar (Beemy dışı; simülasyonda bildirim). Figma 29'da arama düğmesi yok, 31 kendi adresinden açılır (`/inbox/search`).
 
 ### 34 · BM-077 · A/B comparison
 

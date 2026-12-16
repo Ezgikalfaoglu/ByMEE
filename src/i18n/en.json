@@ -894,5 +894,40 @@
     "loading": "Loading your permissions…",
     "error": "Couldn't load this. Try again.",
     "retry": "Try again"
+  },
+  "search": {
+    "title": "Search messages",
+    "back": "Back",
+    "placeholder": "When is my interview?",
+    "fieldLabel": "Search your e-mails",
+    "submit": "Search",
+    "mic": "Ask by voice",
+    "micStop": "Stop listening",
+    "listening": "Listening…",
+    "filter": {
+      "last30": "Last 30 days",
+      "gmail": "Gmail",
+      "withFiles": "With files"
+    },
+    "answer": "Answer",
+    "source": "From {from} · {date}",
+    "addToCalendar": "Add to calendar",
+    "answerLabel": "Answer: {answer} From {from}, {date}.",
+    "count": {
+      "one": "1 matching email",
+      "many": "{n} matching emails"
+    },
+    "noClearAnswer": "I couldn't find a clear answer. Here are the closest emails.",
+    "empty": "No emails match.",
+    "start": "Ask a question about your e-mails.",
+    "searching": "Searching…",
+    "error": "Couldn't search your e-mails.",
+    "retry": "Try again",
+    "rowLabel": "{from}, {snippet}, {date}",
+    "openHint": "Opens the e-mail in your mail app",
+    "added": "Added to your calendar.",
+    "clash": "Not added: it clashes with “{with}”.",
+    "blocked": "I can't do that: {reason}.",
+    "openInMail": "In the live app this opens the e-mail in your mail app."
   }
 }

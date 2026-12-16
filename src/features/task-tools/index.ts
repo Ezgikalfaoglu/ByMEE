@@ -29,3 +29,6 @@ export { PermissionsAndApprovalRulesScreen } from './screens/PermissionsAndAppro
 export type { PermissionsAndApprovalRulesScreenProps } from './screens/PermissionsAndApprovalRulesScreen';
 export { PERMISSIONS_LOG_ID, connectPermissions, readGlobal } from './data/permissions.mock';
 export type { GlobalPermissions } from './lib/permissions';
+export { MessageSearchScreen } from './screens/MessageSearchScreen';
+export type { MessageSearchScreenProps } from './screens/MessageSearchScreen';
+export { SEARCH_TASK_ID } from './data/messageSearch.mock';
