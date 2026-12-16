@@ -1002,5 +1002,43 @@
     "error": "Could not load routines.",
     "retry": "Try again",
     "automateError": "Could not automate it. Try again."
+  },
+  "workflows": {
+    "header": "Workflows",
+    "back": "Back",
+    "heading": {
+      "one": "1 learned workflow",
+      "many": "{n} learned workflows"
+    },
+    "subtitle": "They run only the way you allowed.",
+    "trigger": {
+      "weeklyOrder": "{when} · suggests your order",
+      "monthly": "{day} of each month",
+      "lowStock": "When {item} is almost empty",
+      "manual": "When you ask"
+    },
+    "tag": {
+      "paused": "Paused",
+      "ran": "Ran {n} times",
+      "ranOnce": "Ran once",
+      "notRun": "Not run yet",
+      "asks": "Asks before paying",
+      "under": "Under {amount}"
+    },
+    "switchLabel": "{name} on",
+    "toastOn": "On.",
+    "toastPaused": "Paused.",
+    "toggleError": "Could not change it. Try again.",
+    "teach": "Teach a new one",
+    "mic": "Describe a workflow by voice",
+    "micStop": "Stop listening",
+    "listening": "Listening…",
+    "openDetails": "Show the steps of {name}",
+    "stepsTitle": "Steps",
+    "close": "Close",
+    "loading": "Loading workflows…",
+    "empty": "No workflows yet. Teach me one.",
+    "error": "Could not load workflows.",
+    "retry": "Try again"
   }
 }

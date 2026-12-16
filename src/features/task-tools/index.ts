@@ -36,3 +36,5 @@ export { ABComparisonScreen } from './screens/ABComparisonScreen';
 export type { ABComparisonScreenProps } from './screens/ABComparisonScreen';
 export { WorkflowDiscoveryScreen } from './screens/WorkflowDiscoveryScreen';
 export type { WorkflowDiscoveryScreenProps } from './screens/WorkflowDiscoveryScreen';
+export { LearnedWorkflowsScreen } from './screens/LearnedWorkflowsScreen';
+export type { LearnedWorkflowsScreenProps } from './screens/LearnedWorkflowsScreen';
