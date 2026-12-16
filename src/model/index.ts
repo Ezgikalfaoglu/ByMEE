@@ -5,8 +5,8 @@
  *   import { modelGateway } from '@/model';
  *   const { text } = await modelGateway().ask({ runId, purpose: 'parse', system, messages });
  *
- * Until the server exists (BM-089) the shared gateway has no transport and every
- * call fails with "Live mode is not set up yet"; research mode never calls it.
+ * Until `connectLive(serverUrl, accessCode)` (BM-089) runs, the shared gateway has no
+ * transport and every call fails with "Live mode is not set up yet"; research mode never calls it.
  * Tests and the eval runner create their own gateway with `fakeModel` or a fixed model.
  */
 
@@ -35,3 +35,6 @@ export function modelGateway(): ModelGateway {
 export function setModelGateway(gateway: ModelGateway) {
   shared = gateway;
 }
+
+export { connectLive, disconnectLive, serverIsUp, sessionToken } from './live';
+export type { LiveSession } from './live';

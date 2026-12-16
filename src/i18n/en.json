@@ -124,7 +124,8 @@
       "book": "Can I book this?",
       "add": "Can I add this?",
       "pay": "Can I pay this?",
-      "share": "Can I share this?"
+      "share": "Can I share this?",
+      "cancel": "Can I cancel this?"
     },
     "what": "What",
     "to": "To",
@@ -137,7 +138,8 @@
       "book": "Approve and book",
       "add": "Approve and add",
       "pay": "Approve and pay",
-      "share": "Approve and share"
+      "share": "Approve and share",
+      "cancel": "Approve and cancel"
     },
     "change": "Change",
     "cancel": "Cancel",
@@ -146,7 +148,8 @@
       "book": "That didn't work. Nothing was booked.",
       "add": "That didn't work. Nothing was added.",
       "pay": "That didn't work. Nothing was paid.",
-      "share": "That didn't work. Nothing was shared."
+      "share": "That didn't work. Nothing was shared.",
+      "cancel": "That didn't work. Nothing was cancelled."
     },
     "offline": "You're offline.",
     "cancelledNote": "You cancelled this.",
@@ -710,5 +713,64 @@
     "newRun": "Set up a run",
     "error": "The run stopped with an error.",
     "retry": "Try again"
+  },
+  "log": {
+    "eyebrow": "Activity",
+    "heading": "{n} actions today",
+    "headingOne": "1 action today",
+    "sub": "Everything I did, and who approved it.",
+    "filter": {
+      "all": "All",
+      "approved": "Approved",
+      "blocked": "Blocked",
+      "auto": "Automatic"
+    },
+    "status": {
+      "approved": "Approved",
+      "blocked": "Blocked",
+      "auto": "Auto",
+      "waiting": "Waiting"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "emptyFilter": "Nothing here for this filter.",
+    "empty": "No actions yet.",
+    "loadingMore": "Loading more…",
+    "forTask": "This task only",
+    "showAll": "Show everything",
+    "loading": "Loading…",
+    "loadError": "Couldn't load the log. Try again.",
+    "retry": "Try again",
+    "entryA11y": "{title}, {status}, {time}"
+  },
+  "logEntry": {
+    "back": "Back",
+    "title": "Log entry",
+    "today": "Today · {time}",
+    "yesterday": "Yesterday · {time}",
+    "on": "{date} · {time}",
+    "doneBy": "Done by",
+    "approvedBy": "Approved by",
+    "amount": "Amount",
+    "dataShared": "Data shared",
+    "none": "Nothing",
+    "ruleUsed": "Rule used",
+    "said": "What you said",
+    "play": "Play what you said",
+    "undo": "Undo window",
+    "undoUntil": "Free cancellation until {date}",
+    "why": "Why it was blocked",
+    "cancel": "Cancel booking",
+    "report": "Report a problem",
+    "reportTitle": "What went wrong?",
+    "reportPlaceholder": "Tell me what happened",
+    "send": "Send",
+    "close": "Close",
+    "reported": "Thanks. I'll look into it.",
+    "failed": "That didn't work. Try again.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load this entry. Try again.",
+    "retry": "Try again",
+    "offline": "You're offline."
   }
 }

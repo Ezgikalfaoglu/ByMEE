@@ -1,0 +1,8 @@
+# BM-089 · Beemy server on Cloudflare Workers.
+# No keys in this file: they are Worker secrets (wrangler secret put …) and, locally, in .dev.vars (git-ignored).
+name = "beemy-server"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = true

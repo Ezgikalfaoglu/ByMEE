@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `wrangler dev`. Never commit real values.
+ANTHROPIC_API_KEY=put-the-dev-key-here
+SESSION_SECRET=any-long-random-text
+ACCESS_CODE=the-code-the-team-types-in-the-app

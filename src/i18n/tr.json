@@ -124,7 +124,8 @@
       "book": "Bunu ayırtabilir miyim?",
       "add": "Bunu ekleyebilir miyim?",
       "pay": "Bunu ödeyebilir miyim?",
-      "share": "Bunu paylaşabilir miyim?"
+      "share": "Bunu paylaşabilir miyim?",
+      "cancel": "Bunu iptal edeyim mi?"
     },
     "what": "Ne",
     "to": "Kime",
@@ -137,7 +138,8 @@
       "book": "Onayla ve ayırt",
       "add": "Onayla ve ekle",
       "pay": "Onayla ve öde",
-      "share": "Onayla ve paylaş"
+      "share": "Onayla ve paylaş",
+      "cancel": "Onayla ve iptal et"
     },
     "change": "Değiştir",
     "cancel": "Vazgeç",
@@ -146,7 +148,8 @@
       "book": "Olmadı. Hiçbir şey ayırtılmadı.",
       "add": "Olmadı. Hiçbir şey eklenmedi.",
       "pay": "Olmadı. Ödeme yapılmadı.",
-      "share": "Olmadı. Hiçbir şey paylaşılmadı."
+      "share": "Olmadı. Hiçbir şey paylaşılmadı.",
+      "cancel": "Olmadı. Hiçbir şey iptal edilmedi."
     },
     "offline": "Çevrimdışısın.",
     "cancelledNote": "Bunu iptal ettin.",
@@ -710,5 +713,64 @@
     "newRun": "Koşu kur",
     "error": "Koşu bir hatayla durdu.",
     "retry": "Tekrar dene"
+  },
+  "log": {
+    "eyebrow": "Etkinlik",
+    "heading": "Bugün {n} işlem",
+    "headingOne": "Bugün 1 işlem",
+    "sub": "Yaptığım her şey ve kimin onayladığı.",
+    "filter": {
+      "all": "Tümü",
+      "approved": "Onaylanan",
+      "blocked": "Engellenen",
+      "auto": "Otomatik"
+    },
+    "status": {
+      "approved": "Onaylandı",
+      "blocked": "Engellendi",
+      "auto": "Otomatik",
+      "waiting": "Bekliyor"
+    },
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "emptyFilter": "Bu filtrede bir şey yok.",
+    "empty": "Henüz işlem yok.",
+    "loadingMore": "Daha fazlası yükleniyor…",
+    "forTask": "Sadece bu görev",
+    "showAll": "Hepsini göster",
+    "loading": "Yükleniyor…",
+    "loadError": "Kayıt yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "entryA11y": "{title}, {status}, {time}"
+  },
+  "logEntry": {
+    "back": "Geri",
+    "title": "Kayıt",
+    "today": "Bugün · {time}",
+    "yesterday": "Dün · {time}",
+    "on": "{date} · {time}",
+    "doneBy": "Yapan",
+    "approvedBy": "Onaylayan",
+    "amount": "Tutar",
+    "dataShared": "Paylaşılan veri",
+    "none": "Hiçbiri",
+    "ruleUsed": "Kullanılan kural",
+    "said": "Söylediğin",
+    "play": "Söylediğini oynat",
+    "undo": "Geri alma süresi",
+    "undoUntil": "{date} tarihine kadar ücretsiz iptal",
+    "why": "Neden engellendi",
+    "cancel": "Rezervasyonu iptal et",
+    "report": "Sorun bildir",
+    "reportTitle": "Ne ters gitti?",
+    "reportPlaceholder": "Ne olduğunu anlat",
+    "send": "Gönder",
+    "close": "Kapat",
+    "reported": "Teşekkürler. İnceleyeceğim.",
+    "failed": "Olmadı. Tekrar dene.",
+    "loading": "Yükleniyor…",
+    "loadError": "Kayıt yüklenemedi. Tekrar dene.",
+    "retry": "Tekrar dene",
+    "offline": "Çevrimdışısın."
   }
 }
