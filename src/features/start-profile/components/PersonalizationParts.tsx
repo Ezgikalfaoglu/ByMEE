@@ -1,10 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components';
 import { fonts } from '@/theme';
 import { useApp } from '../app-context';
 import { C, Page } from './ScreenParts';
+
+// Web tabs support the standard arrow/Home/End focus keys. Enter or Space activates.
+export const webTabKeyboardProps = Platform.OS === 'web' ? {
+  onKeyDown: (raw: unknown) => {
+    const event = raw as { key: string; currentTarget: HTMLElement; preventDefault: () => void };
+    const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
+    const index = tabs.indexOf(event.currentTarget);
+    if (index < 0) return;
+    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+      : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+    if (next >= 0) { event.preventDefault(); tabs[next]?.focus(); }
+  },
+} : {};
 
 export function DetailPage({ children, scroll = true, dark = false, statusBarStyle }: { children: React.ReactNode; scroll?: boolean; dark?: boolean; statusBarStyle?: 'light' | 'dark' }) {
   return <Page scroll={scroll} dark={dark} statusBarStyle={statusBarStyle}>{children}</Page>;
@@ -21,7 +35,7 @@ const mascotArtwork = {
 } as const;
 const mascotSizes: Record<DetailMascot, number> = { learned: 120, sources: 110, settings: 100, 'for-you': 130, rules: 120, 'decision-twin': 140 };
 
-export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, height = 230, noteTop = 200, mascotTop = 96, mascotWidth, backHref = '/profile', mascotLabel = 'Beemy mascot', dark = false, flexibleHeading = false, flexibleNote = false }: { title: string; heading: string; note?: string; tint?: string; mascot: DetailMascot; height?: number; noteTop?: number; mascotTop?: number; mascotWidth?: number; backHref?: '/profile' | '/home'; mascotLabel?: string; dark?: boolean; flexibleHeading?: boolean; flexibleNote?: boolean }) {
+export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, height = 230, noteTop = 200, mascotTop = 96, mascotWidth, backHref = '/profile', mascotLabel = '', dark = false, flexibleHeading = false, flexibleNote = false }: { title: string; heading: string; note?: string; tint?: string; mascot: DetailMascot; height?: number; noteTop?: number; mascotTop?: number; mascotWidth?: number; backHref?: '/profile' | '/home'; mascotLabel?: string; dark?: boolean; flexibleHeading?: boolean; flexibleNote?: boolean }) {
   const { language } = useApp();
   const back = language === 'tr' ? 'Geri' : 'Back';
   return (
@@ -32,7 +46,7 @@ export function DetailHeader({ title, heading, note, tint = C.lavender, mascot, 
       <AppText accessibilityRole="header" style={[s.navTitle, { color: dark ? C.white : C.ink }]}>{title}</AppText>
       <AppText accessibilityRole="header" style={[s.heading, { color: dark ? C.white : C.ink }, flexibleHeading ? { right: (mascotWidth ?? mascotSizes[mascot]) + 36, flexShrink: 1 } : { maxWidth: 230 }]}>{heading}</AppText>
       {note ? <AppText style={[s.note, { top: noteTop, color: dark ? '#D9D5FF' : C.muted }, flexibleNote ? { right: 24, flexShrink: 1 } : { maxWidth: 220 }]}>{note}</AppText> : null}
-      <Image source={mascotArtwork[mascot]} resizeMode="contain" accessible accessibilityLabel={mascotLabel} style={[s.mascot, { top: mascotTop, width: mascotWidth ?? mascotSizes[mascot], height: (mascotWidth ?? mascotSizes[mascot]) * 0.875 }]} />
+      <Image source={mascotArtwork[mascot]} resizeMode="contain" accessible={mascotLabel !== ''} accessibilityLabel={mascotLabel || undefined} style={[s.mascot, { top: mascotTop, width: mascotWidth ?? mascotSizes[mascot], height: (mascotWidth ?? mascotSizes[mascot]) * 0.875 }]} />
     </View>
   );
 }

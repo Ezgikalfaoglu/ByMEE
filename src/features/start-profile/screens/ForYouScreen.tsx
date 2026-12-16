@@ -11,7 +11,7 @@ import { C, TextLink } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, detailStyles as ds } from '../components/PersonalizationParts';
 
 const tint = { save: C.cream, price: C.lavender, routine: C.white } as const;
-const tagColor = { save: '#B98204', price: '#4B3FD6', routine: '#078A58' } as const;
+const tagColor = { save: '#795500', price: '#4B3FD6', routine: '#066641' } as const;
 type ReviewState = { item: InsightItem; action: ProposedAction; decision: Decision; completed: boolean };
 
 export function ForYouScreen() {

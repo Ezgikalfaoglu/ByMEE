@@ -29,7 +29,8 @@ describe('Sprint 3 authentication screens', () => {
     await renderScreen(<WelcomeScreen />);
     expect(screen.getByText('Hand it off.\nBeemy gets it done.')).toBeTruthy();
     expect(screen.getByText('Say what you need. I plan it, ask before I act and finish the job.')).toBeTruthy();
-    expect(screen.getByLabelText('Beemy welcome')).toBeTruthy();
+    expect(screen.queryByLabelText('Beemy welcome')).toBeNull();
+    expect(screen.root?.queryAll((node) => node.props.source != null && node.props.accessible === false).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Page 1 of 3')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
     expect(router.push).toHaveBeenLastCalledWith('/onboarding/language');
