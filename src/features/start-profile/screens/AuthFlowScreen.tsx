@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Switch, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, Switch, TextInput, View, useWindowDimensions } from 'react-native';
 import { StateView, Tag, useToast } from '@/components';
 import { useI18n } from '@/i18n';
-import { markSetupCompleted } from '@/storage/settings';
+import { markSetupCompleted, setStoredProfile } from '@/storage/settings';
 import { useApp } from '../app-context';
-import { clearPendingVerificationEmail, decrementResendCountdown, getPendingVerificationEmail, setPendingVerificationEmail } from '../auth/auth-flow-state';
+import { clearPendingVerificationEmail, decrementResendCountdown, getPendingVerificationEmail, loadPendingVerificationEmail, setPendingVerificationEmail } from '../auth/auth-flow-state';
 import { authService, SIMULATED_VERIFICATION_CODE, simulatedAuthService } from '../auth/auth-service';
 import { emailIsValid, validateCode, validateCredentials, validateSignUp, type FormErrors } from '../auth/validation';
 import { BackTitle, C, Field, go, Label, Mascot, Page, Primary, Social, styles, TextLink, translateErrors, type AuthKind, type MascotMood } from '../components/ScreenParts';
@@ -21,7 +21,19 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
   const [resending, setResending] = useState(false);
   const resendLock = useRef(false);
   const [resendNotice, setResendNotice] = useState('');
-  const verificationEmail = getPendingVerificationEmail();
+  const [verificationEmail, setVerificationEmail] = useState(getPendingVerificationEmail());
+  useEffect(() => {
+    if (kind !== 'verify' || verificationEmail) return;
+    let live = true;
+    // After an app reload the pending email comes back from the device.
+    void loadPendingVerificationEmail().then((saved) => {
+      if (!live || !saved) return;
+      setVerificationEmail(saved);
+      setEmail((current) => current || saved);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   const setFieldError = (field: string, message: string) => {
     const nextMessage = message ? translateErrors({ [field]: message }, tr, kind)[field] : '';
     setErrors(previous => { const next = { ...previous }; if (nextMessage) next[field] = nextMessage; else delete next[field]; return next; });
@@ -69,7 +81,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
         return;
       }
       // Sign up → 04 Verify code → 07 Permissions → 08 Voice introduction → 09 Home (Figma "Step x of 4").
-      if (kind === 'signup') { setPendingVerificationEmail(email); go('/auth/verify'); }
+      if (kind === 'signup') { setPendingVerificationEmail(email); void setStoredProfile({ name, email }).catch(() => undefined); go('/auth/verify'); }
       else if (kind === 'verify') { clearPendingVerificationEmail(); go('/onboarding/permissions'); }
       else if (kind === 'login') {
         // A returning user skips onboarding from now on (BM-006 first-start check).
@@ -131,14 +143,14 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     }
   };
   const headerTitle = kind === 'signup' ? (tr ? 'Hesabınızı oluşturun' : 'Create your account') : kind === 'login' ? (tr ? 'Tekrar hoş geldiniz.' : 'Welcome back.') : kind === 'verify' ? (tr ? 'E-postanızı kontrol edin' : 'Check your email') : (tr ? 'Şifrenizi mi unuttunuz?' : 'Forgot your password?');
-  const helper = kind === 'signup' ? (tr ? 'Bir dakika sürer. Sırada sesli tanıtım var.' : 'Takes a minute. Voice comes next.') : kind === 'login' ? (tr ? 'Kaldığımız yerden devam edelim.' : "Let's pick up where we left off.") : kind === 'verify' ? verificationEmail ? (authService === simulatedAuthService ? (tr ? `Simülasyon kodu: ${SIMULATED_VERIFICATION_CODE}` : `Simulation code: ${SIMULATED_VERIFICATION_CODE}`) : (tr ? `${verificationEmail} adresine 6 haneli kod gönderdim.` : `I sent a 6-digit code to ${verificationEmail}.`)) : (tr ? 'Bekleyen kayıt yok. Kod almak için kayda dönün.' : 'No pending sign-up. Return to sign up to get a code.') : authService === simulatedAuthService ? (tr ? 'Yenileme isteğini simülasyonda deneyin.' : 'Try a simulated reset request.') : (tr ? 'Sorun değil. Size bir yenileme bağlantısı göndereyim.' : "No problem. I'll send you a reset link.");
+  const helper = kind === 'signup' ? (tr ? 'Bir dakika sürer. Sırada sesli tanıtım var.' : 'Takes a minute. Voice comes next.') : kind === 'login' ? (tr ? 'Kaldığımız yerden devam edelim.' : "Let's pick up where we left off.") : kind === 'verify' ? authService === simulatedAuthService ? (tr ? `Simülasyon kodu: ${SIMULATED_VERIFICATION_CODE}` : `Simulation code: ${SIMULATED_VERIFICATION_CODE}`) : verificationEmail ? (tr ? `${verificationEmail} adresine 6 haneli kod gönderdim.` : `I sent a 6-digit code to ${verificationEmail}.`) : (tr ? 'Kayıt olduğunuz e-postayı ve kodu girin.' : 'Enter the email you signed up with and the code.') : authService === simulatedAuthService ? (tr ? 'Yenileme isteğini simülasyonda deneyin.' : 'Try a simulated reset request.') : (tr ? 'Sorun değil. Size bir yenileme bağlantısı göndereyim.' : "No problem. I'll send you a reset link.");
   const mood: MascotMood = kind === 'signup' ? 'signup' : kind === 'login' ? 'login' : kind === 'verify' ? 'verify' : 'forgot';
   const bannerColor = kind === 'forgot' ? C.cream : kind === 'verify' ? C.lavender : C.night;
   // 03 Sign up and 05 Log in have a dark banner: header text is white / soft lavender (Figma).
   const darkBanner = kind === 'signup' || kind === 'login';
   return <Page><View style={[styles.authBanner, { height: kind === 'signup' ? 250 : kind === 'login' ? 320 : 290, backgroundColor: bannerColor }, kind === 'login' && styles.loginBanner]}>{kind === 'login' ? <Label color={C.soft} size={14} style={styles.loginEyebrow}>Beemy</Label> : <BackTitle title={title} light={darkBanner} />}<View style={kind === 'login' ? { flexShrink: 1, paddingRight: 145 } : undefined}><Label size={kind === 'login' ? 36 : 30} weight="700" style={[kind === 'login' ? { flexShrink: 1, marginTop: 8 } : { maxWidth: 230, marginTop: kind === 'forgot' ? 24 : 8 }, darkBanner && { color: C.white }]}>{headerTitle}</Label><Label size={14} color={darkBanner ? C.soft : C.muted} style={kind === 'login' ? { flexShrink: 1 } : { maxWidth: kind === 'verify' ? Math.min(230, Math.max(120, width - 170)) : 230 }}>{helper}</Label></View><Mascot mood={mood} width={kind === 'login' ? 170 : 130} style={kind === 'login' ? { position: 'absolute', right: 8, top: 112 } : styles.authMascot} /></View><View style={styles.authForm}>
     {kind === 'signup' ? <Field label={tr ? 'Ad soyad' : 'Full name'} value={name} onChangeText={setName} onBlur={() => setFieldError('name', name.trim() ? '' : 'Enter your name.')} placeholder={tr ? 'Adınız' : 'Your name'} error={errors.name} /> : null}
-    {kind !== 'verify' ? <Field label={tr ? 'E-posta' : 'Email'} value={email} onChangeText={setEmail} onBlur={() => setFieldError('email', emailIsValid(email) ? '' : 'Enter a valid email address.')} placeholder="name@example.com" keyboardType="email-address" error={errors.email} leftIcon="mail-outline" /> : null}
+    {kind !== 'verify' || !verificationEmail ? <Field label={tr ? 'E-posta' : 'Email'} value={email} onChangeText={setEmail} onBlur={() => setFieldError('email', emailIsValid(email) ? '' : 'Enter a valid email address.')} placeholder="name@example.com" keyboardType="email-address" error={errors.email} leftIcon="mail-outline" /> : null}
     {kind === 'signup' || kind === 'login' ? <Field label={tr ? 'Şifre' : 'Password'} value={password} onChangeText={setPassword} onBlur={() => setFieldError('password', kind === 'signup' ? (password.length >= 8 ? '' : 'Use at least 8 characters.') : (password ? '' : 'Enter your password.'))} placeholder={tr ? 'En az 8 karakter' : 'At least 8 characters'} secureTextEntry={!showPassword} error={errors.password} leftIcon="lock-closed-outline" right={<Pressable style={{ width: 44, height: 44, marginHorizontal: -12, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={showPassword ? (tr ? 'Şifreyi gizle' : 'Hide password') : (tr ? 'Şifreyi göster' : 'Show password')} onPress={() => setShowPassword(!showPassword)}><Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.muted} /></Pressable>} /> : null}
     {kind === 'signup' ? <><Pressable accessibilityRole="checkbox" accessibilityLabel={tr ? 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul ediyorum' : 'I agree to the Terms and Privacy Policy'} aria-checked={terms} accessibilityState={{ checked: terms }} onPress={() => { setTerms(!terms); setFieldError('terms', terms ? 'Please accept the Terms and Privacy Policy.' : ''); }} style={styles.checkRow}><Ionicons name={terms ? 'checkbox' : 'square-outline'} size={22} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul ediyorum.' : 'I agree to the Terms and Privacy Policy.'}</Label></Pressable>{termsError ? <View accessibilityLiveRegion="polite"><Label color="#B42318" size={12}>{termsError}</Label></View> : null}</> : null}
     {kind === 'verify' ? <View><Label size={13} weight="700">{tr ? '6 haneli kod' : '6-digit code'}</Label><View style={styles.otpField}>
@@ -149,7 +161,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
         onFocus={() => setCodeFocused(true)} onBlur={() => setCodeFocused(false)}
         onChangeText={v => setCode(v.replace(/\D/g, '').slice(0, 6))}
         keyboardType="number-pad" inputMode="numeric" textContentType="oneTimeCode" autoComplete="one-time-code"
-        maxLength={6} style={styles.otpInput} />
+        maxLength={6} caretHidden style={[styles.otpInput, Platform.OS === 'android' && styles.otpInputAndroid]} />
     </View>{errors.code ? <View accessibilityLiveRegion="polite"><Label color="#B42318" size={12}>{errors.code}</Label></View> : null}{verificationEmail ? <TextLink disabled={resendSeconds > 0 || resending} label={resendSeconds > 0 ? `${tr ? 'Kodu tekrar gönder' : 'Resend code'} · 0:${String(resendSeconds).padStart(2, '0')}` : (tr ? 'Kodu tekrar gönder' : 'Resend code')} onPress={() => void resendCode()} /> : null}<View style={[styles.infoCard, { marginTop: 16, backgroundColor: C.lavender }]}><Ionicons name="mic-outline" size={20} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'İpucu: kodu yapıştırabilirsiniz.' : 'Tip: you can paste the code.'}</Label></View></View> : null}
     {kind === 'login' ? <View style={{ alignSelf: 'flex-end' }}><TextLink label={tr ? 'Şifremi unuttum' : 'Forgot password?'} onPress={() => go('/auth/forgot-password')} /></View> : null}
     {kind === 'forgot' ? <View style={[styles.infoCard, { backgroundColor: C.lavender }]}><Ionicons name="time-outline" size={20} color={C.primary} /><Label size={13} style={styles.flexOne}>{authService === simulatedAuthService ? (tr ? 'Simülasyonda gerçek e-posta gönderilmez.' : 'No real email is sent in simulation.') : (tr ? 'Bağlantı 30 dakika geçerlidir. Gelen kutunuzda yoksa spam klasörünü kontrol edin.' : "The link works for 30 minutes. Check spam if you don't see it.")}</Label></View> : null}
@@ -157,7 +169,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     {resendNotice ? <View accessibilityLiveRegion="polite"><Label size={12} color={C.muted}>{resendNotice}</Label></View> : null}
     {unavailable ? <StateView state="error" message={unavailableMessage} actionLabel={retryableError ? (tr ? 'Tekrar dene' : 'Try again') : undefined} onAction={retryableError ? () => void submit() : undefined} /> : null}
     <View style={styles.flexOne} />
-    <Primary label={kind === 'signup' ? (tr ? 'Hesap oluştur' : 'Create account') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Yenileme bağlantısı gönder' : 'Send reset link')} onPress={() => void submit()} disabled={(kind === 'verify' && !verificationEmail) || (kind === 'signup' && !(name.trim() && emailIsValid(email) && password.length >= 8 && terms))} loading={busy} />
+    <Primary label={kind === 'signup' ? (tr ? 'Hesap oluştur' : 'Create account') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Yenileme bağlantısı gönder' : 'Send reset link')} onPress={() => void submit()} disabled={(kind === 'verify' && !emailIsValid(email)) || (kind === 'signup' && !(name.trim() && emailIsValid(email) && password.length >= 8 && terms))} loading={busy} />
     {kind === 'signup' ? <View style={styles.socialRow}><Social label="Google" icon="logo-google" onPress={() => void signInWithProvider('google')} /><Social label="Apple" icon="logo-apple" onPress={() => void signInWithProvider('apple')} /></View> : null}
     {kind === 'login' ? <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Google ile devam et' : 'Continue with Google'} onPress={() => void signInWithProvider('google')} style={[styles.socialButton, { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%' }]}><Ionicons name="logo-google" size={18} color={C.ink} /><Label size={14} weight="700">{tr ? 'Google ile devam et' : 'Continue with Google'}</Label></Pressable> : null}
     {(kind === 'signup' || kind === 'login') && socialError ? <Label color="#B42318" size={12} center>{socialError}</Label> : null}

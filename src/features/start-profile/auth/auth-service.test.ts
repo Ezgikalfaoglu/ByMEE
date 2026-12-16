@@ -35,3 +35,16 @@ it('selects the synthetic adapter and retains the unconfigured adapter', async (
   await expect(unconfiguredAuthService.signUp({ name: 'Elif', email: 'elif@example.test', password: 'password123' }))
     .resolves.toEqual({ ok: false, reason: 'unavailable' });
 });
+
+describe('verification after an app reload (phone test 17 Dec)', () => {
+  it('the saved pending email still verifies with the simulation code; other unknown emails do not', async () => {
+    const { createSimulatedAuthService, SIMULATED_VERIFICATION_CODE: CODE } = jest.requireActual('./auth-service');
+    const state = jest.requireActual('./auth-flow-state');
+    const fresh = createSimulatedAuthService(); // a reload: no accounts in memory
+    state.setPendingVerificationEmail('eda@example.test');
+    await expect(fresh.verifyCode({ email: 'someone@example.test', code: CODE })).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(fresh.verifyCode({ email: 'eda@example.test', code: '000000' })).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(fresh.verifyCode({ email: 'EDA@example.test', code: CODE })).resolves.toEqual({ ok: true });
+    state.clearPendingVerificationEmail();
+  });
+});

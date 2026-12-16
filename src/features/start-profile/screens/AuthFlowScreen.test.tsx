@@ -25,9 +25,10 @@ describe('Sprint 3 authentication screens', () => {
   beforeEach(() => { jest.restoreAllMocks(); jest.clearAllMocks(); clearPendingVerificationEmail(); jest.useRealTimers(); });
   afterEach(() => { jest.useRealTimers(); });
 
-  it('guides a direct verification visit back to sign up without a pending account', async () => {
+  it('a direct verification visit asks for the email and keeps Verify off until email and code are there', async () => {
     await renderScreen(<AuthScreen kind="verify" />);
-    expect(screen.getByText('No pending sign-up. Return to sign up to get a code.')).toBeTruthy();
+    expect(screen.getByText('Simulation code: 123456')).toBeTruthy();
+    expect(screen.getByPlaceholderText('name@example.com')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Verify' }).props.accessibilityState.disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /Resend code/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to sign up' }));

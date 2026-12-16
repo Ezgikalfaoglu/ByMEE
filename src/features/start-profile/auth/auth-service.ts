@@ -1,3 +1,4 @@
+import { getPendingVerificationEmail } from './auth-flow-state';
 import { emailIsValid } from './validation';
 
 export type AuthResult = { ok: true } | { ok: false; reason: 'unavailable' | 'rejected' };
@@ -31,9 +32,18 @@ export function createSimulatedAuthService(): AuthService {
       return { ok: true };
     },
     async verifyCode({ email, code }) {
-      const account = accounts.get(key(email));
-      if (!account || account.verified || code !== SIMULATED_VERIFICATION_CODE) return rejected;
-      account.verified = true;
+      const address = key(email);
+      if (code !== SIMULATED_VERIFICATION_CODE) return rejected;
+      const account = accounts.get(address);
+      if (account) {
+        if (account.verified) return rejected;
+        account.verified = true;
+        return { ok: true };
+      }
+      // Accounts live in memory, so an app reload on 04 Verify loses the sign-up. The pending
+      // email is saved on the device: only that address may still finish its verification.
+      if (!address || key(getPendingVerificationEmail()) !== address) return rejected;
+      accounts.set(address, { password: '', verified: true });
       return { ok: true };
     },
     async resendCode({ email }) {

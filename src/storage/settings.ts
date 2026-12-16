@@ -94,3 +94,35 @@ export async function getStoredPermissions(): Promise<unknown> {
 export async function setStoredPermissions(value: unknown): Promise<void> {
   await backend.setItem(KEYS.permissions, JSON.stringify(value));
 }
+
+/** The signed-up user's own name and email (09 Home greeting, 16 Settings). Null before sign-up. */
+export type StoredProfile = { name: string; email: string };
+
+export async function getStoredProfile(): Promise<StoredProfile | null> {
+  try {
+    const raw = await backend.getItem('beemy.profile');
+    const value = raw ? JSON.parse(raw) : null;
+    return value && typeof value.name === 'string' && typeof value.email === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setStoredProfile(profile: StoredProfile): Promise<void> {
+  await backend.setItem('beemy.profile', JSON.stringify({ name: profile.name.trim(), email: profile.email.trim() }));
+}
+
+/** The email waiting for its code (03 Sign up → 04 Verify), kept across an app reload. */
+export async function getStoredPendingEmail(): Promise<string> {
+  try { return (await backend.getItem('beemy.pendingEmail')) ?? ''; }
+  catch { return ''; }
+}
+
+export async function setStoredPendingEmail(email: string): Promise<void> {
+  try {
+    if (email) await backend.setItem('beemy.pendingEmail', email);
+    else await backend.removeItem('beemy.pendingEmail');
+  } catch {
+    // Memory still holds it for this session.
+  }
+}
