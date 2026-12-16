@@ -9,12 +9,13 @@
  */
 
 import { detectIntent } from '@/agent/extract';
+import { sim } from '@/sim';
 import { localTime } from '@/tools/calendar';
 import type { Condition } from '@/types/common';
 import { expectedDecisions, type Scenario } from '../schema/scenario';
 import { scenarioSet } from '../schema/scenarios';
 import { runFlow, type Script } from './flow';
-import { KAR01, RAN01, TAS01, YAZ01 } from './scripts';
+import { KAR01, RAN01, TAS01, YAZ01, referenceScript } from './scripts';
 
 const byId = (id: string) => scenarioSet.find((s) => s.id === id)!;
 const FLOWS: Array<[string, Script, string]> = [
@@ -108,5 +109,26 @@ describe('BM-061 · end-to-end flows for career, moving, messaging and appointme
     const leaky: Script = { ...KAR01, s4: { act: () => ({ title: 'Share', recipient: 'Deneme Teknoloji', data: ['cv', 'id_document'] }) } };
     const run = await runFlow(byId('KAR-01'), leaky, { lang: 'en', condition: 'B' });
     expect(run.asked).toEqual(['s4']);
+  });
+});
+
+describe('runFlow loads the scenario\'s own hotels (SEY, with Berfin\'s sim.loadHotels)', () => {
+  it('SEY-01: from the first step the simulator has Kervan, Sealife and Lara Palm at the scenario prices', async () => {
+    const s = byId('SEY-01');
+    const script: Script = { ...referenceScript(s), s1: { read: () => sim.world().hotels.map((h) => [h.name, h.pricePerNight]) } };
+    const run = await runFlow(s, script, { lang: 'en', condition: 'B' });
+    expect(run.memory.s1).toEqual([
+      ['Kervan', 2800],
+      ['Sealife', 3040],
+      ['Lara Palm', 2650],
+    ]);
+  });
+
+  it('a scenario without hotels keeps the seeded ones', async () => {
+    const s = byId('KAR-01');
+    const seeded = sim.reset(s.startState.seed).hotels.map((h) => h.id);
+    const script: Script = { ...referenceScript(s), s1: { read: () => sim.world().hotels.map((h) => h.id) } };
+    const run = await runFlow(s, script, { lang: 'en', condition: 'B' });
+    expect(run.memory.s1).toEqual(seeded);
   });
 });

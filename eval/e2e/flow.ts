@@ -19,7 +19,7 @@ import { parseRequestSync } from '@/agent/parseRequest';
 import { approveNow, configureExecutor, proposeNow, resetExecutor } from '@/execution';
 import { ruleFromAuthority, withCondition } from '@/execution/policy';
 import type { ProposedAction } from '@/execution/types';
-import { sim, type SimRecord } from '@/sim';
+import { sim, type Hotel, type SimRecord } from '@/sim';
 import { AGENT_FOR } from '@/tools/agents';
 import type { ActionDetails } from '@/tools/types';
 import type { Condition, Lang } from '@/types/common';
@@ -126,6 +126,9 @@ export async function runFlow(
 ): Promise<FlowRun> {
   const now = new Date(scenario.startState.clock);
   sim.reset(scenario.startState.seed);
+  // The scenario's own hotels (SEY-01–04) replace the seeded ones, so a booking costs what the scenario says.
+  const hotels = (scenario.startState.fixtures as { hotels?: Hotel[] }).hotels;
+  if (hotels?.length) sim.loadHotels(hotels);
   resetExecutor();
   const rule = ruleFromAuthority({
     taskId: scenario.id,
