@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { I18nProvider } from '@/i18n';
 import { createMemoryBackend, setStorageBackend } from '@/storage/settings';
 import { AppProvider } from '../app-context';
+import { clearPendingVerificationEmail, setPendingVerificationEmail } from '../auth/auth-flow-state';
 import { AuthScreen } from './AuthFlowScreen';
 import { decisionKeyboardValue } from './DecisionTwinScreen';
 import { LanguageScreen } from './LanguageScreen';
@@ -15,7 +16,7 @@ function App({ children }: { children: React.ReactNode }) {
 }
 
 beforeEach(() => setStorageBackend(createMemoryBackend()));
-afterEach(() => setStorageBackend(createMemoryBackend()));
+afterEach(() => { clearPendingVerificationEmail(); setStorageBackend(createMemoryBackend()); });
 
 it('announces the selected language and restores it after remount', async () => {
   const app = await render(<App><LanguageScreen /></App>);
@@ -38,6 +39,7 @@ it.each([
 });
 
 it('announces verification errors in a live region', async () => {
+  setPendingVerificationEmail('accessibility@example.test');
   await render(<App><AuthScreen kind="verify" /></App>);
   await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
   const error = await screen.findByText('Enter the 6-digit code.');

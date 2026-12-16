@@ -1,31 +1,37 @@
-import { authService, simulatedAuthService, unconfiguredAuthService } from './auth-service';
+import { authService, createSimulatedAuthService, SIMULATED_VERIFICATION_CODE, simulatedAuthService, unconfiguredAuthService } from './auth-service';
 
-describe('simulated auth adapter', () => {
-  it('is available as an explicit local demo adapter, not the active default', async () => {
-    await expect(simulatedAuthService.signUp({ name: 'Elif', email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
-    await expect(simulatedAuthService.logIn({ email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
-    await expect(simulatedAuthService.requestPasswordReset({ email: 'elif@example.com' })).resolves.toEqual({ ok: true });
+describe('synthetic account adapter', () => {
+  it('requires registration and the correct code before login', async () => {
+    const service = createSimulatedAuthService();
+    const account = { name: 'Elif', email: 'elif@example.test', password: 'password123' };
+    await expect(service.logIn(account)).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(service.signUp(account)).resolves.toEqual({ ok: true });
+    await expect(service.logIn(account)).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(service.verifyCode({ email: account.email, code: '000000' })).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(service.resendCode({ email: account.email })).resolves.toEqual({ ok: true });
+    await expect(service.verifyCode({ email: account.email, code: SIMULATED_VERIFICATION_CODE })).resolves.toEqual({ ok: true });
+    await expect(service.logIn({ ...account, password: 'wrong' })).resolves.toEqual({ ok: false, reason: 'rejected' });
+    await expect(service.logIn(account)).resolves.toEqual({ ok: true });
+    await expect(service.signUp(account)).resolves.toEqual({ ok: false, reason: 'rejected' });
   });
 
-  it('accepts only a 6-digit verification code', async () => {
-    await expect(simulatedAuthService.verifyCode({ email: 'elif@example.com', code: '123456' })).resolves.toEqual({ ok: true });
-    await expect(simulatedAuthService.verifyCode({ email: 'elif@example.com', code: '12a' })).resolves.toEqual({ ok: false, reason: 'rejected' });
+  it('rejects unknown verification and does not reveal account existence on reset', async () => {
+    const service = createSimulatedAuthService();
+    await expect(service.verifyCode({ email: 'unknown@example.test', code: SIMULATED_VERIFICATION_CODE })).resolves.toEqual({ ok: false, reason: 'rejected' });
+    for (const email of ['demo@bymee.test', 'unknown@example.test']) {
+      await expect(service.requestPasswordReset({ email })).resolves.toEqual({ ok: true });
+    }
+    await expect(service.signInWithProvider('google')).resolves.toEqual({ ok: false, reason: 'unavailable' });
+    await expect(service.signInWithProvider('apple')).resolves.toEqual({ ok: false, reason: 'unavailable' });
+  });
+
+  it('supports a documented synthetic returning-user fixture', async () => {
+    await expect(createSimulatedAuthService().logIn({ email: 'demo@bymee.test', password: 'DemoPass123!' })).resolves.toEqual({ ok: true });
   });
 });
 
-describe('selected auth adapter', () => {
-  it('uses the synthetic adapter as the active account flow', async () => {
-    await expect(authService.signUp({ name: 'Elif', email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
-    await expect(authService.logIn({ email: 'elif@example.com', password: 'password123' })).resolves.toEqual({ ok: true });
-    await expect(authService.requestPasswordReset({ email: 'elif@example.com' })).resolves.toEqual({ ok: true });
-    await expect(authService.verifyCode({ email: 'elif@example.com', code: '123456' })).resolves.toEqual({ ok: true });
-    await expect(authService.signInWithProvider('google')).resolves.toEqual({ ok: true });
-  });
-});
-
-describe('unconfigured auth adapter', () => {
-  it('reports unavailable without claiming sign-up succeeded', async () => {
-    await expect(unconfiguredAuthService.signUp({ name: 'Elif', email: 'elif@example.com', password: 'password123' }))
-      .resolves.toEqual({ ok: false, reason: 'unavailable' });
-  });
+it('selects the synthetic adapter and retains the unconfigured adapter', async () => {
+  expect(authService).toBe(simulatedAuthService);
+  await expect(unconfiguredAuthService.signUp({ name: 'Elif', email: 'elif@example.test', password: 'password123' }))
+    .resolves.toEqual({ ok: false, reason: 'unavailable' });
 });

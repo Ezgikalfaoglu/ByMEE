@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { isSetupCompleted } from '@/storage/settings';
+import { isSetupCompleted, isSignedOut } from '@/storage/settings';
 
 /**
  * BM-006: first-start check.
@@ -12,8 +12,8 @@ export default function Index() {
 
   useEffect(() => {
     let active = true;
-    isSetupCompleted().then((done) => {
-      if (active) setSetupCompleted(done);
+    Promise.all([isSetupCompleted(), isSignedOut()]).then(([done, signedOut]) => {
+      if (active) setSetupCompleted(done && !signedOut);
     });
     return () => {
       active = false;

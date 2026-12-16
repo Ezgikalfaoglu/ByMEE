@@ -25,13 +25,25 @@ describe('Sprint 3 authentication screens', () => {
   beforeEach(() => { jest.restoreAllMocks(); jest.clearAllMocks(); clearPendingVerificationEmail(); jest.useRealTimers(); });
   afterEach(() => { jest.useRealTimers(); });
 
+  it('guides a direct verification visit back to sign up without a pending account', async () => {
+    await renderScreen(<AuthScreen kind="verify" />);
+    expect(screen.getByText('No pending sign-up. Return to sign up to get a code.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Verify' }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /Resend code/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to sign up' }));
+    expect(router.push).toHaveBeenLastCalledWith('/auth/sign-up');
+  });
+
   it('Welcome copy, language control and links match Figma and navigate to the correct routes', async () => {
     await renderScreen(<WelcomeScreen />);
     expect(screen.getByText('Hand it off.\nBeemy gets it done.')).toBeTruthy();
     expect(screen.getByText('Say what you need. I plan it, ask before I act and finish the job.')).toBeTruthy();
     expect(screen.queryByLabelText('Beemy welcome')).toBeNull();
     expect(screen.root?.queryAll((node) => node.props.source != null && node.props.accessible === false).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText('Page 1 of 3')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Intro page 1 of 3' }).props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Intro page 2 of 3' }));
+    expect(screen.getByText('I plan it.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Intro page 1 of 3' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
     expect(router.push).toHaveBeenLastCalledWith('/onboarding/language');
     await fireEvent.press(screen.getByRole('button', { name: 'I already have an account' }));
@@ -108,7 +120,7 @@ describe('Sprint 3 authentication screens', () => {
     expect(router.push).toHaveBeenLastCalledWith('/auth/verify');
     expect(getPendingVerificationEmail()).toBe('elif@example.test');
     await signUpScreen.rerender(<I18nProvider initialLang="en"><AppProvider><AuthScreen kind="verify" /></AppProvider></I18nProvider>);
-    expect(await screen.findByText('I sent a 6-digit code to elif@example.test.')).toBeTruthy();
+    expect(await screen.findByText('Simulation code: 123456')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Verification code'), '123456');
     expect(screen.getByLabelText('Verification code').props.value).toBe('123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
@@ -152,12 +164,12 @@ describe('Sprint 3 authentication screens', () => {
     setPendingVerificationEmail('elif@example.test');
     jest.spyOn(authService, 'verifyCode').mockResolvedValue({ ok: false, reason: 'rejected' });
     await renderScreen(<AuthScreen kind="verify" />);
-    expect(screen.getByText('I sent a 6-digit code to elif@example.test.')).toBeTruthy();
+    expect(screen.getByText('Simulation code: 123456')).toBeTruthy();
     expect(screen.queryByLabelText('Email')).toBeNull();
     const code = screen.getByLabelText('Verification code');
     await fireEvent.changeText(code, '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
-    expect(screen.getByText('Enter the 6-digit code.')).toBeTruthy();
+    expect(screen.getByText('Incorrect code. Try again.')).toBeTruthy();
     await waitFor(() => expect(screen.getByLabelText('Verification code').props.value).toBe(''));
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -172,14 +184,33 @@ describe('Sprint 3 authentication screens', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('Verify exposes a full-size editable input and accepts pasted or corrected digits', async () => {
+    setPendingVerificationEmail('paste@example.test');
+    await renderScreen(<AuthScreen kind="verify" />);
+    const input = screen.getByLabelText('Verification code');
+    const style = StyleSheet.flatten(input.props.style);
+    expect(style).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 });
+    expect(style.opacity).toBeUndefined();
+    expect(input.props.keyboardType).toBe('number-pad');
+    await fireEvent(input, 'focus');
+    await fireEvent.changeText(input, '12a3456');
+    expect(screen.getByLabelText('Verification code').props.value).toBe('123456');
+    await fireEvent.changeText(input, '12345');
+    await fireEvent.changeText(input, '123456');
+    expect(screen.getByLabelText('Verification code').props.value).toBe('123456');
+  });
+
   it('Verify starts with a disabled resend link while the countdown is running', async () => {
+    setPendingVerificationEmail('countdown@example.test');
     await renderScreen(<AuthScreen kind="verify" />);
     expect(screen.getByText('Resend code · 0:42')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Resend code · 0:42' }).props.accessibilityState.disabled).toBe(true);
   });
 
   it('Verify enables resend at zero and reports unavailable without claiming a new code was sent', async () => {
+    setPendingVerificationEmail('resend@example.test');
     let intervalCallback: (() => void) | undefined;
+    jest.spyOn(authService, 'resendCode').mockResolvedValue({ ok: false, reason: 'unavailable' });
     const intervalSpy = jest.spyOn(globalThis, 'setInterval').mockImplementation((callback: TimerHandler) => {
       if (typeof callback === 'function') intervalCallback = callback as () => void;
       return 1 as unknown as ReturnType<typeof setInterval>;
@@ -194,7 +225,7 @@ describe('Sprint 3 authentication screens', () => {
     const resend = screen.getByRole('button', { name: 'Resend code' });
     expect(resend.props.accessibilityState.disabled).toBe(false);
     await fireEvent.press(resend);
-    expect(await screen.findByText('Code resending is not configured yet. No new code was sent.')).toBeTruthy();
+    expect(await screen.findByText('A new code could not be created. Return to sign up and try again.')).toBeTruthy();
     expect(screen.queryByText(/code sent/i)).toBeNull();
   });
 

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { I18nProvider } from '@/i18n';
 import { createMemoryBackend, setStorageBackend } from '@/storage/settings';
 import { AppProvider } from '../app-context';
+import { authService } from '../auth/auth-service';
 import { AuthScreen } from './AuthFlowScreen';
 import LanguageScreen from './LanguageScreen';
 import SettingsAndAccountScreen from './SettingsAndAccountScreen';
@@ -22,7 +23,7 @@ async function mount(node: React.ReactNode, lang: 'en' | 'tr') {
   return await render(<I18nProvider initialLang={lang}><AppProvider>{node}</AppProvider></I18nProvider>);
 }
 beforeEach(() => { jest.clearAllMocks(); });
-afterEach(() => setStorageBackend(createMemoryBackend()));
+afterEach(() => { jest.restoreAllMocks(); setStorageBackend(createMemoryBackend()); });
 
 describe('BM-065 local persistence failures', () => {
   it.each(['en', 'tr'] as const)('retries language selection in %s', async (lang) => {
@@ -51,6 +52,7 @@ describe('BM-065 local persistence failures', () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/home'));
   });
   it('keeps provider login on screen and offers provider retry after a save failure', async () => {
+    jest.spyOn(authService, 'signInWithProvider').mockResolvedValue({ ok: true });
     failingStorage();
     await mount(<AuthScreen kind="login" />, 'en');
     await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
@@ -60,6 +62,7 @@ describe('BM-065 local persistence failures', () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/home'));
   });
   it('keeps login on screen and retries when setup persistence fails', async () => {
+    jest.spyOn(authService, 'logIn').mockResolvedValue({ ok: true });
     failingStorage();
     await mount(<AuthScreen kind="login" />, 'en');
     await fireEvent.changeText(screen.getByLabelText('Email'), 'elif@example.test');

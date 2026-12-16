@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { createMemoryBackend, isSignedOut, markSetupCompleted, setStorageBackend } from '@/storage/settings';
 import { readLog, resetLog, resetExecutor } from '@/execution';
 import { resetAuthorityMock } from '@/features/authority/data/authority.mock';
 import { resetLearned } from '@/features/authority/data/learned.mock';
@@ -14,7 +16,7 @@ import { ForYouScreen } from './ForYouScreen';
 import { DecisionTwinScreen } from './DecisionTwinScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() } }));
 jest.mock('@/components', () => {
   const actual = jest.requireActual('@/components');
   return { ...actual, useToast: () => jest.fn() };
@@ -26,6 +28,19 @@ async function renderScreen(screenNode: React.ReactNode, lang: 'en' | 'tr' = 'en
 
 describe('Sprint 6–7 personalization screens', () => {
   beforeEach(() => { resetPersonalization(); resetLearned(); resetLog(); resetAuthorityMock(); resetExecutor(); });
+
+  it('signs out only after confirmation and preserves the signed-out flag', async () => {
+    setStorageBackend(createMemoryBackend());
+    await markSetupCompleted();
+    await renderScreen(<SettingsAndAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+    await expect(isSignedOut()).resolves.toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    await expect(isSignedOut()).resolves.toBe(true);
+    expect(router.replace).toHaveBeenCalledWith('/onboarding');
+    await markSetupCompleted();
+    await expect(isSignedOut()).resolves.toBe(false);
+  });
 
   it('filters learned preferences and removes a forgotten fact to the activity log', async () => {
     await renderScreen(<WhatILearnedScreen />);
