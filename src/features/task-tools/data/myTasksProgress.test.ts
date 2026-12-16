@@ -30,5 +30,6 @@ describe('20 · My tasks follows approvals and answers (phone test, 17 Dec)', ()
     const after = await card('task-internship');
     expect(after.group).toBe('running');
     expect(after.step).toBe(3);
+    expect(after.detail).toEqual({ en: 'Your answer: English CV', tr: 'Cevabın: İngilizce CV' });
   });
 });

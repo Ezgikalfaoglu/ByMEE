@@ -1,7 +1,7 @@
 import { clone, run, type Result } from '@/services';
 import type { MyTask } from '../types';
 import { readApprovals } from '@/features/authority/data/actions.mock';
-import { readQuestion } from '@/features/authority/data/questions.mock';
+import { readAnswers, readQuestion } from '@/features/authority/data/questions.mock';
 
 /**
  * Sample tasks for 20 · My tasks (BM-028). Synthetic data only.
@@ -103,7 +103,10 @@ export function withProgress(list: MyTask[]): MyTask[] {
       const question = readQuestion(task.id, 'en');
       if (question?.status === 'answered') {
         const step = (task.step ?? 1) + 1;
-        return { ...task, group: 'running', action: undefined, step, totalSteps: Math.max(step, task.totalSteps ?? step), updatedAt: new Date().toISOString() };
+        const optionId = readAnswers().filter((a) => a.questionId === question.id).at(-1)?.optionId;
+        const label = (lang: 'en' | 'tr') => readQuestion(task.id, lang)?.options.find((o) => o.id === optionId)?.label;
+        const detail = optionId ? { en: `Your answer: ${label('en')}`, tr: `Cevabın: ${label('tr')}` } : task.detail;
+        return { ...task, group: 'running', action: undefined, detail, step, totalSteps: Math.max(step, task.totalSteps ?? step), updatedAt: new Date().toISOString() };
       }
     }
     return task;
