@@ -772,5 +772,89 @@
     "loadError": "Couldn't load this entry. Try again.",
     "retry": "Try again",
     "offline": "You're offline."
+  },
+  "watch": {
+    "header": "Price watch",
+    "back": "Back",
+    "title": {
+      "one": "Watching 1 price",
+      "many": "Watching {n} prices"
+    },
+    "subtitle": "I'll tell you when it's time.",
+    "alertsOff": "Price alerts are off in your rules.",
+    "alertsHeld": "Quiet hours: I'll tell you at {at}.",
+    "barsLabel": "Last 30 days: {from} at the start, {to} today, lowest {lowest}",
+    "pillLabel": "{change} since I started watching",
+    "week": "{pct} this week",
+    "same": "Same as last week",
+    "soldOut": "Sold out",
+    "book": "Book it",
+    "bookLabel": "Book {name} for {price}",
+    "keep": "Keep watching",
+    "kept": "OK, I'll keep watching.",
+    "booked": "Done: {name} for {price}.",
+    "blocked": "I can't do that: {reason}.",
+    "loading": "Checking prices…",
+    "empty": "Nothing watched yet. Say: ‘Watch the İzmir bus price.’",
+    "error": "Couldn't load the prices.",
+    "retry": "Try again",
+    "advice": {
+      "lowest": "Lowest in 30 days. Book now?",
+      "dropping": "Still dropping. I'll wait a little.",
+      "good": "Good time to buy: under the 30-day average.",
+      "wait": "Not a good price yet. I'll keep watching."
+    },
+    "spoken": {
+      "down": "down {n} percent",
+      "up": "up {n} percent",
+      "same": "no change",
+      "week": "{change} this week"
+    }
+  },
+  "offers": {
+    "header": "Offers",
+    "back": "Back",
+    "title": {
+      "one": "Talking to 1 seller",
+      "many": "Talking to {n} sellers"
+    },
+    "subtitle": "{item} · your limit {limit}",
+    "move": {
+      "asked": "They asked",
+      "offered": "I offered",
+      "counter": "They came back with",
+      "accepted": "Accepted",
+      "declined": "Said no at"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "best": "Best so far",
+      "accepted": "Accepted",
+      "declined": "Said no",
+      "stopped": "Stopped",
+      "needsLimit": "Needs higher limit"
+    },
+    "note": "I won't go above {limit} without asking you.",
+    "accept": "Accept {amount}",
+    "acceptLabel": "Accept {amount} from {seller}",
+    "stop": "Stop",
+    "stopLabel": "Stop talking to the sellers",
+    "stopped": "I stopped talking to the sellers. Nothing was bought.",
+    "done": "Done: bought from {seller} for {amount}.",
+    "blocked": "I can't do that: {reason}.",
+    "noBest": "No seller has accepted a price under your limit yet.",
+    "loading": "Checking the offers…",
+    "empty": "No sellers yet. I'll tell you when one answers.",
+    "error": "Couldn't load the offers.",
+    "retry": "Try again",
+    "cardLabel": "{seller}, {status}",
+    "raise": "Raise my limit",
+    "raiseLabel": "Raise my limit: {seller} wants {amount}",
+    "confirm": {
+      "title": "Stop negotiating?",
+      "body": "Sellers will get a polite no.",
+      "stop": "Stop",
+      "keep": "Keep talking"
+    }
   }
 }

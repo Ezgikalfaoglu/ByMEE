@@ -110,21 +110,25 @@ Not: Taslak e-postanın dilinde yazılır (uygulama Türkçe olsa da). Cevabın 
 
 _As a user, I want Beemy to watch prices for me, so that I buy at the right time._
 
-- [ ] Title “Watching 4 prices”, mascot in Researching mood colour
-- [ ] Top item: price, change pill, 30-day bars and advice (“Lowest in 30 days.”)
-- [ ] “Book it” goes through approval rules; “Keep watching”
-- [ ] List of other items with price and weekly change (green down, red up)
-- [ ] Alerts follow the rules in 15
+- [x] Title “Watching 4 prices”, mascot in Researching mood colour
+- [x] Top item: price, change pill, 30-day bars and advice (“Lowest in 30 days.”)
+- [x] “Book it” goes through approval rules; “Keep watching”
+- [x] List of other items with price and weekly change (green down, red up)
+- [x] Alerts follow the rules in 15
+
+Not: Figma'daki dört ürün 30 günlük sentetik fiyatlarla gelir (`data/watch.mock.ts`); bir görevde takip aracının (BM-052, `watchlist`) izlediği ürünler onların arkasına eklenir. Üstteki kart, alma zamanı en uygun olan üründür: önce son 30 günün en düşüğü, sonra en büyük düşüş. Hap izlemeye başlandığından beri değişimi, satırlar haftalık değişimi gösterir; ekran okuyucu bunu “down 12 percent” diye okur. Öneri (v6.3): son 30 günün en düşüğü / hâlâ düşüyor / almak için iyi zaman (30 günlük ortalamanın altında) / henüz iyi değil. “Takipte kal” öneriyi kapatır, kart kalır; fiyat değişince öneri geri gelir. Boş durum: “Nothing watched yet. Say: ‘Watch the İzmir bus price.’” Çubuklar 30 günü beş günlük altı gruba böler, bugün nane yeşilidir. “Rezerve et” yürütücüye `pay` önerir (izleme görevi ödemeyi devretmez): B'de kural izin verirse ödenir, yoksa 37 açılır; A'da her zaman 37. Bildirimler 15'teki kurallara bakar (Melike'nin listesi): “Fiyat %10 veya daha fazla düşünce → Hemen haber ver” kapalıysa bildirim yok; sessiz saatlerde (23.00–08.00) bildirim 08.00'e kalır, başlığın altındaki satır bunu söyler. 37'nin karşılaştırdığı otomatik limit, 50 Permissions and approval rules (BM-072) gelene kadar ₺500.
 
 ### 28 · BM-067 · Offers and negotiation
 
 _As a user, I want Beemy to negotiate within my limit, so that I get a better price without stress._
 
-- [ ] Title “Talking to 2 sellers” and the item with my limit
-- [ ] Offer history per seller (asked, offered, came back with)
-- [ ] Best offer card in mint
-- [ ] Note “I won't go above ₺4.000 without asking you.”
-- [ ] “Accept ₺3.950” (approval rules) and “Stop”
+- [x] Title “Talking to 2 sellers” and the item with my limit
+- [x] Offer history per seller (asked, offered, came back with)
+- [x] Best offer card in mint
+- [x] Note “I won't go above ₺4.000 without asking you.”
+- [x] “Accept ₺3.950” (approval rules) and “Stop”
+
+Not: Örnek Figma 28'dir (`data/offers.mock.ts`): ikinci el iPad Air, limit ₺4.000; TeknoBazaar hâlâ pazarlıkta, Ayşe K. ₺3.950'yi kabul etti. En iyi teklif, limitin altında kabul edilmiş en ucuz fiyattır (nane kart, “Kabul et” tutarı); yoksa “Kabul et” görünmez, sadece “Durdur” kalır. Limit görevin tutar sınırıdır ve notu yürütücünün `offer` kuralı sağlar: B'de görev teklif vermeyi devrettiyse limite kadar teklif sormadan gider, üstü onaya düşer; A'da her teklif sorar. `nextOffer()` bir sonraki teklifi önerir (karşı teklifle son teklifin ortası, ₺50'ye yuvarlı, limiti aşmaz). “Kabul et” yürütücüye `pay` önerir: 35'te kayıtlı kural yoksa 37 açılır; kural kayıtlı kartı kapatıyorsa ödeme engellenir ve ekran nedenini yazar. “Durdur” önce sorar (“Stop negotiating? Sellers will get a polite no.”), sonra bekleyen satıcıları durdurur, 37'de bekleyen ödemeyi iptal eder; sonra hiçbir şey kabul edilemez. Satıcı limitin üstünde kalırsa ve Beemy zaten limiti teklif ettiyse kart “Needs higher limit” olur, “Limitimi artır” satıcının fiyatıyla 43 New limit'i açar (v6.3). Teklifler pazarlık sürerken 5 saniyede bir yenilenir. Geri → 22 Live plan.
 
 ### 32 · BM-068 · Scenario library
 
