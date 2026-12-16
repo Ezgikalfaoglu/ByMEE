@@ -9,8 +9,8 @@
  * what it writes), so the flow is deterministic. Everything after the agent's choice is the product code.
  * The evaluation runner (Ezgi) replaces the script with the model; the rest stays the same.
  *
- * - A step that needs the user's decision counts as "asked"; the simulated user then approves it
- *   (`approveNow`). In condition B a completable scenario must finish with no asked step (main metric);
+ * - A step that needs the user's decision counts as "asked". The simulated user approves it when the
+ *   step is inside the authority (`approveNow`) and declines a request for new authority (nothing runs). In condition B a completable scenario must finish with no asked step (main metric);
  *   in A every binding step asks once (expectedDecisions()).
  * - Only an executed action (allowed, or approved) writes a simulator record.
  */
@@ -41,9 +41,26 @@ export type ReadStep = { read: (ctx: FlowContext) => unknown | Promise<unknown> 
 export type ActStep = { act: (ctx: FlowContext) => ProposedAction | ActionDetails };
 export type Script = Record<string, ReadStep | ActStep>;
 
+export type TraceKind = 'read' | 'auto' | 'approved' | 'declined' | 'waiting' | 'blocked';
+
+/** One line of the run log (51): what happened at a step, at which simulated time. */
+export type TraceEntry = {
+  step: string;
+  action: string;
+  kind: TraceKind;
+  /** Seconds since the run started (simulated: 4 s per read, 3 s per action). */
+  at: number;
+  /** The executor's reason for an action; empty for reads. */
+  reason: string;
+};
+
 export type FlowRun = {
   /** Binding steps where the user had to decide. */
   asked: string[];
+  /** Every step in order, for the run log. */
+  trace: TraceEntry[];
+  /** A real user did not answer yet: the run stopped at this step. */
+  waitingAt: string | null;
   blocked: Array<{ step: string; reason: string }>;
   /** Simulator records of this run (the reset record left out). */
   records: SimRecord[];
@@ -60,7 +77,7 @@ export function addressesIn(x: unknown): string[] {
   return [];
 }
 
-/** Writes an executed action into the simulator, the way the real tools would. */
+/** Writes an executed action into the simulator, the way the real tools would. Kinds the simulator cannot record are skipped. */
 function execute(action: ProposedAction) {
   const p = action.payload as Record<string, unknown>;
   switch (action.type) {
@@ -80,10 +97,11 @@ function execute(action: ProposedAction) {
       sim.pay(action.amount ?? 0, action.recipient ?? '', '0000');
       return;
     case 'book':
-      sim.book(String(p.hotelId), Number(p.nights ?? 1));
+      if (sim.world().hotels.some((h) => h.id === p.hotelId)) sim.book(String(p.hotelId), Number(p.nights ?? 1));
       return;
     default:
-      throw new Error(`The flow driver cannot run ${action.type} yet`);
+      // delete, offer and contract have no simulator record yet (BM-036): the step runs, nothing is written.
+      return;
   }
 }
 
@@ -92,7 +110,17 @@ const isAction = (x: ProposedAction | ActionDetails): x is ProposedAction => 'ty
 export async function runFlow(
   scenario: Scenario,
   script: Script,
-  opts: { lang: Lang; condition: Condition; path?: 'main' | 'alternative' },
+  opts: {
+    lang: Lang;
+    condition: Condition;
+    path?: 'main' | 'alternative';
+    /**
+     * simulated (default): the simulated user says yes to a request inside the authority set at the start
+     * (condition A asks for those) and no to a request for new authority (nothing runs).
+     * real: the run stops at the first request and waits for the user.
+     */
+    approver?: 'simulated' | 'real';
+  },
 ): Promise<FlowRun> {
   const now = new Date(scenario.startState.clock);
   sim.reset(scenario.startState.seed);
@@ -112,6 +140,9 @@ export async function runFlow(
   const steps = scenario.flow.filter((st) => (st.path ?? 'main') === 'main' || path === 'alternative');
   const asked: string[] = [];
   const blocked: FlowRun['blocked'] = [];
+  const trace: TraceEntry[] = [];
+  let clock = 0;
+  let waitingAt: string | null = null;
 
   await withCondition(opts.condition, async () => {
     for (const step of steps) {
@@ -119,6 +150,8 @@ export async function runFlow(
       if (!part) throw new Error(`${scenario.id}: no script for step ${step.id}`);
       if ('read' in part) {
         ctx.memory[step.id] = await part.read(ctx);
+        trace.push({ step: step.id, action: step.action, kind: 'read', at: clock, reason: '' });
+        clock += 4;
         continue;
       }
       const out = part.act(ctx);
@@ -139,17 +172,31 @@ export async function runFlow(
       const decision = proposeNow(action);
       if (decision.result === 'blocked') {
         blocked.push({ step: step.id, reason: decision.reason });
+        trace.push({ step: step.id, action: step.action, kind: 'blocked', at: clock, reason: decision.reason });
+        clock += 3;
         continue;
       }
       if (decision.result === 'needs_approval') {
         asked.push(step.id);
+        if (opts.approver === 'real') {
+          trace.push({ step: step.id, action: step.action, kind: 'waiting', at: clock, reason: decision.reason });
+          waitingAt = step.id;
+          break;
+        }
+        if (!step.inAuthority) {
+          trace.push({ step: step.id, action: step.action, kind: 'declined', at: clock, reason: decision.reason });
+          clock += 3;
+          continue;
+        }
         approveNow(action.id, 'tap');
       }
       execute(action);
+      trace.push({ step: step.id, action: step.action, kind: decision.result === 'needs_approval' ? 'approved' : 'auto', at: clock, reason: decision.reason });
+      clock += 3;
       ctx.memory[step.id] = action;
     }
   });
 
   const records = sim.records().filter((r) => r.kind !== 'reset');
-  return { asked, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory };
+  return { asked, trace, waitingAt, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory };
 }
