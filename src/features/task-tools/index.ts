@@ -18,3 +18,7 @@ export { RunSetupScreen } from './screens/RunSetupScreen';
 export type { RunSetupScreenProps } from './screens/RunSetupScreen';
 export { RunLogScreen } from './screens/RunLogScreen';
 export type { RunLogScreenProps } from './screens/RunLogScreen';
+export { PriceTrackingScreen } from './screens/PriceTrackingScreen';
+export type { PriceTrackingScreenProps } from './screens/PriceTrackingScreen';
+export { WATCH_TASK_ID } from './data/watch.mock';
+export type { BookOutcome } from './data/watch.mock';

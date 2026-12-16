@@ -772,5 +772,43 @@
     "loadError": "Kayıt yüklenemedi. Tekrar dene.",
     "retry": "Tekrar dene",
     "offline": "Çevrimdışısın."
+  },
+  "watch": {
+    "header": "Fiyat takibi",
+    "back": "Geri",
+    "title": {
+      "one": "1 fiyatı izliyorum",
+      "many": "{n} fiyatı izliyorum"
+    },
+    "subtitle": "Zamanı gelince haber veririm.",
+    "alertsOff": "Fiyat bildirimleri kurallarında kapalı.",
+    "alertsHeld": "Sessiz saatler: saat {at} olunca haber veririm.",
+    "barsLabel": "Son 30 gün: başta {from}, bugün {to}, en düşük {lowest}",
+    "pillLabel": "İzlemeye başladığımdan beri {change}",
+    "week": "bu hafta {pct}",
+    "same": "Geçen haftayla aynı",
+    "soldOut": "Tükendi",
+    "book": "Rezerve et",
+    "bookLabel": "{name}, {price} ile rezerve et",
+    "keep": "Takipte kal",
+    "kept": "Tamam, izlemeye devam ediyorum.",
+    "booked": "Tamam: {name}, {price}.",
+    "blocked": "Bunu yapamam: {reason}.",
+    "loading": "Fiyatlara bakıyorum…",
+    "empty": "Henüz izlediğim bir şey yok. Şöyle de: ‘İzmir otobüsünün fiyatını izle.’",
+    "error": "Fiyatlar yüklenemedi.",
+    "retry": "Tekrar dene",
+    "advice": {
+      "lowest": "Son 30 günün en düşüğü. Şimdi alalım mı?",
+      "dropping": "Hâlâ düşüyor. Biraz bekleyeceğim.",
+      "good": "Almak için iyi zaman: 30 günlük ortalamanın altında.",
+      "wait": "Henüz iyi bir fiyat değil. İzlemeye devam ediyorum."
+    },
+    "spoken": {
+      "down": "yüzde {n} düştü",
+      "up": "yüzde {n} arttı",
+      "same": "değişmedi",
+      "week": "bu hafta {change}"
+    }
   }
 }

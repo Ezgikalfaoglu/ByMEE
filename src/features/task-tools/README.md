@@ -110,11 +110,13 @@ Not: Taslak e-postanın dilinde yazılır (uygulama Türkçe olsa da). Cevabın 
 
 _As a user, I want Beemy to watch prices for me, so that I buy at the right time._
 
-- [ ] Title “Watching 4 prices”, mascot in Researching mood colour
-- [ ] Top item: price, change pill, 30-day bars and advice (“Lowest in 30 days.”)
-- [ ] “Book it” goes through approval rules; “Keep watching”
-- [ ] List of other items with price and weekly change (green down, red up)
-- [ ] Alerts follow the rules in 15
+- [x] Title “Watching 4 prices”, mascot in Researching mood colour
+- [x] Top item: price, change pill, 30-day bars and advice (“Lowest in 30 days.”)
+- [x] “Book it” goes through approval rules; “Keep watching”
+- [x] List of other items with price and weekly change (green down, red up)
+- [x] Alerts follow the rules in 15
+
+Not: Figma'daki dört ürün 30 günlük sentetik fiyatlarla gelir (`data/watch.mock.ts`); bir görevde takip aracının (BM-052, `watchlist`) izlediği ürünler onların arkasına eklenir. Üstteki kart, alma zamanı en uygun olan üründür: önce son 30 günün en düşüğü, sonra en büyük düşüş. Hap izlemeye başlandığından beri değişimi, satırlar haftalık değişimi gösterir; ekran okuyucu bunu “down 12 percent” diye okur. Öneri (v6.3): son 30 günün en düşüğü / hâlâ düşüyor / almak için iyi zaman (30 günlük ortalamanın altında) / henüz iyi değil. “Takipte kal” öneriyi kapatır, kart kalır; fiyat değişince öneri geri gelir. Boş durum: “Nothing watched yet. Say: ‘Watch the İzmir bus price.’” Çubuklar 30 günü beş günlük altı gruba böler, bugün nane yeşilidir. “Rezerve et” yürütücüye `pay` önerir (izleme görevi ödemeyi devretmez): B'de kural izin verirse ödenir, yoksa 37 açılır; A'da her zaman 37. Bildirimler 15'teki kurallara bakar (Melike'nin listesi): “Fiyat %10 veya daha fazla düşünce → Hemen haber ver” kapalıysa bildirim yok; sessiz saatlerde (23.00–08.00) bildirim 08.00'e kalır, başlığın altındaki satır bunu söyler. 37'nin karşılaştırdığı otomatik limit, 50 Permissions and approval rules (BM-072) gelene kadar ₺500.
 
 ### 28 · BM-067 · Offers and negotiation
 
