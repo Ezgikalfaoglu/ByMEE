@@ -94,3 +94,12 @@ describe('executing a run (BM-073)', () => {
     expect(JSON.parse(runJson(again.data)).config.scenarioId).toBe('YAZ-01');
   });
 });
+
+describe('BM-072 · the run record says global permissions are off', () => {
+  it('every slot and the Metrics tab show it', async () => {
+    const { data } = await startRun({ ...defaultRunConfig('KAR-01'), repetitions: 1, langs: ['en'] });
+    const { data: done } = await executeRun(data.id);
+    expect(done.results.map((r) => r.globalPermissions)).toEqual(['off']);
+    expect(JSON.parse(runJson(done)).results[0].globalPermissions).toBe('off');
+  });
+});

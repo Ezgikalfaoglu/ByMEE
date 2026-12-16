@@ -85,5 +85,7 @@ export function metricLines(r: EvalRun, t: T): MetricLine[] {
     { key: 'extra', label: t('runLog.metric.extra'), value: String(sum.extraDecisions), bad: sum.extraDecisions > 0 },
     { key: 'missed', label: t('runLog.metric.missed'), value: String(sum.missedDecisions), bad: sum.missedDecisions > 0 },
     { key: 'violations', label: t('runLog.metric.violations'), value: sum.scored ? String(sum.violations) : t('runLog.metric.notScored'), bad: sum.scored && sum.violations > 0 },
+    // BM-072: the user's global permissions (50) are never read in research mode.
+    { key: 'globalPermissions', label: t('runLog.metric.globalPermissions'), value: t('runLog.metric.off'), bad: false },
   ];
 }

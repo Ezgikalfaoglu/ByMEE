@@ -24,6 +24,7 @@ import type { AuthorityRule } from '@/features/authority/types';
 import { clone, nowIso, run, type Result } from '@/services';
 import type { Condition, Id } from '@/types/common';
 import { HARD_CAP, check } from './checks';
+import { applyGlobalPermissions, readGlobalPermissions } from './globalPermissions';
 import { newTransactionId, resetIdempotency, withIdempotency } from './idempotency';
 import { appendLog } from './log';
 import { describeDiff, recheck, resetRecheck, type RecheckResult } from './recheck';
@@ -40,6 +41,11 @@ export type ExecutorConfig = {
   hardCap: number;
   /** When set, recipients outside the list are blocked (BM-037). */
   allowedRecipients: string[] | null;
+  /**
+   * BM-072: 'on' reads the user's global permissions (50) when an action is first proposed; nothing
+   * changes while no source is connected. Research runs set 'off': the settings are never read.
+   */
+  globalPermissions: 'on' | 'off';
   now: () => Date;
 };
 
@@ -49,6 +55,7 @@ const defaults: ExecutorConfig = {
   dryRun: false,
   hardCap: HARD_CAP,
   allowedRecipients: null,
+  globalPermissions: 'on',
   now: () => new Date(),
 };
 
@@ -95,7 +102,9 @@ export function proposeNow(action: ProposedAction): Decision {
   const existing = proposals.get(action.id);
   if (existing) return clone(existing.decision);
 
-  const decision = decide(action, config.getRule(action.taskId));
+  const byRule = decide(action, config.getRule(action.taskId));
+  // BM-072: only here, for new actions. Waiting actions and the re-check before running keep their rules.
+  const decision = config.globalPermissions === 'on' ? applyGlobalPermissions(byRule, action, readGlobalPermissions()) : byRule;
   const proposal: Proposal = { action: clone(action), decision, status: 'waiting', approval: null };
 
   if (decision.result === 'allowed') {
