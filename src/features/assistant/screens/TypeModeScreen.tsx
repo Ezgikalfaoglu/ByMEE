@@ -48,11 +48,13 @@ export type TypeModeScreenProps = {
   onStartTask?: (draft: TaskDraft) => void;
   onAttach?: () => Promise<{ name: string } | null>;
   offline?: boolean;
+  /** Changes when the screen comes back into view (after 37): bookings paid there show as booked. */
+  refreshKey?: number;
 };
 
-type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id } };
+type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id }; paid?: boolean };
 
-export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onStartTask, onAttach, offline = false }: TypeModeScreenProps) {
+export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onStartTask, onAttach, offline = false, refreshKey = 0 }: TypeModeScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = chatTexts(tr);
   const [lines, setLines] = useState<Line[] | null>(null);
@@ -78,6 +80,13 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Back from 37 Payment approval: a bus paid there is booked here too (web test, 17 Dec).
+  useEffect(() => {
+    setLines((list) =>
+      list?.map((l) => (l.card && !l.paid && readProposal(`book-${chatId}-${l.id}`)?.status === 'done' ? { ...l, paid: true } : l)) ?? list,
+    );
+  }, [refreshKey, chatId, lines?.length]);
 
   // New messages appear at the bottom and the list auto-scrolls.
   useEffect(() => {
@@ -220,10 +229,15 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
                   label={t.book}
                   onPress={() => book(line)}
                   fullWidth={false}
-                  disabled={line.bookResult?.decision.result === 'allowed' || offline}
+                  disabled={line.bookResult?.decision.result === 'allowed' || line.paid || offline}
                   style={styles.bookButton}
                 />
               </View>
+            ) : null}
+            {line.paid ? (
+              <AppText color={colors.muted} style={styles.blockedText} accessibilityLiveRegion="polite">
+                {t.booked}
+              </AppText>
             ) : null}
             {line.task && onStartTask ? (
               <View style={styles.card} testID="task-card">
