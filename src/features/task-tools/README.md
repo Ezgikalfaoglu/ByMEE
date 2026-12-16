@@ -204,11 +204,13 @@ Not: A ve B, 11 Aralık kararındaki koşullardır (A · her adımda onay, B · 
 
 _As a user, I want Beemy to notice my routines, so that I can automate them._
 
-- [ ] Title “I spotted a routine” and how often it happened
-- [ ] Steps of the routine
-- [ ] “If you automate it” explains exactly what will happen
-- [ ] “Automate it” → 49; “Not now”
-- [ ] Automation still asks before paying
+- [x] Title “I spotted a routine” and how often it happened
+- [x] Steps of the routine
+- [x] “If you automate it” explains exactly what will happen
+- [x] “Automate it” → 49; “Not now”
+- [x] Automation still asks before paying
+
+Not: Rutin, son 6 haftadaki siparişlerde aynı uygulama, aynı gün ve aynı öğünde (kahvaltı < 11:00, öğle < 16:00, akşam) en az 4 benzer sipariş olunca bulunur (v6.3 varsayımı, `lib/routines.ts`). Örnek geçmiş Figma 47'yi verir (`data/routines.mock.ts`, şimdi = 8 Aralık 2026): 6 cuma üst üste Yemeksepeti, 19:00 civarı, Kadıköy Pide ya da Çiya, ₺350–₺450, hep ayran. Her hafta değilse sıklık “You did this 4 times in the last 6 weeks.” olur. Öneri saati her zamanki saatten 15 dk önce (18:45). 10 For you rutinin kimliğini `?routine=` ile verebilir; yoksa en sık rutin gösterilir. “Automate it” iş akışını oluşturur, açar ve günlüğe yazar (`data/workflows.mock.ts`, 49 da bunu listeleyecek), sonra 49'a gider; aynı rutin ikinci kez yeni iş akışı açmaz. “Not now” rutini 30 gün gizler. Güvenlik: iş akışının kendi yetki kuralı yok, sipariş yürütücüye ödeme olarak gider ve onay ister; yalnızca 50'de Ödemeler “Sor” iken “Şu tutara kadar otomatik onayla” (₺200) altındaki sipariş sormadan geçer, “Asla” ise engellenir. İş akışının çalışması BM-080'de.
 
 ### 48 · BM-079 · Teach by showing
 

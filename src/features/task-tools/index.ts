@@ -34,3 +34,5 @@ export type { MessageSearchScreenProps } from './screens/MessageSearchScreen';
 export { SEARCH_TASK_ID } from './data/messageSearch.mock';
 export { ABComparisonScreen } from './screens/ABComparisonScreen';
 export type { ABComparisonScreenProps } from './screens/ABComparisonScreen';
+export { WorkflowDiscoveryScreen } from './screens/WorkflowDiscoveryScreen';
+export type { WorkflowDiscoveryScreenProps } from './screens/WorkflowDiscoveryScreen';

@@ -971,5 +971,36 @@
     "clash": "Not added: it clashes with “{with}”.",
     "blocked": "I can't do that: {reason}.",
     "openInMail": "In the live app this opens the e-mail in your mail app."
+  },
+  "routines": {
+    "header": "Routines",
+    "back": "Back",
+    "heading": "I spotted a routine",
+    "inARow": "You did this {n} {day} in a row.",
+    "inWindow": "You did this {n} times in the last {weeks} weeks.",
+    "meal": {
+      "breakfast": "{day} breakfast",
+      "lunch": "{day} lunch",
+      "dinner": "{day} dinner"
+    },
+    "step": {
+      "open": "Open {app} around {time}",
+      "pick": "Pick {options}",
+      "spend": "Spend {min} to {max}",
+      "add": "Add {item}"
+    },
+    "or": " or ",
+    "stepsLabel": "Steps of the routine",
+    "ifAutomate": "If you automate it",
+    "explain": "Every {day} at {time} I'll suggest your usual order. You confirm with one tap.",
+    "automate": "Automate it",
+    "notNow": "Not now",
+    "automated": "{name} is automated.",
+    "hidden": "Hidden for 30 days.",
+    "loading": "Looking for routines…",
+    "none": "No routine to suggest right now. I'll tell you when I spot one.",
+    "error": "Could not load routines.",
+    "retry": "Try again",
+    "automateError": "Could not automate it. Try again."
   }
 }

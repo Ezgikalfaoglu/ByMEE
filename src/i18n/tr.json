@@ -971,5 +971,36 @@
     "clash": "Eklenmedi: “{with}” ile çakışıyor.",
     "blocked": "Bunu yapamam: {reason}.",
     "openInMail": "Canlı uygulamada bu, e-postayı posta uygulamanda açar."
+  },
+  "routines": {
+    "header": "Rutinler",
+    "back": "Geri",
+    "heading": "Bir rutin fark ettim",
+    "inARow": "Bunu {n} {day} üst üste yaptın.",
+    "inWindow": "Bunu son {weeks} haftada {n} kez yaptın.",
+    "meal": {
+      "breakfast": "{day} kahvaltısı",
+      "lunch": "{day} öğle yemeği",
+      "dinner": "{day} akşam yemeği"
+    },
+    "step": {
+      "open": "{app} uygulamasını saat {time} civarında aç",
+      "pick": "{options} seç",
+      "spend": "{min} ile {max} arası harca",
+      "add": "{item} ekle"
+    },
+    "or": " ya da ",
+    "stepsLabel": "Rutinin adımları",
+    "ifAutomate": "Otomatikleştirirsen",
+    "explain": "Her {day} saat {time} her zamanki siparişini öneririm. Tek dokunuşla onaylarsın.",
+    "automate": "Otomatikleştir",
+    "notNow": "Şimdi değil",
+    "automated": "{name} otomatikleştirildi.",
+    "hidden": "30 gün boyunca gizlendi.",
+    "loading": "Rutinler aranıyor…",
+    "none": "Şu an önerecek bir rutin yok. Fark edince haber veririm.",
+    "error": "Rutinler yüklenemedi.",
+    "retry": "Tekrar dene",
+    "automateError": "Otomatikleştirilemedi. Tekrar dene."
   }
 }
