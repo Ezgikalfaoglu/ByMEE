@@ -4,9 +4,10 @@
  * The team types the demo access code once; the server answers with a session
  * token, and from then on the shared model gateway sends every call to
  * {serverUrl}/model with "Authorization: Bearer <token>". No key is ever on the
- * phone. Choosing live or research mode is BM-090 (Eda); she calls these.
+ * phone. Connecting switches the app to live mode, disconnecting back to research (BM-090).
  */
 
+import { setMode } from '@/execution/mode';
 import { createModelGateway, type GatewayConfig } from './gateway';
 import { setModelGateway } from './index';
 import { serverTransport, TransportError } from './transport';
@@ -40,6 +41,7 @@ export async function connectLive(
 
   session = { serverUrl: base(serverUrl), token: body.token, expiresAt: body.expiresAt };
   setModelGateway(createModelGateway({ ...gateway, transport: serverTransport(session.serverUrl, sessionToken) }));
+  setMode('live'); // BM-090: the app is in live mode from now on (badge, live tools)
   return { ...session };
 }
 
@@ -50,9 +52,16 @@ export function sessionToken(): string | null {
   return session.token;
 }
 
+/** The server and the current token, for the live tools (BM-091); null when not connected. */
+export function liveServer(): { serverUrl: string; token: string } | null {
+  const token = sessionToken();
+  return session && token ? { serverUrl: session.serverUrl, token } : null;
+}
+
 /** Forget the session (sign out of live mode). */
 export function disconnectLive() {
   session = null;
+  setMode('research');
 }
 
 /** GET /health: is the server up (needs no session). */

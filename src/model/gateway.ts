@@ -13,9 +13,13 @@
  * `askJson()` also checks the answer: if Haiku's output fails the check twice,
  * the third try goes to Sonnet ("schema check failed twice").
  * The API key is never here; the transport decides where the call goes.
+ *
+ * BM-090: every record line also has the mode (research or live), the prompt version and whether the
+ * answer was replayed from a recording (replay.ts). Replayed answers cost nothing this month.
  */
 
 import { DEFAULT_MODEL, HARD_MODEL, costOf, pickModel, type HardReason, type ModelId, type TokenUsage } from './models';
+import { getMode, type Mode } from '@/execution/mode';
 import { TransportError, type ModelMessage, type ModelTransport, type TransportResponse } from './transport';
 
 export type GatewayConfig = {
@@ -27,6 +31,8 @@ export type GatewayConfig = {
   /** Evaluation: one model for the whole run set, written in every run record. */
   fixedModel?: ModelId;
   now?: () => Date;
+  /** The mode written in every record line (default: the app's mode switch). */
+  mode?: () => Mode;
 };
 
 export type AskRequest = {
@@ -41,6 +47,8 @@ export type AskRequest = {
   hard?: Extract<HardReason, 'plan_change' | 'conflict'>;
   /** Mark the fixed system prompt for prompt caching (nice to have). Default true. */
   cacheSystem?: boolean;
+  /** Version of the fixed prompt, for the run record (BM-088 PROMPT_VERSIONS). */
+  promptVersion?: string;
 };
 
 /** One line of a run's model record. */
@@ -54,11 +62,18 @@ export type ModelCall = {
   hardReason: HardReason | null;
   usage: TokenUsage;
   costUsd: number;
+  /** BM-090: research or live when the call ran. */
+  mode: Mode;
+  promptVersion: string | null;
+  /** True when the answer came from a recording, not from the model. */
+  replayed: boolean;
 };
 
 /** What a run record gets from the gateway: model ids and versions, token counts and cost. */
 export type RunModelRecord = {
   runId: string;
+  /** The mode of the run (of its first call), or the current mode when nothing was called. */
+  mode: Mode;
   models: { id: ModelId; version: string }[];
   calls: ModelCall[];
   totals: TokenUsage & { costUsd: number };
@@ -89,6 +104,7 @@ export function createModelGateway(config: GatewayConfig) {
   const timeoutMs = config.timeoutMs ?? 30_000;
   const monthlyLimitUsd = config.monthlyLimitUsd ?? 10;
   const now = config.now ?? (() => new Date());
+  const modeNow = config.mode ?? getMode;
   const records = new Map<string, ModelCall[]>();
   const spentByMonth = new Map<string, number>();
 
@@ -134,7 +150,9 @@ export function createModelGateway(config: GatewayConfig) {
     }
 
     const costUsd = costOf(model, response.usage);
-    spentByMonth.set(month, round6(spent + costUsd));
+    const replayed = response.replayed === true;
+    // A replayed answer was paid when it was recorded; it does not count this month again.
+    if (!replayed) spentByMonth.set(month, round6(spent + costUsd));
     const call: ModelCall = {
       at: now().toISOString(),
       purpose: request.purpose,
@@ -144,6 +162,9 @@ export function createModelGateway(config: GatewayConfig) {
       hardReason,
       usage: response.usage,
       costUsd,
+      mode: modeNow(),
+      promptVersion: request.promptVersion ?? null,
+      replayed,
     };
     records.set(request.runId, [...(records.get(request.runId) ?? []), call]);
     return { text: response.text, call };
@@ -200,7 +221,7 @@ export function createModelGateway(config: GatewayConfig) {
         }),
         { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, costUsd: 0 },
       );
-      return { runId, models, calls: calls.map((c) => ({ ...c, usage: { ...c.usage } })), totals };
+      return { runId, mode: calls[0]?.mode ?? modeNow(), models, calls: calls.map((c) => ({ ...c, usage: { ...c.usage } })), totals };
     },
 
     /** Nice to have: cost per run for a run set, plus the total and the average. */

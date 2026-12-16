@@ -1,4 +1,5 @@
 import { handle, type Env } from '../../server/src/handler';
+import { getMode } from '@/execution/mode';
 import { connectLive, disconnectLive, fakeModel, modelGateway, serverIsUp, sessionToken } from './index';
 
 /**
@@ -46,4 +47,11 @@ it('after disconnecting, the gateway has no token and asks for a session again',
   disconnectLive();
   expect(sessionToken()).toBeNull();
   await expect(modelGateway().ask({ runId: 'r', purpose: 'p', system: 's', messages: [{ role: 'user', content: 'x' }] })).rejects.toThrow('No session');
+});
+
+it('BM-090: connecting switches the app to live mode, disconnecting back to research', async () => {
+  await connectLive('https://beemy.example', 'bee-2026');
+  expect(getMode()).toBe('live');
+  disconnectLive();
+  expect(getMode()).toBe('research');
 });

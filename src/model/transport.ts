@@ -27,6 +27,8 @@ export type TransportResponse = {
   model: string;
   stopReason: string;
   usage: TokenUsage;
+  /** Set by the replay transport (BM-090): the answer comes from a recording. */
+  replayed?: boolean;
 };
 
 export type ModelTransport = (request: TransportRequest, signal: AbortSignal) => Promise<TransportResponse>;

@@ -159,10 +159,10 @@ describe('logs without personal data', () => {
   });
 });
 
-describe('live tools wait for their stories', () => {
-  it('/google and /search answer 501 behind the session check', async () => {
+describe('live tools behind the session check', () => {
+  it('/google answers 503 while Google is not set up (BM-091); /search waits for BM-094 (501)', async () => {
     const token = await session();
-    expect((await handle(req('/google/inbox', { method: 'POST', token }), env, deps().d)).status).toBe(501);
+    expect((await handle(req('/google/inbox', { token }), env, deps().d)).status).toBe(503);
     expect((await handle(req('/search', { method: 'POST', token }), env, deps().d)).status).toBe(501);
   });
 });

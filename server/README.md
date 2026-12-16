@@ -8,12 +8,27 @@ The app's model gateway (`src/model`, BM-087) talks only to this server.
 | `GET /health` | anyone | `{ ok: true }` |
 | `POST /session` | anyone **with the access code** | `{ accessCode }` → `{ token, expiresAt }` (30 days) |
 | `POST /model` | session token only | the gateway request (`src/model/README.md`) → the model answer |
-| `/google/*`, `/search` | session token only | `501` until BM-091 / BM-094 |
+| `POST /google/connect` | session token only | `{ authUrl }`: the Google sign-in link (BM-091), valid 10 minutes |
+| `GET /auth/google/callback` | Google, with the one-time `state` from `/google/connect` | stores the tokens, shows "connected" |
+| `GET /google/status` | session token only | `{ connected, email, allowList }` |
+| `DELETE /google` | session token only | removes the tokens here and at Google (Settings) |
+| `GET /google/inbox?max=10` | session token only | `{ mails: [{ id, threadId, from, name, subject, receivedAt, snippet, body }] }` |
+| `POST /google/send` | session token only | `{ actionId, to, subject, body, inReplyTo? }` → sent; only to `ALLOWED_RECIPIENTS` (else `403`) |
+| `POST /google/calendar` | session token only | `{ actionId, title, start, end }` → the event |
+| `/search` | session token only | `501` until BM-094 |
 
 - Every endpoint except `/health` answers `401` without a valid session token (`Authorization: Bearer <token>`). Tokens are signed with `SESSION_SECRET`; nothing is stored.
 - Only `claude-haiku-5-5` and `claude-sonnet-5-5`, at most 4096 output tokens. The fixed system prompt is sent with prompt caching.
 - Model errors: rate limit → `429`, model service down → `502` (the app retries both once), refusal → `422`, bad request → `400`, our key wrong or out of credit → `500`.
 - Logs: method, path, status, time, model and token counts. Never bodies, tokens or keys.
+
+### Google (BM-091)
+
+- Scopes: `gmail.readonly`, `gmail.send`, `calendar.events` (the smallest that cover read, send and calendar add; reply drafts are written in the app). The Google app stays in **Testing** mode; only the team's test accounts can sign in.
+- The refresh token is kept in KV (`GOOGLE_TOKENS`) under the app session; the app never gets a Google token. Access tokens are cached in KV until they expire.
+- `send` and `calendar` take the executor's `actionId`: the app calls them only for an action the executor ran (approved on 36, or allowed by the task's authority). The same `actionId` never sends twice.
+- E-mail goes only to the addresses in `ALLOWED_RECIPIENTS`; the app's executor blocks the others first, the server checks again.
+- If the user removes Beemy in their Google account, the next call answers `401 revoked` and the dead token is dropped; connect again.
 
 ## Secrets (never in the repo)
 
@@ -22,6 +37,10 @@ The app's model gateway (`src/model`, BM-087) talks only to this server.
 | `ANTHROPIC_API_KEY` | Ezgi (`beemy-demo` workspace key, $10/month limit) |
 | `SESSION_SECRET` | any long random text |
 | `ACCESS_CODE` | the code the team types once in the app |
+| `GOOGLE_CLIENT_SECRET` | Ezgi (Google Cloud project beemy-demo) |
+| `ALLOWED_RECIPIENTS` | Ezgi: comma-separated addresses Beemy may e-mail in the demo |
+
+`GOOGLE_CLIENT_ID` (not a secret) and the KV namespace `GOOGLE_TOKENS` are in `wrangler.toml`.
 
 ```bash
 cd server
@@ -48,4 +67,4 @@ CLOUDFLARE_API_TOKEN=<the Workers-only token from Ezgi> npx wrangler deploy
 
 ## Tests
 
-`server/src/handler.test.ts` and `src/model/live.test.ts` run with the app's `npm test`. They use the BM-087 fake model; nothing calls the real Claude API.
+`server/src/handler.test.ts`, `server/src/google.test.ts`, `src/model/live.test.ts` and `src/live/google.test.ts` run with the app's `npm test`. They use the BM-087 fake model and a fake Google; nothing calls the real Claude API or Google.
