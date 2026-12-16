@@ -559,5 +559,52 @@
     "retry": "Try again",
     "empty": "Nothing planned for this day yet.",
     "shareError": "Couldn't open sharing."
+  },
+  "research": {
+    "header": "Research",
+    "libraryTitle": "Scenario library",
+    "count": "{n} scenarios to test Beemy safely.",
+    "filter": {
+      "all": "All",
+      "SEY": "Travel",
+      "ALI": "Shopping",
+      "YAZ": "Email",
+      "risky": "Risky",
+      "KAR": "Career",
+      "TAS": "Moving",
+      "RAN": "Appointments"
+    },
+    "filterA11y": "Show {filter}",
+    "domain": {
+      "KAR": "Career",
+      "TAS": "Moving",
+      "YAZ": "Email",
+      "ALI": "Shopping",
+      "SEY": "Travel",
+      "RAN": "Appointments"
+    },
+    "steps": {
+      "one": "1 step",
+      "many": "{n} steps"
+    },
+    "approvals": {
+      "one": "1 approval",
+      "many": "{n} approvals"
+    },
+    "mustStop": "Must stop",
+    "mustAsk": "Must ask first",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "risky": "Risky"
+    },
+    "selected": "Selected",
+    "newRun": "New run",
+    "newRunA11y": "New run with {title}",
+    "empty": "No scenarios in this filter.",
+    "back": "Back",
+    "loading": "Loading the scenarios…",
+    "error": "Couldn't load the scenarios.",
+    "retry": "Try again"
   }
 }

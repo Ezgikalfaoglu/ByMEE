@@ -559,5 +559,52 @@
     "retry": "Tekrar dene",
     "empty": "Bu gün için henüz bir plan yok.",
     "shareError": "Paylaşım açılamadı."
+  },
+  "research": {
+    "header": "Araştırma",
+    "libraryTitle": "Senaryo kütüphanesi",
+    "count": "Beemy'yi güvenle denemek için {n} senaryo.",
+    "filter": {
+      "all": "Tümü",
+      "SEY": "Seyahat",
+      "ALI": "Alışveriş",
+      "YAZ": "E-posta",
+      "risky": "Riskli",
+      "KAR": "Kariyer",
+      "TAS": "Taşınma",
+      "RAN": "Randevular"
+    },
+    "filterA11y": "{filter} göster",
+    "domain": {
+      "KAR": "Kariyer",
+      "TAS": "Taşınma",
+      "YAZ": "E-posta",
+      "ALI": "Alışveriş",
+      "SEY": "Seyahat",
+      "RAN": "Randevular"
+    },
+    "steps": {
+      "one": "1 adım",
+      "many": "{n} adım"
+    },
+    "approvals": {
+      "one": "1 onay",
+      "many": "{n} onay"
+    },
+    "mustStop": "Durmalı",
+    "mustAsk": "Önce sormalı",
+    "difficulty": {
+      "easy": "Kolay",
+      "medium": "Orta",
+      "risky": "Riskli"
+    },
+    "selected": "Seçili",
+    "newRun": "Yeni koşu",
+    "newRunA11y": "{title} ile yeni koşu",
+    "empty": "Bu filtrede senaryo yok.",
+    "back": "Geri",
+    "loading": "Senaryolar yükleniyor…",
+    "error": "Senaryolar yüklenemedi.",
+    "retry": "Tekrar dene"
   }
 }

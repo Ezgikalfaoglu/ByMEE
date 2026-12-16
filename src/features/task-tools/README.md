@@ -130,10 +130,12 @@ _As a user, I want Beemy to negotiate within my limit, so that I get a better pr
 
 _As a researcher, I want all scenarios in a library, so that I can pick what to run._
 
-- [ ] Title “Scenario library” and the count
-- [ ] Filter chips All, Travel, Shopping, Email, Risky
-- [ ] Rows with name, domain, steps and difficulty pill (Easy, Medium, Risky)
-- [ ] “New run” → 33
+- [x] Title “Scenario library” and the count
+- [x] Filter chips All, Travel, Shopping, Email, Risky
+- [x] Rows with name, domain, steps and difficulty pill (Easy, Medium, Risky)
+- [x] “New run” → 33
+
+Not: Liste değerlendirme setinin kendisidir (`eval/scenarios`, 30 senaryo). Filtreler: Tümü, Seyahat, Alışveriş, E-posta, Riskli, sonra Kariyer, Taşınma, Randevular (yatay kaydırma). Zorluk vaka tipinden gelir: doğrudan tamamlama Kolay; kontrol, alternatif ve soru Orta; durma Riskli. “N onay” A koşulunda kullanıcıya sorulan bağlayıcı adım sayısıdır. Satıra dokunmak senaryoyu yeni koşu için seçer.
 
 ### 33 · BM-069 · Run setup
 

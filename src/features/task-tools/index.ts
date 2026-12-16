@@ -12,3 +12,5 @@ export { ReplyDraftScreen } from './screens/ReplyDraftScreen';
 export type { ReplyDraftScreenProps } from './screens/ReplyDraftScreen';
 export { TravelPlanScreen } from './screens/TravelPlanScreen';
 export type { TravelPlanScreenProps } from './screens/TravelPlanScreen';
+export { ScenarioLibraryScreen } from './screens/ScenarioLibraryScreen';
+export type { ScenarioLibraryScreenProps } from './screens/ScenarioLibraryScreen';
