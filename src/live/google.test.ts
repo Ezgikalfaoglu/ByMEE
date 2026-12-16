@@ -6,7 +6,7 @@ import { connectLive, disconnectLive, fakeModel } from '@/model';
 import { proposeCalendarAdd } from '@/tools/calendar';
 import { draftReply, proposeReply } from '@/tools/messaging';
 import type { TaskDefinition } from '@/types/taskDefinition';
-import { LiveGoogleError, connectGoogle, disconnectGoogle, googleStatus, liveInbox, readNotes, runApproved } from './google';
+import { LiveGoogleError, connectGoogle, forModel, disconnectGoogle, googleStatus, liveInbox, readNotes, runApproved } from './google';
 
 /**
  * BM-091 story test, as the tracker says: with a team test account, Beemy summarises the inbox,
@@ -170,6 +170,11 @@ it('research mode never reaches Google', async () => {
   // and the live allow-list is off again, so the simulator flows are not affected
   const reply = proposeReply({ mailId: 'm', to: 'anyone@x.com', name: 'x', lang: 'en', tone: 'formal', subject: 's', body: 'b', attachments: [], missing: [], simulated: true }, { phishing: false }, { task, lang: 'en' });
   expect(proposeNow(reply).result).not.toBe('blocked');
+});
+
+it('the model gets the mail text without HTML, in one line, at most 800 characters', () => {
+  expect(forModel('<p>Hi <b>Elif</b></p>\n\n<!--[if mso]>x<![endif]--> see   you')).toBe('Hi Elif see you');
+  expect(forModel('a'.repeat(2000))).toHaveLength(800);
 });
 
 it('the model notes must match the mails one by one, or the answer is checked again', () => {

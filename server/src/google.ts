@@ -193,11 +193,12 @@ export async function sendMail(fetch: Fetch, accessToken: string, mail: SendRequ
     if (messageId) lines.push(`In-Reply-To: ${messageId}`, `References: ${messageId}`);
   }
   const raw = toBase64url(`${lines.join('\r\n')}\r\n\r\n${mail.body}`);
-  return api(fetch, accessToken, `${GMAIL}/messages/send`, {
+  const sent = await api<{ id: string; threadId: string }>(fetch, accessToken, `${GMAIL}/messages/send`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(threadId ? { raw, threadId } : { raw }),
   });
+  return { id: sent.id, threadId: sent.threadId };
 }
 
 export type EventRequest = { title: string; start: string; end: string };
