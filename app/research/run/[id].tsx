@@ -13,7 +13,7 @@ export default function RunLogRoute() {
         key={id}
         runId={id}
         onBack={() => (router.canGoBack() ? router.back() : go('/research'))}
-        onCompare={() => go('/research/compare')}
+        onCompare={() => go(`/research/compare?run=${encodeURIComponent(id)}`)}
         onNewRun={() => go('/research/run/new')}
       />
     </>

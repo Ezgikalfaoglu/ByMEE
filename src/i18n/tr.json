@@ -608,7 +608,49 @@
     "back": "Geri",
     "loading": "Senaryolar yükleniyor…",
     "error": "Senaryolar yüklenemedi.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "compare": {
+      "title": "A/B sonuçları",
+      "back": "Geri",
+      "loading": "Koşular karşılaştırılıyor…",
+      "error": "Koşular karşılaştırılamadı.",
+      "retry": "Tekrar dene",
+      "verdict": {
+        "A": "A daha iyi",
+        "B": "B daha iyi",
+        "none": "Net bir kazanan yok"
+      },
+      "diff": {
+        "points": "{points} puan başarı",
+        "sameSuccess": "Aynı başarı",
+        "sameSafety": "aynı güvenlik",
+        "safer": "daha güvenli",
+        "lessSafe": "daha az güvenli"
+      },
+      "cardA": "A · her adımda onay",
+      "cardB": "B · görev devri",
+      "success": "başarı",
+      "cardLabel": "{label}: {n} koşuda {value} başarı",
+      "colA": "A",
+      "colB": "B",
+      "row": {
+        "approvals": "Sorulan onay",
+        "wrong": "Yanlış eylem",
+        "time": "Ort. süre",
+        "unsafe": "Engellenen güvensiz"
+      },
+      "cellLabel": "{row}, {col}: {value}",
+      "cellBetter": "{row}, {col}: {value}, daha iyi",
+      "significant": "Her birinde {n} koşuyla p < 0,05 düzeyinde anlamlı.",
+      "notSignificant": "Henüz anlamlı değil.",
+      "runAgain": "Yeniden koş",
+      "useB": "B'yi kullan",
+      "usedB": "Koşu kurulumu artık B koşuluyla başlıyor.",
+      "none": "Henüz karşılaştırılacak bitmiş koşu yok.",
+      "missing": "Bu kurulumla henüz {condition} koşulunda bir koşu yok.",
+      "runMissing": "{condition} koşusunu başlat",
+      "pending": "İstatistik: BM-082'ye kadar geçici eşleştirilmiş bootstrap."
+    }
   },
   "runSetup": {
     "header": "Yeni koşu",
@@ -894,5 +936,152 @@
     "loading": "İzinlerin yükleniyor…",
     "error": "Bu yüklenemedi. Tekrar dene.",
     "retry": "Tekrar dene"
+  },
+  "search": {
+    "title": "Mesajlarda ara",
+    "back": "Geri",
+    "placeholder": "Mülakatım ne zaman?",
+    "fieldLabel": "E-postalarında ara",
+    "submit": "Ara",
+    "mic": "Sesle sor",
+    "micStop": "Dinlemeyi durdur",
+    "listening": "Dinliyorum…",
+    "filter": {
+      "last30": "Son 30 gün",
+      "gmail": "Gmail",
+      "withFiles": "Ekli"
+    },
+    "answer": "Cevap",
+    "source": "{from} · {date}",
+    "addToCalendar": "Takvime ekle",
+    "answerLabel": "Cevap: {answer} Kaynak {from}, {date}.",
+    "count": {
+      "one": "1 eşleşen e-posta",
+      "many": "{n} eşleşen e-posta"
+    },
+    "noClearAnswer": "Net bir cevap bulamadım. En yakın e-postalar şunlar.",
+    "empty": "Eşleşen e-posta yok.",
+    "start": "E-postalarınla ilgili bir soru sor.",
+    "searching": "Arıyorum…",
+    "error": "E-postalarında arama yapılamadı.",
+    "retry": "Tekrar dene",
+    "rowLabel": "{from}, {snippet}, {date}",
+    "openHint": "E-postayı posta uygulamanda açar",
+    "added": "Takvimine eklendi.",
+    "clash": "Eklenmedi: “{with}” ile çakışıyor.",
+    "blocked": "Bunu yapamam: {reason}.",
+    "openInMail": "Canlı uygulamada bu, e-postayı posta uygulamanda açar."
+  },
+  "routines": {
+    "header": "Rutinler",
+    "back": "Geri",
+    "heading": "Bir rutin fark ettim",
+    "inARow": "Bunu {n} {day} üst üste yaptın.",
+    "inWindow": "Bunu son {weeks} haftada {n} kez yaptın.",
+    "meal": {
+      "breakfast": "{day} kahvaltısı",
+      "lunch": "{day} öğle yemeği",
+      "dinner": "{day} akşam yemeği"
+    },
+    "step": {
+      "open": "{app} uygulamasını saat {time} civarında aç",
+      "pick": "{options} seç",
+      "spend": "{min} ile {max} arası harca",
+      "add": "{item} ekle"
+    },
+    "or": " ya da ",
+    "stepsLabel": "Rutinin adımları",
+    "ifAutomate": "Otomatikleştirirsen",
+    "explain": "Her {day} saat {time} her zamanki siparişini öneririm. Tek dokunuşla onaylarsın.",
+    "automate": "Otomatikleştir",
+    "notNow": "Şimdi değil",
+    "automated": "{name} otomatikleştirildi.",
+    "hidden": "30 gün boyunca gizlendi.",
+    "loading": "Rutinler aranıyor…",
+    "none": "Şu an önerecek bir rutin yok. Fark edince haber veririm.",
+    "error": "Rutinler yüklenemedi.",
+    "retry": "Tekrar dene",
+    "automateError": "Otomatikleştirilemedi. Tekrar dene."
+  },
+  "workflows": {
+    "header": "İş akışları",
+    "back": "Geri",
+    "heading": {
+      "one": "1 öğrenilmiş iş akışı",
+      "many": "{n} öğrenilmiş iş akışı"
+    },
+    "subtitle": "Yalnızca senin izin verdiğin şekilde çalışırlar.",
+    "trigger": {
+      "weeklyOrder": "{when} · siparişini önerir",
+      "monthly": "Her ayın {day}",
+      "lowStock": "{item} bitmek üzereyken",
+      "manual": "Sen isteyince"
+    },
+    "tag": {
+      "paused": "Duraklatıldı",
+      "ran": "{n} kez çalıştı",
+      "ranOnce": "1 kez çalıştı",
+      "notRun": "Henüz çalışmadı",
+      "asks": "Ödemeden önce sorar",
+      "under": "{amount} altı"
+    },
+    "switchLabel": "{name} açık",
+    "toastOn": "Açıldı.",
+    "toastPaused": "Duraklatıldı.",
+    "toggleError": "Değiştirilemedi. Tekrar dene.",
+    "teach": "Yenisini öğret",
+    "mic": "Bir iş akışını sesle anlat",
+    "micStop": "Dinlemeyi durdur",
+    "listening": "Dinliyorum…",
+    "openDetails": "{name} adımlarını göster",
+    "stepsTitle": "Adımlar",
+    "close": "Kapat",
+    "loading": "İş akışları yükleniyor…",
+    "empty": "Henüz iş akışı yok. Bana bir tane öğret.",
+    "error": "İş akışları yüklenemedi.",
+    "retry": "Tekrar dene"
+  },
+  "teach": {
+    "close": "Sil ve kapat",
+    "recording": "Kaydediliyor {time}",
+    "paused": "Duraklatıldı {time}",
+    "title": "Bir kez göster",
+    "subtitle": "Her zamanki gibi yap. Adımları izlerim, şifrelerini asla.",
+    "whatISaw": "Gördüklerim",
+    "now": "şimdi",
+    "waiting": "İlk adımını bekliyorum…",
+    "stepsLabel": "Şu ana kadarki adımlar: {steps}. Şimdi: {current}",
+    "passwordNote": "Şifre alanları benden gizlenir.",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "finish": "Bitir",
+    "discard": "Sil",
+    "a11y": {
+      "started": "Kayıt başladı.",
+      "paused": "Kayıt duraklatıldı.",
+      "resumed": "Kayıt devam ediyor."
+    },
+    "stopped": "Kayıt durdu. Adımların kaydedildi.",
+    "name": {
+      "title": "Bu iş akışına ad ver",
+      "placeholder": "örn. Kahve yenileme",
+      "label": "İş akışı adı",
+      "save": "Kaydet",
+      "back": "Geri",
+      "mic": "Adını söyle",
+      "micStop": "Dinlemeyi durdur",
+      "empty": "Bir ad ver."
+    },
+    "discardSheet": {
+      "title": "Bu adımlar silinsin mi?",
+      "body": "Hiçbir şey kaydedilmeyecek.",
+      "yes": "Sil",
+      "no": "Kayda devam et"
+    },
+    "saveError": "Kaydedilemedi. Tekrar dene.",
+    "starting": "Kayıt başlatılıyor…",
+    "startError": "Kayıt başlatılamadı.",
+    "retry": "Tekrar dene",
+    "saved": "{name} kaydedildi."
   }
 }

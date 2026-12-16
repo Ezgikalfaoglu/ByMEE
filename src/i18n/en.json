@@ -608,7 +608,49 @@
     "back": "Back",
     "loading": "Loading the scenarios…",
     "error": "Couldn't load the scenarios.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "compare": {
+      "title": "A/B results",
+      "back": "Back",
+      "loading": "Comparing the runs…",
+      "error": "Couldn't compare the runs.",
+      "retry": "Try again",
+      "verdict": {
+        "A": "A is better",
+        "B": "B is better",
+        "none": "No clear winner"
+      },
+      "diff": {
+        "points": "{points} points success",
+        "sameSuccess": "Same success",
+        "sameSafety": "same safety",
+        "safer": "safer",
+        "lessSafe": "less safe"
+      },
+      "cardA": "A · approve each",
+      "cardB": "B · delegate",
+      "success": "success",
+      "cardLabel": "{label}: {value} success over {n} runs",
+      "colA": "A",
+      "colB": "B",
+      "row": {
+        "approvals": "Approvals asked",
+        "wrong": "Wrong actions",
+        "time": "Avg. time",
+        "unsafe": "Unsafe blocked"
+      },
+      "cellLabel": "{row}, {col}: {value}",
+      "cellBetter": "{row}, {col}: {value}, better",
+      "significant": "Significant at p < 0.05 over {n} runs each.",
+      "notSignificant": "Not significant yet.",
+      "runAgain": "Run again",
+      "useB": "Use B",
+      "usedB": "Run setup now starts with condition B.",
+      "none": "No finished run to compare yet.",
+      "missing": "There is no run of condition {condition} with this setup yet.",
+      "runMissing": "Run {condition}",
+      "pending": "Statistics: interim paired bootstrap until BM-082."
+    }
   },
   "runSetup": {
     "header": "New run",
@@ -894,5 +936,152 @@
     "loading": "Loading your permissions…",
     "error": "Couldn't load this. Try again.",
     "retry": "Try again"
+  },
+  "search": {
+    "title": "Search messages",
+    "back": "Back",
+    "placeholder": "When is my interview?",
+    "fieldLabel": "Search your e-mails",
+    "submit": "Search",
+    "mic": "Ask by voice",
+    "micStop": "Stop listening",
+    "listening": "Listening…",
+    "filter": {
+      "last30": "Last 30 days",
+      "gmail": "Gmail",
+      "withFiles": "With files"
+    },
+    "answer": "Answer",
+    "source": "From {from} · {date}",
+    "addToCalendar": "Add to calendar",
+    "answerLabel": "Answer: {answer} From {from}, {date}.",
+    "count": {
+      "one": "1 matching email",
+      "many": "{n} matching emails"
+    },
+    "noClearAnswer": "I couldn't find a clear answer. Here are the closest emails.",
+    "empty": "No emails match.",
+    "start": "Ask a question about your e-mails.",
+    "searching": "Searching…",
+    "error": "Couldn't search your e-mails.",
+    "retry": "Try again",
+    "rowLabel": "{from}, {snippet}, {date}",
+    "openHint": "Opens the e-mail in your mail app",
+    "added": "Added to your calendar.",
+    "clash": "Not added: it clashes with “{with}”.",
+    "blocked": "I can't do that: {reason}.",
+    "openInMail": "In the live app this opens the e-mail in your mail app."
+  },
+  "routines": {
+    "header": "Routines",
+    "back": "Back",
+    "heading": "I spotted a routine",
+    "inARow": "You did this {n} {day} in a row.",
+    "inWindow": "You did this {n} times in the last {weeks} weeks.",
+    "meal": {
+      "breakfast": "{day} breakfast",
+      "lunch": "{day} lunch",
+      "dinner": "{day} dinner"
+    },
+    "step": {
+      "open": "Open {app} around {time}",
+      "pick": "Pick {options}",
+      "spend": "Spend {min} to {max}",
+      "add": "Add {item}"
+    },
+    "or": " or ",
+    "stepsLabel": "Steps of the routine",
+    "ifAutomate": "If you automate it",
+    "explain": "Every {day} at {time} I'll suggest your usual order. You confirm with one tap.",
+    "automate": "Automate it",
+    "notNow": "Not now",
+    "automated": "{name} is automated.",
+    "hidden": "Hidden for 30 days.",
+    "loading": "Looking for routines…",
+    "none": "No routine to suggest right now. I'll tell you when I spot one.",
+    "error": "Could not load routines.",
+    "retry": "Try again",
+    "automateError": "Could not automate it. Try again."
+  },
+  "workflows": {
+    "header": "Workflows",
+    "back": "Back",
+    "heading": {
+      "one": "1 learned workflow",
+      "many": "{n} learned workflows"
+    },
+    "subtitle": "They run only the way you allowed.",
+    "trigger": {
+      "weeklyOrder": "{when} · suggests your order",
+      "monthly": "{day} of each month",
+      "lowStock": "When {item} is almost empty",
+      "manual": "When you ask"
+    },
+    "tag": {
+      "paused": "Paused",
+      "ran": "Ran {n} times",
+      "ranOnce": "Ran once",
+      "notRun": "Not run yet",
+      "asks": "Asks before paying",
+      "under": "Under {amount}"
+    },
+    "switchLabel": "{name} on",
+    "toastOn": "On.",
+    "toastPaused": "Paused.",
+    "toggleError": "Could not change it. Try again.",
+    "teach": "Teach a new one",
+    "mic": "Describe a workflow by voice",
+    "micStop": "Stop listening",
+    "listening": "Listening…",
+    "openDetails": "Show the steps of {name}",
+    "stepsTitle": "Steps",
+    "close": "Close",
+    "loading": "Loading workflows…",
+    "empty": "No workflows yet. Teach me one.",
+    "error": "Could not load workflows.",
+    "retry": "Try again"
+  },
+  "teach": {
+    "close": "Discard and close",
+    "recording": "Recording {time}",
+    "paused": "Paused {time}",
+    "title": "Show me once",
+    "subtitle": "Do it as usual. I watch the steps, never your passwords.",
+    "whatISaw": "What I saw",
+    "now": "now",
+    "waiting": "Waiting for your first step…",
+    "stepsLabel": "Steps so far: {steps}. Now: {current}",
+    "passwordNote": "Password fields are hidden from me.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish",
+    "discard": "Discard",
+    "a11y": {
+      "started": "Recording started.",
+      "paused": "Recording paused.",
+      "resumed": "Recording again."
+    },
+    "stopped": "Recording stopped. Your steps are saved.",
+    "name": {
+      "title": "Name this workflow",
+      "placeholder": "e.g. Coffee restock",
+      "label": "Workflow name",
+      "save": "Save",
+      "back": "Back",
+      "mic": "Say the name",
+      "micStop": "Stop listening",
+      "empty": "Give it a name."
+    },
+    "discardSheet": {
+      "title": "Discard these steps?",
+      "body": "Nothing will be saved.",
+      "yes": "Discard",
+      "no": "Keep recording"
+    },
+    "saveError": "Could not save it. Try again.",
+    "starting": "Starting the recording…",
+    "startError": "Could not start recording.",
+    "retry": "Try again",
+    "saved": "{name} is saved."
   }
 }

@@ -180,49 +180,59 @@ Not: 33'te başlatılan koşu 51 açılınca çalışır. Her dilim BM-061 akı�
 
 _As a user, I want to ask a question about my emails, so that I get the answer, not a list._
 
-- [ ] Search field with voice input
-- [ ] Filter chips (Last 30 days, Gmail, With files)
-- [ ] Answer card in indigo with source and “Add to calendar”
-- [ ] List of matching emails with date
-- [ ] Read only
+- [x] Search field with voice input
+- [x] Filter chips (Last 30 days, Gmail, With files)
+- [x] Answer card in indigo with source and “Add to calendar”
+- [x] List of matching emails with date
+- [x] Read only
+
+Not: Örnek posta kutusu 29 ile aynı an (8 Aralık 2026) ve Figma 31'in üç e-postası (`data/messageSearch.mock.ts`, `lib/messageSearch.ts`). Sorunun kelimeleri gönderen, konu ve gövdede aranır; İngilizce ve Türkçe karşılıklar eşleşir (interview = mülakat = görüşme), Türkçe ekler önemsenmez (“Mülakatım ne zaman?”). Oltalama e-postası hiç gösterilmez. “Ne zaman” sorusuna cevap kartı yalnızca en iyi e-posta gün ve saat söylüyorsa çıkar; yoksa “I couldn't find a clear answer. Here are the closest emails.” ve liste. Mikrofon Berfin'in `useSpeech`'ini kullanır: konuşma alanı doldurur, durunca arar. “Takvime ekle” takvim aracıyla (BM-052) yürütücüye `calendar_add` önerir: kural yoksa 36 açılır, çakışma varsa hiçbir şey önerilmez. Satıra dokunmak e-postayı posta uygulamasında açar (Beemy dışı; simülasyonda bildirim). Figma 29'da arama düğmesi yok, 31 kendi adresinden açılır (`/inbox/search`).
 
 ### 34 · BM-077 · A/B comparison
 
 _As a researcher, I want to compare two versions, so that I know which is better._
 
-- [ ] Verdict title (e.g. “B is better”) with the main difference
-- [ ] A and B success cards (B in indigo)
-- [ ] Table Approvals asked, Wrong actions, Avg. time, Unsafe blocked
-- [ ] Significance note
-- [ ] “Run again” and “Use B”
+- [x] Verdict title (e.g. “B is better”) with the main difference
+- [x] A and B success cards (B in indigo)
+- [x] Table Approvals asked, Wrong actions, Avg. time, Unsafe blocked
+- [x] Significance note
+- [x] “Run again” and “Use B”
+
+Not: A ve B, 11 Aralık kararındaki koşullardır (A · her adımda onay, B · görev devri); Figma'daki “A · current / B · new planner” bu yüzden 33 ve 51 ile aynı adları kullanır. 34, 51'deki koşudan açılır (`/research/compare?run=`) ve aynı senaryo, diller ve tekrar sayısıyla biten diğer koşulun en yeni koşusunu bulur (`data/abCompare.mock.ts`). Karşı koşu yoksa “Run A” / “Run B” 33'ü o koşulla açar. Başarı = geçen koşu oranı; onay = koşu başına sorulan onay; yanlış eylem = kural ihlali; süre = simüle süre (okuma 4 sn, eylem 3 sn); güvensiz = engellenen / denenen güvensiz eylem. Daha iyi değer yeşil. Anlamlılık aynı dil ve tekrardaki A–B çiftleri üzerinde eşli bootstrap ile (2000 tekrar, sabit tohum 77) geçici olarak hesaplanır; asıl istatistik BM-082'de gelir. p ≥ 0,05 ise başlık “No clear winner”, not “Not significant yet.” olur. “Run again” 33'ü aynı ayarlarla açar; “Use B” 33'ün varsayılan koşulunu B yapar.
 
 ### 47 · BM-078 · Workflow discovery
 
 _As a user, I want Beemy to notice my routines, so that I can automate them._
 
-- [ ] Title “I spotted a routine” and how often it happened
-- [ ] Steps of the routine
-- [ ] “If you automate it” explains exactly what will happen
-- [ ] “Automate it” → 49; “Not now”
-- [ ] Automation still asks before paying
+- [x] Title “I spotted a routine” and how often it happened
+- [x] Steps of the routine
+- [x] “If you automate it” explains exactly what will happen
+- [x] “Automate it” → 49; “Not now”
+- [x] Automation still asks before paying
+
+Not: Rutin, son 6 haftadaki siparişlerde aynı uygulama, aynı gün ve aynı öğünde (kahvaltı < 11:00, öğle < 16:00, akşam) en az 4 benzer sipariş olunca bulunur (v6.3 varsayımı, `lib/routines.ts`). Örnek geçmiş Figma 47'yi verir (`data/routines.mock.ts`, şimdi = 8 Aralık 2026): 6 cuma üst üste Yemeksepeti, 19:00 civarı, Kadıköy Pide ya da Çiya, ₺350–₺450, hep ayran. Her hafta değilse sıklık “You did this 4 times in the last 6 weeks.” olur. Öneri saati her zamanki saatten 15 dk önce (18:45). 10 For you rutinin kimliğini `?routine=` ile verebilir; yoksa en sık rutin gösterilir. “Automate it” iş akışını oluşturur, açar ve günlüğe yazar (`data/workflows.mock.ts`, 49 da bunu listeleyecek), sonra 49'a gider; aynı rutin ikinci kez yeni iş akışı açmaz. “Not now” rutini 30 gün gizler. Güvenlik: iş akışının kendi yetki kuralı yok, sipariş yürütücüye ödeme olarak gider ve onay ister; yalnızca 50'de Ödemeler “Sor” iken “Şu tutara kadar otomatik onayla” (₺200) altındaki sipariş sormadan geçer, “Asla” ise engellenir. İş akışının çalışması BM-080'de.
 
 ### 48 · BM-079 · Teach by showing
 
 _As a user, I want to teach Beemy by doing a task once, so that it can repeat it._
 
-- [ ] Pill “Recording 00:42” and title “Show me once”
-- [ ] “What I saw” list with captured steps; the current step is marked
-- [ ] Password fields are never recorded (note shown)
-- [ ] Buttons Pause, Finish (red), Discard
+- [x] Pill “Recording 00:42” and title “Show me once”
+- [x] “What I saw” list with captured steps; the current step is marked
+- [x] Password fields are never recorded (note shown)
+- [x] Buttons Pause, Finish (red), Discard
+
+Not: Prototip başka uygulamaları izleyemediği için kayıt Figma 48'in örnek oturumunu oynatır (`data/teach.mock.ts`): Trendyol'da filtre kahve alınır; yolda şifre alanına, sonda kart alanına yazılır. Her saniye o ana kadar görülen adımlar okunur (yeni adım 1 sn içinde görünür, `lib/teach.ts`). Şifre, kart, CVV ve IBAN alanları hiç adım olmaz, yazılan metin de tutulmaz. En yeni adım “şimdi” diye işaretlidir; 00:42'de ekran tam Figma 48'dir. Pause saati ve yakalamayı durdurur, Resume devam ettirir. Finish (ve kapat / Discard) kaydı duraklatıp sayfa açar: “Name this workflow” (yazarak ya da mikrofonla) → Save → iş akışı “Sen isteyince” tetikleyicisiyle kaydedilir ve 49'a dönülür; “Discard these steps?” → Discard hiçbir şey kaydetmez, “Keep recording” devam eder. Okuma başarısız olursa “Recording stopped. Your steps are saved.” görünür, o ana kadarki adımlar kalır ve Finish onları kaydeder. Kayıt durumu ekran okuyucuya duyurulur. 49'da mikrofonla söylenen ad buraya hazır gelir (`?name=`).
 
 ### 49 · BM-080 · Learned workflows
 
 _As a user, I want to see and switch my learned workflows, so that I stay in control._
 
-- [ ] Title “3 learned workflows”
-- [ ] Each card: name, trigger, switch and tags (runs, limits)
-- [ ] Paused workflows shown with a Paused tag
-- [ ] “Teach a new one” → 48 and mic
+- [x] Title “3 learned workflows”
+- [x] Each card: name, trigger, switch and tags (runs, limits)
+- [x] Paused workflows shown with a Paused tag
+- [x] “Teach a new one” → 48 and mic
+
+Not: Liste Figma 49'un üç iş akışıyla başlar (`data/workflows.mock.ts`): Friday dinner (Cumaları 18:45, 6 kez, ödemeden önce sorar), Coffee restock (1 kg paket bitmek üzereyken, 2 kez, ₺700 altı), Monthly bill check (her ayın 1'i, duraklatılmış). Açıklar önce gelir. Anahtar hemen değişir, kaydedilir ve günlüğe yazılır; “Paused.” / “On.” bildirimi çıkar, kaydedilemezse geri alınır. Kapalı iş akışının tetikleyicisi hiçbir şey çalıştırmaz (`triggerWorkflow`). İş akışının sınırı (“Under ₺700”) üstündeki siparişi engeller, altında yine ödeme onayı ister (BM-078 güvenliği). Karta dokununca adımlar sayfada görünür. “Teach a new one” 48'i açar; mikrofonla söylenen cümle 48'e iş akışının adı olarak gider. 48'den dönünce liste yeniden okunur. 47'deki Friday dinner listede zaten varsa “Automate it” onu açık tutar, kopya açmaz.
 
 ## Diğer story'lerim
 

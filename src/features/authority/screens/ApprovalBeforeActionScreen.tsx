@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useI18n } from '@/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, StateView } from '@/components';
 import { isServiceError } from '@/services';
@@ -26,6 +26,11 @@ import { approveAction, cancelAction, getAction, recheckAction } from '../data/a
 import { isApproveCommand } from '../lib/voiceCommands';
 import type { Approval } from '@/execution/types';
 import type { ApprovalRequest } from '../types';
+
+/** The sheet follows the finger while it is dragged down. */
+const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
+/** Dragged further than this (or flicked down) = Cancel. */
+const CLOSE_DISTANCE = 80;
 
 /** A check older than this is repeated before the sheet is usable (§3 Freshness). */
 export const FRESH_FOR_MS = 5 * 60 * 1000;
@@ -150,16 +155,22 @@ export function ApprovalBeforeActionScreen({
     if (isApproveCommand(partial, action.kind)) void approve('voice', partial);
   }, [partial, action, approve]);
 
-  // Swipe the handle down = Cancel.
+  // Swipe the top of the sheet down = Cancel. The grab area is the full width and 32 px tall (the 5 px
+  // handle alone could not be caught on a phone), and the sheet follows the finger.
+  const dragY = useRef(new Animated.Value(0)).current;
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 8,
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+        onPanResponderMove: (_e, g) => dragY.setValue(Math.max(0, g.dy)),
         onPanResponderRelease: (_e, g) => {
-          if (g.dy > 60) void cancel();
+          if (g.dy > CLOSE_DISTANCE || g.vy > 0.8) void cancel();
+          else Animated.spring(dragY, { toValue: 0, useNativeDriver: false }).start();
         },
+        onPanResponderTerminate: () => Animated.spring(dragY, { toValue: 0, useNativeDriver: false }).start(),
       }),
-    [cancel],
+    [cancel, dragY],
   );
 
   let sheetBody;
@@ -226,12 +237,14 @@ export function ApprovalBeforeActionScreen({
   }
 
   const sheet = (
-    <SafeAreaView edges={['bottom']} style={styles.sheet} testID="approval-sheet">
-      <View style={styles.handle} {...pan.panHandlers} accessibilityLabel={t.cancel} accessibilityRole="adjustable" accessibilityHint="Swipe down to cancel" />
+    <AnimatedSafeAreaView edges={['bottom']} style={[styles.sheet, { transform: [{ translateY: dragY }] }]} testID="approval-sheet">
+      <View style={styles.grab} {...pan.panHandlers} testID="approval-sheet-grab" accessibilityLabel={t.cancel} accessibilityRole="adjustable" accessibilityHint="Swipe down to cancel">
+        <View style={styles.handle} />
+      </View>
       <ScrollView style={styles.sheetScrollView} contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled" bounces={false}>
         {sheetBody}
       </ScrollView>
-    </SafeAreaView>
+    </AnimatedSafeAreaView>
   );
 
   if (asSheet) {
@@ -303,6 +316,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  grab: { alignSelf: 'stretch', height: 32, marginTop: -12, marginBottom: -8, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(107,104,128,0.4)' },
   question: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 31, letterSpacing: -0.56, color: colors.ink, textAlign: 'center' },
   summary: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: 'center' },

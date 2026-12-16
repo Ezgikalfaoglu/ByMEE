@@ -63,6 +63,21 @@ describe('33 · Run setup (BM-069)', () => {
     expect(run.slots).toHaveLength(6);
   });
 
+  it('opened from 34 with a setup (condition, languages, repetitions), it starts that setup', async () => {
+    await render(
+      <I18nProvider initialLang="en">
+        <RunSetupScreen scenarioId="KAR-01" initial={{ condition: 'A', langs: ['tr'], repetitions: 3 }} {...props} />
+      </I18nProvider>,
+    );
+    await act(async () => {});
+    expect(screen.getByRole('radio', { name: 'A · approve each' }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Türkçe' }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText('3 runs')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Start 3 runs of / }));
+    await waitFor(() => expect(props.onStarted).toHaveBeenCalled());
+    expect(props.onStarted.mock.calls[0][0].config).toMatchObject({ scenarioId: 'KAR-01', condition: 'A', langs: ['tr'], repetitions: 3 });
+  });
+
   it('"Change" goes back to the library with this scenario', async () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: /^Change the scenario/ }));
