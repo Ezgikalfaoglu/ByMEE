@@ -14,3 +14,8 @@ enabled = true
 # Google OAuth client (Google Cloud project beemy-demo, Web application). Not a secret.
 # Callback: https://beemy-server.selinezgikal.workers.dev/auth/google/callback
 GOOGLE_CLIENT_ID = "167398739013-odlubh01lslh3vqf5o0nrpbr1l58g2mk.apps.googleusercontent.com"
+
+# BM-091: Google refresh tokens, kept only on the server (never in the app). The id is not a secret.
+[[kv_namespaces]]
+binding = "GOOGLE_TOKENS"
+id = "effe6e0b16374b449046a4ccd479354a"
