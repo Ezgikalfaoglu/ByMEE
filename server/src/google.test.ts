@@ -173,6 +173,7 @@ describe('sign-in', () => {
     const state = new URL(((await res.json()) as { authUrl: string }).authUrl).searchParams.get('state')!;
     const back = await s.call(`/auth/google/callback?state=${state}&code=bad-code`);
     expect(back.status).toBe(502);
+    expect(await back.text()).toContain('(invalid_grant)');
     expect([...s.data.keys()].some((k) => k.startsWith('refresh:'))).toBe(false);
   });
 

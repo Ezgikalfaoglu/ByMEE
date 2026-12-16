@@ -228,8 +228,10 @@ async function googleCallback(request: Request, env: Env, deps: Deps): Promise<R
   let tokens: Awaited<ReturnType<typeof exchangeCode>>;
   try {
     tokens = await exchangeCode(g.fetch, g.config, code);
-  } catch {
-    return page(502, 'Google did not finish the sign-in. Try again from the app.', 'Google girişi tamamlanmadı. Uygulamadan tekrar deneyin.');
+  } catch (e) {
+    // Only Google's fixed error word (e.g. invalid_client = the client secret on the server is wrong).
+    const code = /\(([a-z_]{3,40}|\d{3})\)$/.exec((e as Error).message)?.[1] ?? 'unknown';
+    return page(502, `Google did not finish the sign-in (${code}). Try again from the app.`, `Google girişi tamamlanmadı (${code}). Uygulamadan tekrar deneyin.`);
   }
   await g.store.put(keys.refresh(sid), tokens.refreshToken);
   await g.store.put(keys.access(sid), tokens.accessToken, { expirationTtl: Math.max(60, tokens.expiresIn - 60) });

@@ -57,6 +57,9 @@ export function authUrl(config: GoogleConfig, state: string): string {
   return `${AUTH_URL}?${q.toString()}`;
 }
 
+/** Google's error code ("invalid_client", "invalid_grant", …): a fixed word, safe to show and log. */
+export const googleCode = (x: unknown) => (typeof x === 'string' && /^[a-z_]{3,40}$/.test(x) ? x : null);
+
 type TokenAnswer = { access_token?: string; refresh_token?: string; expires_in?: number; error?: string };
 
 async function tokenCall(fetch: Fetch, params: Record<string, string>): Promise<TokenAnswer & { status: number }> {
@@ -78,7 +81,7 @@ export async function exchangeCode(fetch: Fetch, config: GoogleConfig, code: str
     redirect_uri: config.redirectUri,
     grant_type: 'authorization_code',
   });
-  if (!t.refresh_token || !t.access_token) throw new GoogleError('google_error', 502, `Google did not give a token (${t.error ?? t.status})`);
+  if (!t.refresh_token || !t.access_token) throw new GoogleError('google_error', 502, `Google did not give a token (${googleCode(t.error) ?? t.status})`);
   return { refreshToken: t.refresh_token, accessToken: t.access_token, expiresIn: t.expires_in ?? 3600 };
 }
 
