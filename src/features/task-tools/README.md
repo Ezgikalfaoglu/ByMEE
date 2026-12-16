@@ -163,10 +163,12 @@ _As a user, I want one place for all permissions, so that I can change them anyt
 
 _As a researcher, I want every step of a run, so that I can check violations and timing._
 
-- [ ] Title “Run #24” and “18 of 20 passed” with scenario and version
-- [ ] Tabs Steps, Simulator, Metrics
-- [ ] Steps with time, result and blocked steps in red
-- [ ] “Export JSON” and “Compare runs” (→ 34)
+- [x] Title “Run #24” and “18 of 20 passed” with scenario and version
+- [x] Tabs Steps, Simulator, Metrics
+- [x] Steps with time, result and blocked steps in red
+- [x] “Export JSON” and “Compare runs” (→ 34)
+
+Not: 33'te başlatılan koşu 51 açılınca çalışır. Her dilim BM-061 akış sürücüsünden geçer (`eval/e2e/flow.ts`: ayrıştırıcı, araçlar, senaryonun yetkisiyle yürütücü, simülatör, puanlama). Ajan betikleri `eval/e2e/scripts.ts`'te: KAR-01, TAS-01, YAZ-01 tam puanlanır (kararlar, kural ihlalleri, bitiş durumu); diğer senaryolar betik gelene kadar referans betikle çalışır ve sadece kararlar kontrol edilir (ekranda yazar). Simüle kullanıcı yetki içindeki isteğe evet, yeni yetki isteğine hayır der; gerçek kullanıcı seçiliyse koşu ilk istekte “Seni bekliyor”da durur. Süreler simüle edilir (okuma 4 sn, eylem 3 sn). Koşular şimdilik bellekte tutulur, uygulama kapanınca silinir. Koşu bitince yürütücü ve A/B anahtarı sıfırlanır; simülatör dünyası koşunun tohumunda kalır.
 
 ### 31 · BM-076 · Message search
 

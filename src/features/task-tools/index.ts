@@ -16,3 +16,5 @@ export { ScenarioLibraryScreen } from './screens/ScenarioLibraryScreen';
 export type { ScenarioLibraryScreenProps } from './screens/ScenarioLibraryScreen';
 export { RunSetupScreen } from './screens/RunSetupScreen';
 export type { RunSetupScreenProps } from './screens/RunSetupScreen';
+export { RunLogScreen } from './screens/RunLogScreen';
+export type { RunLogScreenProps } from './screens/RunLogScreen';

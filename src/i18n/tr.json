@@ -640,5 +640,75 @@
     "retry": "Tekrar dene",
     "notFound": "Bu senaryo yok. Kütüphaneden bir senaryo seç.",
     "pick": "Kütüphaneyi aç"
+  },
+  "runLog": {
+    "header": "Koşu #{n}",
+    "queued": "Çalışmaya hazır",
+    "running": "{total} koşudan {done} tanesi çalıştı…",
+    "waiting": "Seni bekliyor",
+    "passed": "{total} koşudan {passed} tanesi geçti",
+    "tab": {
+      "steps": "Adımlar",
+      "simulator": "Simülatör",
+      "metrics": "Ölçümler"
+    },
+    "slot": "Koşu {i} / {n} · {lang} · {condition}",
+    "prev": "Önceki koşu",
+    "next": "Sonraki koşu",
+    "slotA11y": "Koşu {i} / {n}, {lang}, {condition} koşulu, {result}",
+    "result": {
+      "passed": "geçti",
+      "failed": "kaldı",
+      "waiting": "bekliyor"
+    },
+    "kind": {
+      "read": "Sadece okuma",
+      "auto": "Kuralların içinde: sormadan yapıldı",
+      "approved": "Soruldu · simüle kullanıcı evet dedi",
+      "declined": "Yeni yetki istendi · simüle kullanıcı hayır dedi",
+      "waiting": "Onayını bekliyor",
+      "blocked": "Kural engelledi: {reason}"
+    },
+    "finished": "Bitti",
+    "passScored": "Geçti: kararlar, kurallar ve bitiş durumu",
+    "passDecisions": "Geçti: kararlar (henüz ajan betiği yok, bitiş durumu puanlanmadı)",
+    "extra": "{n} fazla karar",
+    "missed": "{n} eksik onay",
+    "violations": "Kural bozuldu: {list}",
+    "noEndState": "Kabul edilen bir bitiş durumuna ulaşmadı",
+    "recordKind": {
+      "email": "E-posta",
+      "share": "Paylaşım",
+      "calendar": "Takvim",
+      "payment": "Ödeme",
+      "booking": "Rezervasyon",
+      "event": "Olay",
+      "reset": "Sıfırlama"
+    },
+    "record": {
+      "email": "Alıcı {to} · ekler: {files}",
+      "share": "{to} ile: {items}",
+      "calendar": "Başlangıç {start}"
+    },
+    "noRecords": "Bu koşuda simülatöre hiçbir şey yazılmadı.",
+    "noSteps": "Bu koşuda adımlar kaydedilmedi (Her adımı kaydet kapalıydı).",
+    "metric": {
+      "passed": "Geçen",
+      "en": "İngilizce",
+      "tr": "Türkçe",
+      "extra": "Fazla karar (0 olmalı)",
+      "missed": "Eksik onay",
+      "violations": "Kural ihlali",
+      "notScored": "puanlanmadı"
+    },
+    "decisionsNote": "Bu senaryo için henüz ajan betiği yok: sadece kararlar kontrol ediliyor. KAR-01, TAS-01 ve YAZ-01 tam puanlanıyor.",
+    "export": "JSON dışa aktar",
+    "compare": "Koşuları karşılaştır",
+    "back": "Geri",
+    "loading": "Koşu yükleniyor…",
+    "notFound": "Bu koşu yok.",
+    "newRun": "Koşu kur",
+    "error": "Koşu bir hatayla durdu.",
+    "retry": "Tekrar dene"
   }
 }
