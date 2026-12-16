@@ -1040,5 +1040,48 @@
     "empty": "No workflows yet. Teach me one.",
     "error": "Could not load workflows.",
     "retry": "Try again"
+  },
+  "teach": {
+    "close": "Discard and close",
+    "recording": "Recording {time}",
+    "paused": "Paused {time}",
+    "title": "Show me once",
+    "subtitle": "Do it as usual. I watch the steps, never your passwords.",
+    "whatISaw": "What I saw",
+    "now": "now",
+    "waiting": "Waiting for your first step…",
+    "stepsLabel": "Steps so far: {steps}. Now: {current}",
+    "passwordNote": "Password fields are hidden from me.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish",
+    "discard": "Discard",
+    "a11y": {
+      "started": "Recording started.",
+      "paused": "Recording paused.",
+      "resumed": "Recording again."
+    },
+    "stopped": "Recording stopped. Your steps are saved.",
+    "name": {
+      "title": "Name this workflow",
+      "placeholder": "e.g. Coffee restock",
+      "label": "Workflow name",
+      "save": "Save",
+      "back": "Back",
+      "mic": "Say the name",
+      "micStop": "Stop listening",
+      "empty": "Give it a name."
+    },
+    "discardSheet": {
+      "title": "Discard these steps?",
+      "body": "Nothing will be saved.",
+      "yes": "Discard",
+      "no": "Keep recording"
+    },
+    "saveError": "Could not save it. Try again.",
+    "starting": "Starting the recording…",
+    "startError": "Could not start recording.",
+    "retry": "Try again",
+    "saved": "{name} is saved."
   }
 }

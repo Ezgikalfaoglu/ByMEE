@@ -38,3 +38,5 @@ export { WorkflowDiscoveryScreen } from './screens/WorkflowDiscoveryScreen';
 export type { WorkflowDiscoveryScreenProps } from './screens/WorkflowDiscoveryScreen';
 export { LearnedWorkflowsScreen } from './screens/LearnedWorkflowsScreen';
 export type { LearnedWorkflowsScreenProps } from './screens/LearnedWorkflowsScreen';
+export { TeachByShowingScreen } from './screens/TeachByShowingScreen';
+export type { TeachByShowingScreenProps } from './screens/TeachByShowingScreen';

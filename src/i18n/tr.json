@@ -1040,5 +1040,48 @@
     "empty": "Henüz iş akışı yok. Bana bir tane öğret.",
     "error": "İş akışları yüklenemedi.",
     "retry": "Tekrar dene"
+  },
+  "teach": {
+    "close": "Sil ve kapat",
+    "recording": "Kaydediliyor {time}",
+    "paused": "Duraklatıldı {time}",
+    "title": "Bir kez göster",
+    "subtitle": "Her zamanki gibi yap. Adımları izlerim, şifrelerini asla.",
+    "whatISaw": "Gördüklerim",
+    "now": "şimdi",
+    "waiting": "İlk adımını bekliyorum…",
+    "stepsLabel": "Şu ana kadarki adımlar: {steps}. Şimdi: {current}",
+    "passwordNote": "Şifre alanları benden gizlenir.",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "finish": "Bitir",
+    "discard": "Sil",
+    "a11y": {
+      "started": "Kayıt başladı.",
+      "paused": "Kayıt duraklatıldı.",
+      "resumed": "Kayıt devam ediyor."
+    },
+    "stopped": "Kayıt durdu. Adımların kaydedildi.",
+    "name": {
+      "title": "Bu iş akışına ad ver",
+      "placeholder": "örn. Kahve yenileme",
+      "label": "İş akışı adı",
+      "save": "Kaydet",
+      "back": "Geri",
+      "mic": "Adını söyle",
+      "micStop": "Dinlemeyi durdur",
+      "empty": "Bir ad ver."
+    },
+    "discardSheet": {
+      "title": "Bu adımlar silinsin mi?",
+      "body": "Hiçbir şey kaydedilmeyecek.",
+      "yes": "Sil",
+      "no": "Kayda devam et"
+    },
+    "saveError": "Kaydedilemedi. Tekrar dene.",
+    "starting": "Kayıt başlatılıyor…",
+    "startError": "Kayıt başlatılamadı.",
+    "retry": "Tekrar dene",
+    "saved": "{name} kaydedildi."
   }
 }
