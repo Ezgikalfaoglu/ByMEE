@@ -379,3 +379,78 @@ Route `/profile` · Mascot: Welcome, original colour
 
 - **Real brand names in Figma:** Some frames use real company names (e.g. a real bus company on 19 and 37). The rule is "no real person, business or account data". In code and mock data, use synthetic names.
 - **Must have lines:** Each owner checks their stories above against the Google Doc this sprint and adds what is missing.
+
+### Sprint 8 — Melike and shared pilot contribution
+
+#### BM-064 · Evaluation summary · Melike · screen 17
+
+Route: `/research/summary` · Figma: 17 · BM-064 · Evaluation summary · Melike
+
+- [x] Show the main correct-outcome percentage with the number of test runs.
+- [x] Show Approvals asked, Unsafe actions blocked, Avg. time and User trust cards. Unrecorded measurements remain unknown.
+- [x] Show a percentage bar for each represented scenario domain.
+- [ ] Production runner connection pending. The adapter and scoring are tested against deterministic flow records; no Figma example numbers are seeded.
+- [x] Show the Comparing mascot, synthetic-data label, EN/TR text, back navigation and loading, empty and retryable error states.
+- **Test:** Given recorded runs, when the summary opens, then the cards and domain rates reflect the records. Given no records or a failed request, show the appropriate state and allow refresh or retry.
+
+#### BM-065 · Error, loading and empty states · Melike
+
+- [ ] Check loading, error and empty states on data-backed Melike screens, including evaluation summary.
+- [ ] Show localized EN/TR messages and retry failed requests where applicable.
+- [ ] Handle missing learned facts, sources and rules without crashing; keep available actions accessible.
+- [ ] Audit other owners' screens and report gaps to their owners before changing shared components.
+- **Test:** Given no sources or rules, open the relevant screen and verify the empty message; given a failed evaluation request, retry and verify recovery.
+
+#### BM-063 · Pilot runs and fixes · Melike contribution
+
+Automated screen pilot using synthetic fixtures and the existing Jest test environment. No participant study was conducted. Device and full research-run verification remain pending.
+
+| Scenario | Expected | Actual |
+|---|---|---|
+| Welcome, signup, verify, permissions and onboarding | Correct route transitions, validation and honest simulated auth states | Passed in `pilotFlows.test.tsx` with real routes in EN and TR, plus `AuthFlowScreen.test.tsx` |
+| Profile and personalization | Filter, correct and forget facts; respect approval and source states; switch language | Passed in `personalizationScreens.test.tsx` |
+| Restart and language persistence | Saved language and completed setup survive restart | Passed in `deviceStorage.test.tsx` |
+| Evaluation summary | Recorded data, EN/TR, empty, error and retry | Covered by `EvaluationSummaryScreen.test.tsx` and `summary.test.ts`; synthetic test fixtures only |
+| Missing profile data | Empty sources, rules and learned categories remain usable | Passed in `emptyStates.test.tsx` |
+
+The evaluation runner's persisted run source and participant trust measurements are not yet connected. Other owners' pilot responsibilities remain open.
+
+BM-065 source audit found state handling in Eda’s implemented task screens and Berfin’s authority screens. The voice assistant uses local error handling. Research run routes and several other routes still use ComingSoon; their owners must complete those flows and connect recorded results. No other owner’s screens or shared components were edited. Device checks remain pending.
+
+#### Sprint 8 verification and ownership audit
+
+BM-064: eval/e2e/flow.ts exports runFlow, which returns simulator records, approval requests, blocked steps and a matched end state. It is a deterministic scripted test driver, without a model or persistent run repository. eval/schema/scenario.ts supplies end-state and forbidden-action checks. The UI adapter accepts these records through evaluationRunFromFlow; the summary recomputes correctness against the scenario contract and aggregates by domain. Missing measurements remain unknown. Blocked steps alone do not establish unsafe-action counts. Tests use synthetic flow evidence and explicit measurement fixtures.
+
+The research runner owner must provide a durable source and register it with setEvaluationRunSource. Each record needs a unique id, scenario id, language, outcome, user-facing message, simulator records and approval count. Asked outcomes need the question topic. Unsafe-block counts, duration and participant trust must be supplied only when measured. The existing driver does not provide participant trust or a user-facing report. Until a source is registered, the screen correctly shows the empty state. The research run routes still use placeholders.
+
+BM-065 source audit of Melike screens (01–17):
+
+| Screen | Applicable handling and evidence |
+|---|---|
+| 01 Welcome | Static entry and navigation, no asynchronous data to load. |
+| 02 Language | Immediate language change; failed device persistence shows a retry and prevents Continue. |
+| 03 Sign up | Field validation, busy and unavailable states; simulated service only. |
+| 04 Verify | Validation, countdown and honest unavailable resend response. |
+| 05 Log in | Validation, service failure and setup-save retry; provider retry stays with provider. |
+| 06 Forgot password | Validation, service failure and simulated confirmation. |
+| 07 Permissions | Synchronous choices, no real account connection. |
+| 08 Voice intro | Unavailable recording explained; text fallback and setup-save retry. |
+| 09 Home | Synchronous prototype summary; no network request. |
+| 10 For you | No-source and no-suggestion states; failed review or approval is reported. |
+| 11 Profile | Synchronous profile and navigation. |
+| 12 What I learned | Empty categories and failed stale-item correction/forget feedback. |
+| 13 Decision twin | Synchronous synthetic ranking and sliders. |
+| 14 Connected sources | Empty list, connection limitations, confirmation and missing-source feedback. |
+| 15 Rules | Empty list, text creation, unavailable voice and missing-rule feedback. |
+| 16 Settings | Language-save retry, export failure and explicit unavailable account deletion. |
+| 17 Evaluation summary | Loading, empty/refresh, error/retry, invalid records and measured values. |
+
+Automated tests cover representative state transitions in both languages, local persistence failure/retry, stale data, evaluation scoring and the scripted onboarding pilot. Browser inspection at 375 px covered the modified screens in English and Turkish, including the summary empty/loading state. Web inspection does not verify native safe areas, keyboard, screen readers or Dynamic Type. Error UI is covered by automated tests; native visual verification remains pending.
+
+Other owners: implemented task and authority screens were inspected for state handling. Research library/setup/run routes still expose placeholders and require their owners to connect data and states. No other owner's screen implementation was changed.
+
+BM-063 is an automated pilot of synthetic flows. No participant study, live model evaluation or participant trust measurement was performed. The team must run and document those separately if required.
+
+Final verification: TypeScript, Expo web export and git diff --check passed. One full Jest run passed 73 suites / 728 tests. A second full run passed 71 of 73 suites and 725 of 728 tests; ComparisonScreen and RecommendationsScreen failed intermittently while still loading. An isolated run of those two suites failed 2 of 17 tests, and the unchanged baseline also failed 4 of 17. These other-owner tests and screens remain unchanged. Their asynchronous test timing requires owner follow-up.
+
+The 375 px browser check also exposed the Turkish For you heading touching the mascot. The heading now wraps within the existing header, and the English and Turkish views were inspected again.

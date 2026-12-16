@@ -27,6 +27,18 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     const timer = setInterval(() => setResendSeconds(decrementResendCountdown), 1000);
     return () => clearInterval(timer);
   }, [kind]);
+  const finishLogin = async (viaProvider = false) => {
+    try { await markSetupCompleted(); go('/home'); }
+    catch {
+      if (viaProvider) {
+        setSocialError(tr ? 'Kurulum bu cihaza kaydedilemedi. Tekrar giriş yapın.' : 'Setup could not be saved on this device. Please sign in again.');
+        return;
+      }
+      setRetryableError(true);
+      setUnavailableMessage(tr ? 'Kurulum bu cihaza kaydedilemedi.' : 'Setup could not be saved on this device.');
+      setUnavailable(true);
+    }
+  };
   const submit = async () => {
     const validation = kind === 'signup' ? { ...validateSignUp(name, email, password, password), ...(!terms ? { terms: 'Please accept the Terms and Privacy Policy.' } : {}) } : kind === 'login' ? validateCredentials(email, password) : kind === 'verify' ? { ...(emailIsValid(email) ? {} : { email: 'Enter a valid email address.' }), ...validateCode(code) } : emailIsValid(email) ? {} : { email: 'Enter a valid email address.' };
     setErrors(translateErrors(validation, tr, kind)); setUnavailable(false); setUnavailableMessage(''); setRetryableError(true); setResetSent(false); if (Object.keys(validation).length) return;
@@ -53,8 +65,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     else if (kind === 'verify') { clearPendingVerificationEmail(); go('/onboarding/permissions'); }
     else if (kind === 'login') {
       // A returning user skips onboarding from now on (BM-006 first-start check).
-      await markSetupCompleted();
-      go('/home');
+      await finishLogin();
     } else {
       // Forgot password: confirm on the screen; "Back to log in" stays below.
       setResetSent(true);
@@ -67,7 +78,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     catch { result = { ok: false as const, reason: 'unavailable' as const }; }
     if (result.ok) {
       if (kind === 'signup') go('/onboarding/permissions');
-      else { await markSetupCompleted(); go('/home'); }
+      else { await finishLogin(true); }
       return;
     }
     const providerName = provider === 'google' ? 'Google' : 'Apple';

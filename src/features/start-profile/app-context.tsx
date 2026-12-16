@@ -27,13 +27,13 @@ const copy = {
 } as const;
 
 export type SourceChoices = { email: boolean; calendar: boolean; spending: boolean };
-type AppContextValue = { language: AppLanguage; setLanguage: (language: AppLanguage) => void; t: (key: TranslationKey) => string; consent: boolean; setConsent: (value: boolean) => void; priorities: string; setPriorities: (value: string) => void; sourceChoices: SourceChoices; setSourceChoices: (value: SourceChoices) => void };
+type AppContextValue = { language: AppLanguage; setLanguage: (language: AppLanguage) => Promise<void>; t: (key: TranslationKey) => string; consent: boolean; setConsent: (value: boolean) => void; priorities: string; setPriorities: (value: string) => void; sourceChoices: SourceChoices; setSourceChoices: (value: SourceChoices) => void };
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { lang, setLanguage: setI18nLanguage } = useI18n();
   const language = lang;
-  const setLanguage = (next: AppLanguage) => { void setI18nLanguage(next); };
+  const setLanguage = (next: AppLanguage) => setI18nLanguage(next);
   const [consent, setConsent] = useState(false);
   const [priorities, setPriorities] = useState('');
   const [sourceChoices, setSourceChoices] = useState<SourceChoices>({ email: true, calendar: true, spending: false });
