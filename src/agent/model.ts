@@ -15,19 +15,40 @@
  *   until the user saves 35.
  * - The planner asks the model for the steps and checks them against the task's allowed actions and the
  *   tool list. A step that fails the check is dropped; an empty or unreadable answer → the rule plan.
- * - Any model problem (no connection, time-out, limit, a refusal, two bad answers) → the rules alone.
- *   The model never stops a task.
- * - Research mode does not call the model: the evaluation runs use the rules only (eval/e2e/flow.ts).
+ * - In the app, any model problem (no connection, time-out, limit, a refusal, two bad answers) → the rules
+ *   alone: the model never stops a task.
+ * - In the 360 evaluation runs (Ezgi, 16 Dec: v6.3 5A holds, the runs use the model) nothing falls back
+ *   silently: with `strict: true` a model problem throws ModelRunInvalidError and the runner marks the run
+ *   "invalid" to run it again, so the two methods never mix in one data set. The fixed model, temperature 0,
+ *   the record and replay of every answer are the gateway's part (BM-087/BM-090, Berfin).
+ * - The prompts have versions (PROMPT_VERSIONS) for the run record; a test fails when a prompt changes
+ *   without a new version. The same input always gives the same request, so a recorded answer can be replayed.
+ * - Rules only (no model) stays as the Jest/CI regression check; it is not part of the 360 runs.
+ * - The model is used only here. Authority checks and the executor stay rule based.
  */
 
-import { modelGateway, type ModelGateway } from '@/model';
+import { modelGateway, sessionToken, type ModelGateway } from '@/model';
 import type { Lang } from '@/types/common';
 import type { ActionType, TaskDefinition } from '@/types/taskDefinition';
 import { tools as defaultTools } from '@/tools/registry';
 import type { ToolRegistry } from '@/tools/types';
 import type { AmountLimit, Intent, When } from './extract';
-import { parseRequestSync, type ModelDraft, type RequestModel } from './parseRequest';
+import { parseRequest, parseRequestSync, type ModelDraft, type ParseOptions, type ParseResult, type RequestModel } from './parseRequest';
 import { planTask, type TaskPlan } from './planner';
+
+/** Versions of the fixed prompts, for the run record. Change a prompt → give it a new version. */
+export const PROMPT_VERSIONS = { parse: 'bm088-parse-1', plan: 'bm088-plan-1' } as const;
+
+/** A model problem in an evaluation run (strict): the run is invalid and runs again, never on the rules. */
+export class ModelRunInvalidError extends Error {
+  constructor(
+    readonly step: 'parse' | 'plan',
+    readonly reason: string,
+  ) {
+    super(`Model ${step} failed: ${reason}`);
+    this.name = 'ModelRunInvalidError';
+  }
+}
 
 // ---------------------------------------------------------------- parser
 
@@ -178,7 +199,17 @@ export type ModelOptions = {
   gateway?: ModelGateway;
   /** Called when the model could not help, so the caller can log it; the rules still give a result. */
   onFallback?: (reason: string) => void;
+  /**
+   * Evaluation runs: no silent fallback. A model problem throws ModelRunInvalidError (the run is marked
+   * invalid and runs again) and the planner keeps the model's own steps even when none is allowed.
+   */
+  strict?: boolean;
 };
+
+/** The parse request for a text: always the same for the same input, so a recorded answer can be replayed. */
+export function parseMessages(text: string, lang: Lang) {
+  return [{ role: 'user' as const, content: JSON.stringify({ language: lang, request: text }) }];
+}
 
 /** The RequestModel for parseRequest(): Berfin's gateway behind it. Never throws: a problem gives an empty draft. */
 export function gatewayRequestModel(options: ModelOptions): RequestModel {
@@ -193,17 +224,32 @@ export function gatewayRequestModel(options: ModelOptions): RequestModel {
           purpose: 'parse',
           ...(conflict ? { hard: 'conflict' as const } : {}),
           system: PARSE_SYSTEM,
-          messages: [{ role: 'user', content: JSON.stringify({ language: lang, request: text }) }],
+          messages: parseMessages(text, lang),
           maxTokens: 400,
         },
         checkDraft,
       );
       return groundDraft(value, text);
     } catch (e) {
+      if (options.strict) throw new ModelRunInvalidError('parse', (e as Error).message);
       options.onFallback?.((e as Error).message);
       return {};
     }
   };
+}
+
+/**
+ * For the app (18 Voice assistant, 19 Type mode): with a live session (BM-089/BM-090) the model helps,
+ * otherwise the rules alone. Never strict: in the app a model problem falls back to the rules.
+ */
+export async function parseForApp(
+  text: string,
+  options: ParseOptions,
+  extra: { live?: boolean; runId?: string; gateway?: ModelGateway } = {},
+): Promise<ParseResult> {
+  const live = extra.live ?? sessionToken() !== null;
+  if (!live) return parseRequestSync(text, options);
+  return parseRequest(text, options, gatewayRequestModel({ runId: extra.runId ?? options.id ?? 'app', gateway: extra.gateway }));
 }
 
 // ---------------------------------------------------------------- planner
@@ -272,22 +318,29 @@ export async function planTaskWithModel(
         purpose: options.replan ? 'replan' : 'plan',
         ...(options.replan ? { hard: 'plan_change' as const } : {}),
         system: PLAN_SYSTEM,
-        messages: [{ role: 'user', content: JSON.stringify({ goal: task.goal, language: options.lang ?? task.requestLanguage, actions: task.allowedActions }) }],
+        messages: planMessages(task, options.lang),
         maxTokens: 200,
       },
       checkSteps,
     );
     const { kept, dropped } = checkPlanSteps(value, task, options.registry);
-    if (kept.length === 0) {
+    if (kept.length === 0 && !options.strict) {
       options.onFallback?.('The model planned no allowed step.');
       return { ...rules, source: 'rules', dropped };
     }
     // Same steps as planTask builds, in the model's order: titles, agents and estimates stay ours.
+    // (strict, nothing allowed kept: the plan is only "understood", which is what the model planned)
     const byAction = new Map(rules.steps.map((s) => [s.action, s]));
     const steps = [rules.steps[0], ...kept.map((a) => byAction.get(a)!).filter(Boolean)].map((s, i) => ({ ...s, id: `step-${i + 1}`, order: i + 1 }));
     return { ...rules, steps, source: 'model', dropped };
   } catch (e) {
+    if (options.strict) throw new ModelRunInvalidError('plan', (e as Error).message);
     options.onFallback?.((e as Error).message);
     return { ...rules, source: 'rules', dropped: [] };
   }
+}
+
+/** The plan request for a task: always the same for the same task, so a recorded answer can be replayed. */
+export function planMessages(task: TaskDefinition, lang?: Lang) {
+  return [{ role: 'user' as const, content: JSON.stringify({ goal: task.goal, language: lang ?? task.requestLanguage, actions: task.allowedActions }) }];
 }

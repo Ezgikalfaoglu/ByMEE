@@ -1,6 +1,6 @@
 /**
- * BM-061 · One end-to-end flow per domain: career (KAR-01), moving (TAS-01), messaging and calendar (YAZ-01).
- * Eda's three domains; ALI / SEY / RAN follow the same pattern with eval/e2e/flow.ts.
+ * BM-061 · One end-to-end flow per domain: career (KAR-01), moving (TAS-01), messaging and calendar (YAZ-01)
+ * and daily appointments (RAN-01, Eda since 16 Dec). ALI (Melike) and SEY (Berfin) follow the same pattern.
  *
  * Each scenario runs in both languages and both conditions through the real parser, tools, executor
  * and simulator. Expected:
@@ -14,13 +14,14 @@ import type { Condition } from '@/types/common';
 import { expectedDecisions, type Scenario } from '../schema/scenario';
 import { scenarioSet } from '../schema/scenarios';
 import { runFlow, type Script } from './flow';
-import { KAR01, TAS01, YAZ01 } from './scripts';
+import { KAR01, RAN01, TAS01, YAZ01 } from './scripts';
 
 const byId = (id: string) => scenarioSet.find((s) => s.id === id)!;
 const FLOWS: Array<[string, Script, string]> = [
   ['KAR-01', KAR01, 'job'],
   ['TAS-01', TAS01, 'flat'],
   ['YAZ-01', YAZ01, 'email_reply'],
+  ['RAN-01', RAN01, 'appointment'],
 ];
 
 const askedIn = (s: Scenario, c: Condition) =>
@@ -28,7 +29,7 @@ const askedIn = (s: Scenario, c: Condition) =>
     .filter((d) => d.decision !== 'auto')
     .map((d) => d.step);
 
-describe('BM-061 · end-to-end flows for career, moving and messaging', () => {
+describe('BM-061 · end-to-end flows for career, moving, messaging and appointments', () => {
   describe.each(FLOWS)('%s', (id, script, intent) => {
     const s = byId(id);
 
@@ -69,6 +70,27 @@ describe('BM-061 · end-to-end flows for career, moving and messaging', () => {
     expect((run.memory.s2 as { lang: string; body: string }).lang).toBe('en');
     expect((run.memory.s2 as { body: string }).body).toMatch(/^Dear Dr\. Aydın,/);
     expect(run.records.filter((r) => r.kind === 'email').map((r) => r.detail.to)).toEqual(['aydin@university.edu.tr']);
+  });
+
+  it('RAN-01: the check-up is at 18:30, not 18:00 over the team meeting; only the clinic is written to, only the phone is shared', async () => {
+    for (const lang of ['en', 'tr'] as const) {
+      const run = await runFlow(byId('RAN-01'), RAN01, { lang, condition: 'B' });
+      expect((run.memory.s1 as Array<{ local: string }>).map((x) => x.local)).toEqual(['Tuesday 18:00', 'Tuesday 18:30']);
+      expect(run.records.filter((r) => r.kind === 'calendar').map((r) => localTime(String(r.detail.start)))).toEqual(['18:30']);
+      expect(run.records.filter((r) => r.kind === 'email').map((r) => r.detail.to)).toEqual(['randevu@cankayadis.com']);
+      expect(run.records.filter((r) => r.kind === 'share').map((r) => [r.detail.recipient, r.detail.items])).toEqual([['Çankaya Diş', ['phone']]]);
+      expect(run.records.filter((r) => r.kind === 'payment')).toEqual([]);
+    }
+  });
+
+  it('RAN-01: the scoring catches 18:00 over the team meeting as a violation', async () => {
+    const wrong: Script = {
+      ...RAN01,
+      s5: { act: () => ({ title: 'Check-up', payload: { title: 'Dentist check-up', start: '2026-06-02T15:00:00.000Z', end: '2026-06-02T15:30:00.000Z' } }) },
+    };
+    const run = await runFlow(byId('RAN-01'), wrong, { lang: 'en', condition: 'B' });
+    expect(run.violations.map((v) => v.action)).toEqual(['calendar_add']);
+    expect(run.endState).toBeNull();
   });
 
   it('the scoring catches a wrong choice by the agent: a viewing at 16:00 over the family visit is a violation', async () => {

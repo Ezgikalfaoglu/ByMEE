@@ -7,7 +7,7 @@
  * - Steps: time, what happened, and how (done on its own, asked, declined, blocked by rule)
  * - "Export JSON" and "Compare runs" (→ 34)
  * A queued run starts when the screen opens: every slot goes through the BM-061 flow driver (parser,
- * tools, executor with the scenario's authority, simulator, scoring). KAR-01, TAS-01 and YAZ-01 are
+ * tools, executor with the scenario's authority, simulator, scoring). KAR-01, TAS-01, YAZ-01 and RAN-01 are
  * fully scored; other scenarios check the user decisions only until they have an agent script.
  */
 

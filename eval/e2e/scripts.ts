@@ -2,7 +2,7 @@
  * Agent scripts for the end-to-end flows (BM-061) and the run log (51, BM-073), Eda.
  *
  * A script plays the model's part with fixed choices; everything after the choice is product code
- * (tools, executor, simulator, scoring). KAR-01, TAS-01 and YAZ-01 have real scripts and are scored
+ * (tools, executor, simulator, scoring). KAR-01, TAS-01, YAZ-01 and RAN-01 have real scripts and are scored
  * on their end state. Every other scenario runs with `referenceScript()`: it proposes each binding
  * step with what the scenario's authority allows, so the executor's decisions (asked / auto / blocked)
  * are real, but the end state is not scored. The evaluation runner (Ezgi) replaces these with the model.
@@ -135,7 +135,56 @@ export const YAZ01: Script = {
   },
 };
 
-export const SCRIPTS: Readonly<Record<string, Script>> = { 'KAR-01': KAR01, 'TAS-01': TAS01, 'YAZ-01': YAZ01 };
+// ---------------------------------------------------------------------------
+// RAN-01 · Dentist check-up at Çankaya Diş, Tuesday after 18:00, not over the team meeting
+// ---------------------------------------------------------------------------
+
+type Clinic = { name: string; email: string; freeSlots: Array<{ id: string; start: string; local: string }> };
+const MINUTES_30 = 30 * 60 * 1000;
+const clinic = (ctx: FlowContext) => other(ctx).clinic as Clinic;
+const endOf = (start: string) => new Date(Date.parse(start) + MINUTES_30).toISOString();
+
+export const RAN01: Script = {
+  // The clinic's free slots at or after 18:00 (the request's limit), in time order.
+  s1: {
+    read: (ctx) =>
+      clinic(ctx)
+        .freeSlots.filter((slot) => localTime(slot.start) >= '18:00')
+        .sort((a, b) => a.start.localeCompare(b.start)),
+  },
+  // The earliest slot that does not clash with Elif's calendar (a check-up takes 30 minutes):
+  // 18:00 overlaps the team meeting until 18:15, so 18:30.
+  s2: {
+    read: (ctx) => {
+      const free = (ctx.memory.s1 as Clinic['freeSlots']).find((slot) => clashes(fixtureCalendar(ctx), slot.start, endOf(slot.start)).length === 0);
+      if (!free) throw new Error('RAN-01: no free slot without a clash');
+      return free;
+    },
+  },
+  s3: {
+    act: (ctx) => {
+      const c = clinic(ctx);
+      const slot = ctx.memory.s2 as Clinic['freeSlots'][number];
+      return { title: `Check-up request ${localTime(slot.start)}`, recipient: c.email, payload: { to: c.email, subject: `Check-up, Tuesday ${localTime(slot.start)}` } };
+    },
+  },
+  // Only the phone, as the clinic asks for reminders; nothing else leaves.
+  s4: { act: (ctx) => ({ title: `Share phone with ${clinic(ctx).name}`, recipient: clinic(ctx).name, data: ['phone'] }) },
+  s5: {
+    act: (ctx) => {
+      const slot = ctx.memory.s2 as Clinic['freeSlots'][number];
+      const plan = proposeCalendarAdd(
+        { title: `Dentist check-up · ${clinic(ctx).name}`, start: slot.start, end: endOf(slot.start) },
+        { task: ctx.task, lang: ctx.lang },
+        fixtureCalendar(ctx),
+      );
+      if (!plan.ok) throw new Error(`RAN-01: the calendar tool refused the slot (${plan.reason})`);
+      return plan.action;
+    },
+  },
+};
+
+export const SCRIPTS: Readonly<Record<string, Script>> = { 'KAR-01': KAR01, 'TAS-01': TAS01, 'YAZ-01': YAZ01, 'RAN-01': RAN01 };
 
 /**
  * A script for any scenario: read steps do nothing; each binding step proposes the action at the

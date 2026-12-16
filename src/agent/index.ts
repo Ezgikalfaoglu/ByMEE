@@ -5,5 +5,19 @@ export { extract } from './extract';
 export type { Extracted, Intent } from './extract';
 export { planTask, runPlan, toLivePlan } from './planner';
 export type { PlanRun, PlannedStep, PlanStepAction, RunDeps, StepRun, TaskPlan } from './planner';
-export { PARSE_SYSTEM, PLAN_SYSTEM, checkDraft, checkPlanSteps, checkSteps, gatewayRequestModel, groundDraft, planTaskWithModel } from './model';
+export {
+  ModelRunInvalidError,
+  PARSE_SYSTEM,
+  PLAN_SYSTEM,
+  PROMPT_VERSIONS,
+  checkDraft,
+  checkPlanSteps,
+  checkSteps,
+  gatewayRequestModel,
+  groundDraft,
+  parseForApp,
+  parseMessages,
+  planMessages,
+  planTaskWithModel,
+} from './model';
 export type { ModelOptions } from './model';
