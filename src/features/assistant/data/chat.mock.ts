@@ -10,8 +10,7 @@
 import { clone, nextId, nowIso, run, type Result } from '@/services';
 import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
 import { bi, localize, type Raw } from '../../authority/lib/localize';
-import { parseForApp, toTaskDraft } from '@/agent';
-import type { TaskDraft } from '../lib/understoodFacts';
+import { understandRequest, type TaskDraft } from '../lib/understoodFacts';
 
 export type ResultCard = {
   /** e.g. "Kamil Koç · Fri 18:30" */
@@ -100,8 +99,7 @@ function scriptedReply(text: string): Omit<Raw<ChatMessage>, 'id' | 'at' | 'stat
  * understood, asks the one missing thing, and offers to start the task (→ 21 Task summary).
  */
 export async function understand(text: string, lang: Lang): Promise<Omit<Raw<ChatMessage>, 'id' | 'at' | 'status' | 'from'>> {
-  const result = await parseForApp(text, { requestLanguage: lang, appLanguage: lang });
-  const draft: TaskDraft = { ...toTaskDraft(result, text, lang), question: result.question?.[lang] ?? null };
+  const draft: TaskDraft = await understandRequest(text, lang);
   const tr = lang === 'tr';
   if (!draft.goal) {
     return {

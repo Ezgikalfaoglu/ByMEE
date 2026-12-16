@@ -39,10 +39,37 @@ export async function connectLive(
   const body = (await res.json()) as { token?: string; expiresAt?: string };
   if (!body.token || !body.expiresAt) throw new TransportError('The server answer is not readable.', false, res.status);
 
-  session = { serverUrl: base(serverUrl), token: body.token, expiresAt: body.expiresAt };
-  setModelGateway(createModelGateway({ ...gateway, transport: serverTransport(session.serverUrl, sessionToken) }));
+  return applySession({ serverUrl: base(serverUrl), token: body.token, expiresAt: body.expiresAt }, gateway);
+}
+
+function applySession(next: LiveSession, gateway: Omit<GatewayConfig, 'transport'> = {}): LiveSession {
+  session = next;
+  setModelGateway(createModelGateway({ ...gateway, transport: serverTransport(next.serverUrl, sessionToken) }));
   setMode('live'); // BM-090: the app is in live mode from now on (badge, live tools)
-  return { ...session };
+  notify();
+  return { ...next };
+}
+
+/**
+ * A saved session after an app restart: used again without asking the server while its token is
+ * valid (30 days). An expired or unreadable session is ignored and the app stays in research mode.
+ */
+export function restoreLive(saved: LiveSession | null, gateway: Omit<GatewayConfig, 'transport'> = {}): LiveSession | null {
+  if (!saved?.token || !saved.serverUrl || !(new Date(saved.expiresAt).getTime() > Date.now())) return null;
+  return applySession({ serverUrl: base(saved.serverUrl), token: saved.token, expiresAt: saved.expiresAt }, gateway);
+}
+
+/** The current session (for Settings), or null. */
+export function currentLiveSession(): LiveSession | null {
+  return session && sessionToken() ? { ...session } : null;
+}
+
+const listeners = new Set<() => void>();
+function notify() { for (const fn of listeners) fn(); }
+/** Screens follow connect / disconnect (Settings, the Live badge on 19). */
+export function subscribeLive(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
 }
 
 /** The current token, or null when there is none or it has expired. */
@@ -62,6 +89,7 @@ export function liveServer(): { serverUrl: string; token: string } | null {
 export function disconnectLive() {
   session = null;
   setMode('research');
+  notify();
 }
 
 /** GET /health: is the server up (needs no session). */

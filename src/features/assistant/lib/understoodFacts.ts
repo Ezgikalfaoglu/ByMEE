@@ -1,4 +1,4 @@
-import { parseRequestSync, toTaskDraft } from '@/agent';
+import { parseForApp, parseRequestSync, toTaskDraft } from '@/agent';
 import type { SpeechLanguage } from '@/voice';
 
 /**
@@ -37,5 +37,16 @@ export function draftTaskDefinition(transcript: string, language: SpeechLanguage
   const text = transcript.trim();
   if (!text) return { goal: null, when: null, who: null, place: null, budget: null, facts: [], transcript: '', language, question: null };
   const result = parseRequestSync(text, { requestLanguage: language, appLanguage: language });
+  return { ...toTaskDraft(result, text, language), question: result.question?.[language] ?? null };
+}
+
+/**
+ * The same draft, but with a live session (Settings → Live mode) the language model reads the request
+ * (BM-088 parseForApp); without one, the rules. Used by 18 Voice and 19 Type mode.
+ */
+export async function understandRequest(transcript: string, language: SpeechLanguage): Promise<TaskDraft> {
+  const text = transcript.trim();
+  if (!text) return draftTaskDefinition(text, language);
+  const result = await parseForApp(text, { requestLanguage: language, appLanguage: language });
   return { ...toTaskDraft(result, text, language), question: result.question?.[language] ?? null };
 }

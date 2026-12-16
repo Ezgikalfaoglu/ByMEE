@@ -126,3 +126,25 @@ export async function setStoredPendingEmail(email: string): Promise<void> {
     // Memory still holds it for this session.
   }
 }
+
+/** The live-mode session (BM-089/BM-090): server address, token and its end. Never the access code or an API key. */
+export type StoredLiveSession = { serverUrl: string; token: string; expiresAt: string };
+
+export async function getStoredLiveSession(): Promise<StoredLiveSession | null> {
+  try {
+    const raw = await backend.getItem('beemy.liveSession');
+    const v = raw ? JSON.parse(raw) : null;
+    return v && typeof v.serverUrl === 'string' && typeof v.token === 'string' && typeof v.expiresAt === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setStoredLiveSession(value: StoredLiveSession | null): Promise<void> {
+  try {
+    if (value) await backend.setItem('beemy.liveSession', JSON.stringify(value));
+    else await backend.removeItem('beemy.liveSession');
+  } catch {
+    // The session still works until the app closes.
+  }
+}

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { AppText, confirm, StateView, useToast } from '@/components';
 import { markSignedOut } from '@/storage/settings';
 import { useApp } from '../app-context';
 import { useLanguagePreference } from '../lib/useLanguagePreference';
 import { useProfile } from '../lib/greeting';
+import { connectLiveMode, disconnectLiveMode, useLiveSession } from '../lib/liveMode';
+import { TransportError } from '@/model/transport';
 import { readLearnedItems, readRules, readSourceItems, readVoicePreference, readWakePreference, saveVoicePreference, saveWakePreference } from '../data/personalization';
 import { C } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds, webTabKeyboardProps } from '../components/PersonalizationParts';
@@ -47,6 +49,8 @@ export function SettingsAndAccountScreen() {
         <View style={ds.divider} />
         <View style={s.settingRow}><View style={ds.icon}><Ionicons name="mic-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? '“Hey Beemy” ile uyandır' : 'Wake with “Hey Beemy”'}</AppText><Switch value={wake} onValueChange={(enabled) => { saveWakePreference(enabled); setWake(enabled); }} accessibilityLabel={tr ? 'Hey Beemy ile uyandır' : 'Wake with Hey Beemy'} accessibilityHint={tr ? 'Mikrofon dinleme bu prototipte etkin değil.' : 'Background microphone listening is not active in this prototype.'} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} /></View>
       </View>
+      <SectionLabel>{tr ? 'Canlı mod' : 'Live mode'}</SectionLabel>
+      <LiveModeSection tr={tr} />
       <SectionLabel>{tr ? 'Gizlilik' : 'Privacy'}</SectionLabel>
       <View style={s.group}>
         {row('lock-closed-outline', tr ? 'Veri ve gizlilik' : 'Data and privacy', <Ionicons name="chevron-forward" size={18} color={C.muted} />, () => setPrivacyOpen(true))}
@@ -72,7 +76,54 @@ export function SettingsAndAccountScreen() {
 }
 export default SettingsAndAccountScreen;
 
+/** 16 · Live mode (BM-090 UI): access code → Beemy server session → Claude Haiku in 18 / 19. */
+function LiveModeSection({ tr }: { tr: boolean }) {
+  const session = useLiveSession();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const connect = async () => {
+    if (!code.trim()) { setError(tr ? 'Erişim kodunu girin.' : 'Enter the access code.'); return; }
+    setBusy(true); setError('');
+    try {
+      await connectLiveMode(code);
+      setCode('');
+    } catch (e) {
+      const status = e instanceof TransportError ? e.status : undefined;
+      setError(status === 401
+        ? (tr ? 'Erişim kodu hatalı.' : 'Wrong access code.')
+        : status
+          ? (tr ? `Sunucu yanıt vermedi (${status}). Biraz sonra tekrar deneyin.` : `The server did not answer (${status}). Try again in a moment.`)
+          : (tr ? 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.' : 'Could not reach the server. Check your internet connection.'));
+    } finally { setBusy(false); }
+  };
+  if (session) {
+    const until = new Date(session.expiresAt).toLocaleDateString(tr ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long' });
+    return <View style={s.group} testID="live-mode-on">
+      <View style={s.settingRow}><View style={ds.icon}><Ionicons name="radio-outline" size={18} color={C.night} /></View><View style={ds.flex}><AppText style={s.liveTitle}>{tr ? 'Açık · Claude Haiku' : 'On · Claude Haiku'}</AppText><AppText style={s.liveNote}>{tr ? `Oturum ${until} tarihine kadar geçerli. İstekleri dil modeli anlar.` : `Session valid until ${until}. The language model reads your requests.`}</AppText></View><View style={s.liveDot} /></View>
+      <View style={ds.divider} />
+      <Pressable accessibilityRole="button" onPress={() => void disconnectLiveMode()} style={({ pressed }) => [s.settingRow, pressed && ds.pressed]}><AppText style={s.deleteText}>{tr ? 'Canlı moddan çık' : 'Leave live mode'}</AppText></Pressable>
+    </View>;
+  }
+  return <View style={s.group} testID="live-mode-off">
+    <View style={s.liveForm}>
+      <AppText style={s.liveNote}>{tr ? 'Kapalı. Beemy şu an kurallarla çalışıyor. Ekip grubundaki erişim koduyla Claude Haiku’yu açın. Araştırma koşuları her zaman simülatörde kalır.' : 'Off. Beemy uses its rules now. Turn on Claude Haiku with the access code from the team group. Research runs always stay on the simulator.'}</AppText>
+      <TextInput value={code} onChangeText={(v) => { setCode(v); setError(''); }} placeholder={tr ? 'Erişim kodu' : 'Access code'} accessibilityLabel={tr ? 'Erişim kodu' : 'Access code'} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} onSubmitEditing={() => void connect()} style={s.liveInput} placeholderTextColor={C.muted} />
+      {error ? <AppText style={s.liveError} accessibilityLiveRegion="polite">{error}</AppText> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Canlı moda geç' : 'Turn on live mode'} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void connect()} style={({ pressed }) => [s.liveButton, (pressed || busy) && ds.pressed]}>{busy ? <ActivityIndicator color={C.white} /> : <AppText style={s.liveButtonText}>{tr ? 'Canlı moda geç' : 'Turn on live mode'}</AppText>}</Pressable>
+    </View>
+  </View>;
+}
+
 const s = StyleSheet.create({
+  liveTitle: { fontWeight: '700' },
+  liveNote: { color: C.muted, fontSize: 13, lineHeight: 18 },
+  liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#12B76A' },
+  liveForm: { padding: 16, gap: 10 },
+  liveInput: { height: 50, borderRadius: 16, backgroundColor: C.lavender, paddingHorizontal: 14, color: C.ink, fontSize: 15 },
+  liveError: { color: '#B42318', fontSize: 13 },
+  liveButton: { height: 50, borderRadius: 25, backgroundColor: C.night, alignItems: 'center', justifyContent: 'center' },
+  liveButtonText: { color: C.white, fontWeight: '700' },
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 24, gap: 10 }, segment: { borderRadius: 22, backgroundColor: C.white, padding: 4, flexDirection: 'row', gap: 4 }, language: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, selected: { backgroundColor: C.night }, languageText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 13, color: C.muted }, selectedText: { color: C.white },
   group: { backgroundColor: C.white, borderRadius: 24, paddingHorizontal: 18 }, settingRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12 }, trailing: { flexDirection: 'row', alignItems: 'center', gap: 10 }, voiceName: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 14 },
   accountGroup: { backgroundColor: C.white, borderRadius: 24, paddingHorizontal: 18 }, accountAction: { minHeight: 46, justifyContent: 'center' }, accountText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15 }, deleteText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15, color: '#B42348' },

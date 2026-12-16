@@ -31,6 +31,7 @@ import { RoundIconButton } from '../components/RoundIconButton';
 import { getHistory, sendMessage, type ChatMessage, type ResultCard } from '../data/chat.mock';
 import { chatTexts } from '../data/chat.texts';
 import type { TaskDraft } from '../lib/understoodFacts';
+import { useLiveSession } from '@/features/start-profile/lib/liveMode';
 
 export type TypeModeScreenProps = {
   /** A chat belongs to one task: chatId = taskId. */
@@ -57,6 +58,7 @@ type Line = ChatMessage & { bookResult?: { decision: Decision; actionId: Id }; p
 export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeedsApproval, onBooked, onStartTask, onAttach, offline = false, refreshKey = 0 }: TypeModeScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = chatTexts(tr);
+  const live = useLiveSession() !== null;
   const [lines, setLines] = useState<Line[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [text, setText] = useState(initialText);
@@ -292,7 +294,15 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
           <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t.back} hitSlop={8} style={styles.roundWhite}>
             <Ionicons name="chevron-back" size={20} color={colors.ink} />
           </Pressable>
-          <AppText style={styles.title}>{t.title}</AppText>
+          <View>
+            <AppText style={styles.title}>{t.title}</AppText>
+            {live ? (
+              <View style={styles.livePill} testID="live-badge" accessibilityLabel={lang === 'tr' ? 'Canlı mod: Claude Haiku' : 'Live mode: Claude Haiku'}>
+                <View style={styles.liveDot} />
+                <AppText style={styles.liveText}>{lang === 'tr' ? 'Canlı · Haiku' : 'Live · Haiku'}</AppText>
+              </View>
+            ) : null}
+          </View>
           <View style={styles.mascot}>
             <BeemyMascot mood="thinking" width={84} height={74} />
           </View>
@@ -352,6 +362,9 @@ export function TypeModeScreen({ chatId, initialText = '', onBack, onMic, onNeed
 }
 
 const styles = StyleSheet.create({
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#12B76A' },
+  liveText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   screen: { flex: 1, backgroundColor: colors.bg },
   header: { backgroundColor: colors.primarySoft, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingHorizontal: 20, paddingBottom: spacing.md, overflow: 'hidden' },
   glow: { position: 'absolute', width: 300, height: 300, borderRadius: 150, top: -75, left: 170, backgroundColor: colors.violet, opacity: 0.1 },
