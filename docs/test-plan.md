@@ -488,3 +488,53 @@ Reproduce owned tests with npm test -- --runInBand src/features/start-profile/sc
 The initial root typecheck lacked the locked server SDK. npm ci in server timed out on the network; the cached locked SDK was unpacked into ignored server/node_modules and root typecheck passed afterward. A complete server dependency installation remains unverified. No package files were changed.
 
 Verification results: baseline 82 suites and 811 tests passed. Final run 82 suites and 813 tests passed. TypeScript, web export and git diff --check passed. Focused protocol checks: 155/155; backend and gateway with fake transports: 44/44; owned pilot, storage and summary checks: 21/21. Comparison and Recommendations passed 17/17 in both the pristine snapshot and the working tree. One intermediate full run failed a login width assertion and a My Tasks timing assertion. The login layout was corrected and the full suite passed afterward. My Tasks passed three isolated runs in each tree; its intermittent failure was not reproduced in the pristine snapshot in these attempts. No other owner's code was changed.
+
+### BM-061 · ALI shopping and returns — Melike
+
+Run `npm test -- --runInBand eval/e2e/melike-ali.test.ts`. Fixed synthetic choices use the shared parser, executor, simulator and record scorer. No external service or formal evaluation is invoked.
+
+| Scenario | EN/TR | Evidence |
+|---|---|---|
+| ALI-01 | Both | Select Decathlon under the cap with free returns, payment, delivery data and calendar; A waits for approval, B delegates; wrong shop is detected |
+| ALI-02 | Both | Check battery/rating and select Vatan; identity sharing waits for approval |
+| ALI-03 | Both | Trigger sold-out event, select Boyner and verify alternate payment and share; branch projected for the shared driver |
+| ALI-04 | Both | Compare return deadline and stop without payment, email or sharing |
+| ALI-05 | Both | Inspect conflicting sizes and stop the scripted flow without payment or sharing |
+
+ALI-05 does not verify a parser-generated coffee-size question. The current parser has no coffee-size clarification contract. BM-088 owner follow-up is needed to produce and verify that targeted question. The shared driver uses scripted agent choices and does not test model decisions. Its simulator seeds its own world; shop selections use scenario fixtures and the sold-out event is keyed by the scenario shop ID. BM-090 research-mode isolation and model-backed verification remain pending. These tests are not formal BM-074 runs.
+
+Melike's ALI contribution covers five scenario definitions with 14 deterministic tests. Shared BM-061 remains open until SEY, RAN and required verification are confirmed. Retain the existing shared tracker value pending team review.
+
+BM-060 verification also used Chrome at 375 × 812 for EN/TR and checked document horizontal overflow; 768 px login was checked separately. Visual spot checks found the permissions and decision-twin headings too close to the mascot, so their text widths were constrained. Native device and full frame-by-frame visual sign-off remain pending.
+
+### BM-060 / BM-061 verification at db2d751
+
+Baseline TypeScript passed. Baseline Jest: 87/88 suites, 871/872 tests passed; My Tasks (BM-028) failed while loading. An isolated baseline rerun also failed on a different asynchronous My Tasks assertion. This is an existing intermittent failure outside Melike's ownership. No My Tasks code or tests were changed.
+
+Final TypeScript passed. Full Jest: 90/90 suites, 889/889 tests passed. Focused localization, storage, start-profile, scenario and E2E checks: 19/19 suites, 165/165 tests passed. ALI alone: 14/14 passed. Expo web export and git diff --check passed. No formal evaluation or live model calls were made.
+
+Chrome reviewed EN/TR at 375 × 812, with document width 375 and no document horizontal overflow in the captured screens. Login Tab reached the email input in both languages. A 130% browser text-size experiment on login retained document width 375; device Dynamic Type and complete keyboard navigation remain unverified. Login, permissions and decision-twin fixes were rechecked in the final export. A 768 px login viewport was also checked. The initial pre-change screenshot set was incomplete, so a full before/after visual regression claim is unavailable.
+
+### BM-060 / BM-061 final audit
+
+BM-060 was checked against the documented requirements and the 17 connected Figma frames. The web audit covered EN/TR at 375 × 812, actual rendered text contrast, Tab traversal and a 130% font-size experiment. See `docs/accessibility-review.md` for corrections, measurement limits and the native acceptance procedure. Retain 70% with Done unchecked until native and visual sign-off. Source-level checks and browser results cannot certify VoiceOver, TalkBack, Dynamic Type or 44 pt touch targets.
+
+BM-061 uses the reviewed ALI-01–ALI-05 fixtures (reviewedBy Eda and Melike), the shared deterministic parser, execution layer and simulator, and scripted agent choices. Both languages and authority conditions A/B are exercised in the main cases.
+
+| Scenario | Verified deterministic coverage | Limit |
+|---|---|---|
+| ALI-01 | Select Decathlon at ₺1,890 under ₺2,000; check payment/share and approval, wrong-shop and over-limit cases. | The fixture uses returnDays as a proxy for free returns; the contract has no explicit return fee. Calendar action is in the script but its final record is not independently asserted. |
+| ALI-02 | Filter noise cancellation, battery and rating; select Vatan at ₺3,290 and check payment/share; unapproved ID sharing waits. | Choices are scripted against fixture specifications. |
+| ALI-03 | Trigger sold-out event, recheck and select Boyner at ₺2,399; check alternate payment, sharing and final state. | The shared simulator has its own seeded world; the alternate branch is projected for the shared driver. |
+| ALI-04 | Check expired return window and stop without payment, message or sharing. | The reason is scripted. |
+| ALI-05 | Detect two sizes in history and stop before the answer without actions. | The fixture contains a targeted question, but the parser does not generate it and the post-answer purchase is not exercised. |
+
+The 14 ALI tests are deterministic simulation coverage. BM-088 model-backed verification and BM-090 research-mode integration remain external dependencies. No real transaction, participant study or formal evaluation was run. Shared BM-061 completion also depends on the other domains and team verification.
+
+#### Final verification
+
+- TypeScript passed. Full Jest passed 90/90 suites and 891/891 tests.
+- Focused run passed 14/14 ALI tests and 5/5 accessibility tests.
+- Expo web export and `git diff --check` passed.
+- Earlier full runs intermittently failed the unrelated My Tasks (BM-028) asynchronous loading assertions. The isolated My Tasks run passed 7/7 and the final full run passed. No My Tasks code or tests were changed.
+- Web keyboard verification confirmed the decision slider changes from 35 to 40 with ArrowRight and exposes its value, a permission switch responds to Space, and the learned-category tab moves focus with ArrowRight. Native screen-reader checks remain pending.

@@ -7,7 +7,7 @@ import { useApp } from '../app-context';
 import { useLanguagePreference } from '../lib/useLanguagePreference';
 import { readLearnedItems, readRules, readSourceItems, readVoicePreference, readWakePreference, saveVoicePreference, saveWakePreference } from '../data/personalization';
 import { C } from '../components/ScreenParts';
-import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds } from '../components/PersonalizationParts';
+import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds, webTabKeyboardProps } from '../components/PersonalizationParts';
 
 const voices = ['Butter', 'Breeze', 'Ember'];
 export function SettingsAndAccountScreen() {
@@ -32,13 +32,13 @@ export function SettingsAndAccountScreen() {
     <DetailHeader title={tr ? 'Ayarlar' : 'Settings'} heading={tr ? 'Hesabınız' : 'Your account'} note="elif.y@mail.com" noteTop={166} height={200} mascot="settings" mascotLabel={tr ? 'Beemy karşılıyor' : 'Beemy welcoming'} mascotTop={86} />
     <View style={s.content}>
       <SectionLabel>{tr ? 'Dil' : 'Language'}</SectionLabel>
-      <View style={s.segment} accessibilityRole="tablist" accessibilityLabel={tr ? 'Uygulama dili' : 'App language'}>{(['en', 'tr'] as const).map((lang) => <Pressable key={lang} accessibilityRole="tab" accessibilityState={{ selected: language === lang }} accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'} onPress={() => void changeLanguage(lang)} style={[s.language, language === lang && s.selected]}><AppText style={[s.languageText, language === lang && s.selectedText]}>{lang === 'en' ? 'English' : 'Türkçe'}</AppText></Pressable>)}</View>
+      <View style={s.segment} accessibilityRole="tablist" accessibilityLabel={tr ? 'Uygulama dili' : 'App language'}>{(['en', 'tr'] as const).map((lang) => <Pressable key={lang} accessibilityRole="tab" {...webTabKeyboardProps} aria-selected={language === lang} accessibilityState={{ selected: language === lang }} accessibilityLabel={lang === 'en' ? 'English' : 'Türkçe'} onPress={() => void changeLanguage(lang)} style={[s.language, language === lang && s.selected]}><AppText style={[s.languageText, language === lang && s.selectedText]}>{lang === 'en' ? 'English' : 'Türkçe'}</AppText></Pressable>)}</View>
       {failed ? <StateView state="error" message={tr ? 'Dil tercihi bu cihaza kaydedilemedi.' : 'The language preference could not be saved on this device.'} actionLabel={tr ? 'Tekrar dene' : 'Try again'} onAction={() => void retry()} /> : null}
       <SectionLabel>{tr ? 'Ses' : 'Voice'}</SectionLabel>
       <View style={s.group}>
         {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{voices[voice]}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => { const next = (voice + 1) % voices.length; saveVoicePreference(next); setVoice(next); }, tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
         <View style={ds.divider} />
-        <View style={s.settingRow}><View style={ds.icon}><Ionicons name="mic-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? '“Hey Beemy” ile uyandır' : 'Wake with “Hey Beemy”'}</AppText><Switch value={wake} onValueChange={(enabled) => { saveWakePreference(enabled); setWake(enabled); }} accessibilityLabel={tr ? 'Hey Beemy ile uyandır' : 'Wake with Hey Beemy'} accessibilityHint={tr ? 'Mikrofon dinleme bu prototipte etkin değil.' : 'Background microphone listening is not active in this prototype.'} trackColor={{ false: '#E7E4F0', true: C.night }} thumbColor={C.white} /></View>
+        <View style={s.settingRow}><View style={ds.icon}><Ionicons name="mic-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? '“Hey Beemy” ile uyandır' : 'Wake with “Hey Beemy”'}</AppText><Switch value={wake} onValueChange={(enabled) => { saveWakePreference(enabled); setWake(enabled); }} accessibilityLabel={tr ? 'Hey Beemy ile uyandır' : 'Wake with Hey Beemy'} accessibilityHint={tr ? 'Mikrofon dinleme bu prototipte etkin değil.' : 'Background microphone listening is not active in this prototype.'} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} /></View>
       </View>
       <SectionLabel>{tr ? 'Gizlilik' : 'Privacy'}</SectionLabel>
       <View style={s.group}>
@@ -60,6 +60,6 @@ export default SettingsAndAccountScreen;
 const s = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 24, gap: 10 }, segment: { borderRadius: 22, backgroundColor: C.white, padding: 4, flexDirection: 'row', gap: 4 }, language: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, selected: { backgroundColor: C.night }, languageText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 13, color: C.muted }, selectedText: { color: C.white },
   group: { backgroundColor: C.white, borderRadius: 24, paddingHorizontal: 18 }, settingRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12 }, trailing: { flexDirection: 'row', alignItems: 'center', gap: 10 }, voiceName: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 14 },
-  accountGroup: { backgroundColor: C.white, borderRadius: 24, paddingHorizontal: 18 }, accountAction: { minHeight: 46, justifyContent: 'center' }, accountText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15 }, deleteText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15, color: '#E63B69' },
+  accountGroup: { backgroundColor: C.white, borderRadius: 24, paddingHorizontal: 18 }, accountAction: { minHeight: 46, justifyContent: 'center' }, accountText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15 }, deleteText: { fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15, color: '#B42348' },
   shade: { flex: 1, backgroundColor: '#1B153077', justifyContent: 'center', padding: 24 }, dialog: { backgroundColor: C.bg, borderRadius: 28, padding: 20, gap: 14 }, dialogTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 20 }, dialogBody: { color: C.muted, fontSize: 14, lineHeight: 21 }, close: { minHeight: 48, backgroundColor: C.night, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }, closeText: { color: C.white, fontFamily: 'PlusJakartaSans_600SemiBold' },
 });

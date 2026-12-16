@@ -58,7 +58,7 @@ describe('Sprint 6–7 personalization screens', () => {
 
   it('does not fake connecting an account when the provider flow is unavailable', async () => {
     await renderScreen(<ConnectedSourcesScreen />);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Connect' })[0]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Connect Outlook' }));
     expect(screen.getByText('Connect Outlook')).toBeTruthy();
     expect(screen.getByText(/nothing was connected/i)).toBeTruthy();
   });

@@ -5,7 +5,7 @@ import { AppText, useToast } from '@/components';
 import { useApp } from '../app-context';
 import { correctLearnedItem, displayLearnedItem, forgetLearnedItem, readLearnedItems, type FactCategory, type LearnedItem } from '../data/personalization';
 import { C, Primary, TextLink } from '../components/ScreenParts';
-import { DetailHeader, DetailPage, detailStyles as ds } from '../components/PersonalizationParts';
+import { DetailHeader, DetailPage, detailStyles as ds, webTabKeyboardProps } from '../components/PersonalizationParts';
 
 const tabs: FactCategory[] = ['travel', 'food', 'money'];
 export function WhatILearnedScreen() {
@@ -26,7 +26,7 @@ export function WhatILearnedScreen() {
   return <DetailPage>
     <DetailHeader title={tr ? 'Öğrendiklerim' : 'What I learned'} heading={tr ? `Hakkınızda ${items.length} şey` : `${items.length} things about you`} note={tr ? 'İstediğiniz zaman düzeltebilirsiniz.' : 'Correct me anytime.'} mascot="learned" mascotLabel={tr ? 'Beemy hatırlıyor' : 'Beemy remembering'} mascotTop={92} flexibleHeading flexibleNote />
     <View style={s.content}>
-      <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel={tr ? 'Tercih kategorileri' : 'Preference categories'}>{tabs.map((key) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: key === category }} onPress={() => setCategory(key)} style={[s.tab, key === category && s.activeTab]}><AppText style={[s.tabText, key === category && s.activeTabText]}>{categoryLabels[key]}</AppText></Pressable>)}</View>
+      <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel={tr ? 'Tercih kategorileri' : 'Preference categories'}>{tabs.map((key) => <Pressable key={key} accessibilityRole="tab" {...webTabKeyboardProps} aria-selected={key === category} accessibilityState={{ selected: key === category }} onPress={() => setCategory(key)} style={[s.tab, key === category && s.activeTab]}><AppText style={[s.tabText, key === category && s.activeTabText]}>{categoryLabels[key]}</AppText></Pressable>)}</View>
       {visible.length ? visible.map((item) => { const shown = displayLearnedItem(item, tr); return <View key={item.id} style={s.factCard}>
         <View style={s.factHeading}><AppText accessibilityRole="header" style={s.factTitle}>{shown.text}</AppText><View style={s.confidence}><AppText style={s.confidenceText}>{item.confidence}% {tr ? 'eminim' : 'sure'}</AppText></View></View>
         <AppText style={s.source}>{tr ? `Kaynak: ${shown.source}` : item.source}</AppText>
@@ -52,7 +52,7 @@ const s = StyleSheet.create({
   tab: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   activeTab: { backgroundColor: C.night }, tabText: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 13, color: C.muted }, activeTabText: { color: C.white },
   factCard: { borderRadius: 28, padding: 18, backgroundColor: C.white, gap: 5 }, factHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 }, factTitle: { flex: 1, flexShrink: 1, fontFamily: 'PlusJakartaSans_700Bold', fontSize: 16, lineHeight: 22 },
-  confidence: { backgroundColor: '#E4F6EF', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }, confidenceText: { color: '#078A58', fontSize: 11, fontFamily: 'PlusJakartaSans_600SemiBold' }, source: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  confidence: { backgroundColor: '#E4F6EF', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }, confidenceText: { color: '#066641', fontSize: 12, fontFamily: 'PlusJakartaSans_600SemiBold' }, source: { color: C.muted, fontSize: 12, lineHeight: 17 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 2 }, correct: { height: 56, minWidth: 122, borderRadius: 28, backgroundColor: C.lavender, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }, correctText: { color: C.night, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15 }, forget: { minHeight: 44, minWidth: 72, justifyContent: 'center', alignItems: 'center' }, forgetText: { color: C.night, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 15 },
   empty: { minHeight: 140, borderRadius: 24, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   modalShade: { flex: 1, backgroundColor: '#1B153077', justifyContent: 'center', padding: 24 }, modal: { backgroundColor: C.bg, borderRadius: 28, padding: 20, gap: 14 }, modalTitle: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 20 }, modalHint: { color: C.muted, fontSize: 14, lineHeight: 20 }, input: { minHeight: 52, borderRadius: 16, backgroundColor: C.white, paddingHorizontal: 14, fontFamily: 'PlusJakartaSans_500Medium', fontSize: 15, color: C.ink },

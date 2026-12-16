@@ -27,7 +27,7 @@ export function NotificationAndAutomationRulesScreen() {
       {rules.length === 0 ? <StateView state="empty" message={tr ? 'Henüz kural yok. Yeni kural ekleyebilirsiniz.' : 'No rules yet. You can add a new rule.'} /> : null}
       {rules.map((rule) => { const shown = displayRule(rule, tr); return <View key={rule.id} style={s.ruleCard}>
         <View style={s.ruleCopy}><AppText accessibilityRole="header" style={s.condition}>{shown.condition}</AppText><AppText style={s.action}>→ {shown.urgentOnly ? (tr ? 'Yalnızca acil onaylar ulaşır' : 'Only urgent approvals get through') : shown.action}</AppText></View>
-        <Switch value={rule.enabled} onValueChange={(value) => toggle(rule, value)} accessibilityLabel={`${tr ? 'Kuralı etkinleştir' : 'Enable rule'}: ${shown.condition}`} accessibilityHint={rule.urgentOnly ? (tr ? 'Sessiz saatlerde acil onaylar dışında bildirim gelmez.' : 'Only urgent approvals pass during quiet hours.') : undefined} trackColor={{ false: '#E7E4F0', true: C.night }} thumbColor={C.white} />
+        <Switch value={rule.enabled} onValueChange={(value) => toggle(rule, value)} accessibilityLabel={`${tr ? 'Kuralı etkinleştir' : 'Enable rule'}: ${shown.condition}`} accessibilityHint={rule.urgentOnly ? (tr ? 'Sessiz saatlerde acil onaylar dışında bildirim gelmez.' : 'Only urgent approvals pass during quiet hours.') : undefined} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} />
       </View>; })}
       <AppText style={s.safetyNote}>{tr ? 'Ödeme ve harcama işlemleri her zaman izin ve onay limitlerine uyar.' : 'Payment and spending actions always follow your permission and approval limits.'}</AppText>
     </ScrollView>
