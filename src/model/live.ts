@@ -52,6 +52,12 @@ export function sessionToken(): string | null {
   return session.token;
 }
 
+/** The server and the current token, for the live tools (BM-091); null when not connected. */
+export function liveServer(): { serverUrl: string; token: string } | null {
+  const token = sessionToken();
+  return session && token ? { serverUrl: session.serverUrl, token } : null;
+}
+
 /** Forget the session (sign out of live mode). */
 export function disconnectLive() {
   session = null;

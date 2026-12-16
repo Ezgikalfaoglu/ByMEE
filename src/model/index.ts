@@ -45,5 +45,5 @@ export function setModelGateway(gateway: ModelGateway) {
   shared = gateway;
 }
 
-export { connectLive, disconnectLive, serverIsUp, sessionToken } from './live';
+export { connectLive, disconnectLive, liveServer, serverIsUp, sessionToken } from './live';
 export type { LiveSession } from './live';

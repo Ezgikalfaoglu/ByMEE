@@ -47,3 +47,6 @@ export async function verifySessionToken(token: string | null, secret: string, n
   if (!/^\d+$/.test(expires) || Number(expires) <= now.getTime()) return false;
   return sameText(signature, await sign(`${expires}.${random}`, secret));
 }
+
+/** The random part of a token: the key the server keeps a session's Google tokens under (BM-091). Call after verifying. */
+export const sessionIdOf = (token: string) => token.split('.')[1];

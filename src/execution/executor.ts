@@ -41,6 +41,8 @@ export type ExecutorConfig = {
   hardCap: number;
   /** When set, recipients outside the list are blocked (BM-037). */
   allowedRecipients: string[] | null;
+  /** BM-091: in live mode with Google connected, e-mail only to these addresses (else null). */
+  emailAllowList: string[] | null;
   /**
    * BM-072: 'on' reads the user's global permissions (50) when an action is first proposed; nothing
    * changes while no source is connected. Research runs set 'off': the settings are never read.
@@ -55,6 +57,7 @@ const defaults: ExecutorConfig = {
   dryRun: false,
   hardCap: HARD_CAP,
   allowedRecipients: null,
+  emailAllowList: null,
   globalPermissions: 'on',
   now: () => new Date(),
 };
@@ -94,7 +97,7 @@ const approvals: Approval[] = [];
 
 /** Pure decision for an action under a rule (null = no rule): the BM-037 checks with the executor's globals. */
 export function decide(action: ProposedAction, rule: AuthorityRule | null, now: Date = config.now()): Decision {
-  return check(action, rule, { hardCap: config.hardCap, allowedRecipients: config.allowedRecipients, condition: config.condition, now });
+  return check(action, rule, { hardCap: config.hardCap, allowedRecipients: config.allowedRecipients, emailAllowList: config.emailAllowList, condition: config.condition, now });
 }
 
 /** Synchronous propose for mocks and tests; `propose` wraps it with the mock delay. */

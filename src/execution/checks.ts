@@ -23,6 +23,11 @@ export type CheckGlobals = {
   hardCap: Money;
   /** When set, a recipient outside the list is blocked ("recipient not allowed"). */
   allowedRecipients?: string[] | null;
+  /**
+   * BM-091 live demo: e-mail may go only to these addresses (the server's ALLOWED_RECIPIENTS).
+   * A send_email to any other address is blocked, approval or not. Other actions are not affected.
+   */
+  emailAllowList?: string[] | null;
   /** Research condition: A asks before every binding action. */
   condition?: Condition;
   now?: Date;
@@ -58,6 +63,12 @@ export function check(action: ProposedAction, rule: AuthorityRule | null, global
   // Recipient: outside the allowed list is never allowed, approval or not.
   if (globals.allowedRecipients && action.recipient && !globals.allowedRecipients.includes(action.recipient)) {
     return decide('blocked', 'recipient not allowed');
+  }
+
+  // Live demo: e-mail only to the allow-list (BM-091).
+  if (globals.emailAllowList && action.type === 'send_email') {
+    const to = String((action.payload as { to?: unknown } | undefined)?.to ?? action.recipient ?? '').trim().toLowerCase();
+    if (!globals.emailAllowList.map((x) => x.toLowerCase()).includes(to)) return decide('blocked', 'recipient not allowed');
   }
 
   if (!rule) return decide('needs_approval', 'No permission rule for this task');
