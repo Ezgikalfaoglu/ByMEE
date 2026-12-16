@@ -54,6 +54,11 @@ export type ParseResult = {
   question: Bilingual | null;
   /** Problems from the validation step (BM-004). */
   errors: ValidationError[];
+  /**
+   * BM-088: who found the kind of task. 'model' means only the language model did: the task then gets no
+   * allowed actions and asks the user to confirm first (the model never adds an allowed action).
+   */
+  intentFrom: 'rules' | 'model' | 'user' | 'none';
 };
 
 /** What a language model may add. Every field is optional; the rules win when both found something. */
@@ -71,6 +76,8 @@ export type ParseOptions = {
   /** Task id to use; a new one is made otherwise. */
   id?: Id;
   now?: Date;
+  /** BM-088: the user confirmed the kind of task the model proposed (an answer on 39); its actions apply. */
+  confirmedIntent?: Intent;
 };
 
 // ---------------------------------------------------------------- what each kind of task needs
@@ -209,7 +216,11 @@ let counter = 0;
 const slug = (s: string) => s.toLocaleLowerCase('tr-TR').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 const addDays = (now: Date, days: number): IsoDateTime => new Date(now.getTime() + days * 86_400_000).toISOString();
 
-function buildTask(text: string, x: Extracted, opts: Required<Pick<ParseOptions, 'requestLanguage' | 'now'>> & { id?: Id }): TaskDefinition {
+function buildTask(
+  text: string,
+  x: Extracted,
+  opts: Required<Pick<ParseOptions, 'requestLanguage' | 'now'>> & { id?: Id; noActions?: boolean },
+): TaskDefinition {
   const lang = opts.requestLanguage;
   const profile = PROFILES[x.intent];
   const hard: HardConstraint[] = [];
@@ -252,7 +263,8 @@ function buildTask(text: string, x: Extracted, opts: Required<Pick<ParseOptions,
     goal: text.trim(),
     hardConstraints: hard,
     softPreferences: soft,
-    allowedActions: [...profile.actions],
+    // BM-088: a kind of task only the model found gets no actions until the user confirms it.
+    allowedActions: opts.noActions ? [] : [...profile.actions],
     partiesInScope: parties,
     // Nothing is shared until the user allows it on 35 / 38.
     shareableData: [],
@@ -285,10 +297,20 @@ function chipFacts(x: Extracted, lang: Lang): UnderstoodFact[] {
 export function parseRequestSync(text: string, options: ParseOptions, extra: ModelDraft = {}): ParseResult {
   const now = options.now ?? new Date();
   const rules = extract(text);
+  // Who decides the kind of task: the rules, then the user's confirmation, then (only proposing) the model.
+  const intentFrom: ParseResult['intentFrom'] =
+    rules.intent !== 'unknown'
+      ? 'rules'
+      : options.confirmedIntent && options.confirmedIntent !== 'unknown'
+        ? 'user'
+        : extra.intent && extra.intent !== 'unknown'
+          ? 'model'
+          : 'none';
+  const intent: Intent = intentFrom === 'rules' ? rules.intent : intentFrom === 'user' ? options.confirmedIntent! : intentFrom === 'model' ? extra.intent! : 'unknown';
   // The model only fills gaps; it never overrides what the rules found.
   const x: Extracted = {
     ...rules,
-    intent: rules.intent !== 'unknown' ? rules.intent : (extra.intent ?? 'unknown'),
+    intent,
     people: rules.people ?? extra.people,
     place: rules.place ?? extra.place,
     destination: rules.destination ?? extra.destination,
@@ -298,7 +320,7 @@ export function parseRequestSync(text: string, options: ParseOptions, extra: Mod
     amounts: rules.amounts.length ? rules.amounts : (extra.amounts ?? []),
   };
 
-  const task = buildTask(text, x, { requestLanguage: options.requestLanguage, now, id: options.id });
+  const task = buildTask(text, x, { requestLanguage: options.requestLanguage, now, id: options.id, noActions: intentFrom === 'model' });
 
   // Validation step (BM-004), separate from extraction.
   const validation = validateTaskDefinition(task);
@@ -308,7 +330,13 @@ export function parseRequestSync(text: string, options: ParseOptions, extra: Mod
   const missing = PROFILES[x.intent].required.filter((fact) => !hasFact(x, fact, text));
   if (errors.some((e) => e.field === 'goal') && !missing.includes('goal')) missing.unshift('goal');
 
-  const question = conflicts.length ? conflictQuestion(conflicts[0]) : missing.length ? QUESTIONS[missing[0]] : null;
+  const question = conflicts.length
+    ? conflictQuestion(conflicts[0])
+    : intentFrom === 'model'
+      ? confirmQuestion(x.intent)
+      : missing.length
+        ? QUESTIONS[missing[0]]
+        : null;
 
   return {
     status: question ? 'needs_answer' : 'ready',
@@ -319,7 +347,14 @@ export function parseRequestSync(text: string, options: ParseOptions, extra: Mod
     conflicts,
     question,
     errors,
+    intentFrom,
   };
+}
+
+/** BM-088: only the model understood the kind of task, so the user says yes before anything is planned. */
+function confirmQuestion(intent: Intent): Bilingual {
+  const title = PROFILES[intent].title;
+  return { en: `Should I start this: ${title.en}?`, tr: `Bunu başlatayım mı: ${title.tr}?` };
 }
 
 /** Full parser: rules, then the model (if any) fills gaps, then validation. Tests pass a fake model. */
