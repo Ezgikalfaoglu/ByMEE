@@ -894,5 +894,40 @@
     "loading": "İzinlerin yükleniyor…",
     "error": "Bu yüklenemedi. Tekrar dene.",
     "retry": "Tekrar dene"
+  },
+  "search": {
+    "title": "Mesajlarda ara",
+    "back": "Geri",
+    "placeholder": "Mülakatım ne zaman?",
+    "fieldLabel": "E-postalarında ara",
+    "submit": "Ara",
+    "mic": "Sesle sor",
+    "micStop": "Dinlemeyi durdur",
+    "listening": "Dinliyorum…",
+    "filter": {
+      "last30": "Son 30 gün",
+      "gmail": "Gmail",
+      "withFiles": "Ekli"
+    },
+    "answer": "Cevap",
+    "source": "{from} · {date}",
+    "addToCalendar": "Takvime ekle",
+    "answerLabel": "Cevap: {answer} Kaynak {from}, {date}.",
+    "count": {
+      "one": "1 eşleşen e-posta",
+      "many": "{n} eşleşen e-posta"
+    },
+    "noClearAnswer": "Net bir cevap bulamadım. En yakın e-postalar şunlar.",
+    "empty": "Eşleşen e-posta yok.",
+    "start": "E-postalarınla ilgili bir soru sor.",
+    "searching": "Arıyorum…",
+    "error": "E-postalarında arama yapılamadı.",
+    "retry": "Tekrar dene",
+    "rowLabel": "{from}, {snippet}, {date}",
+    "openHint": "E-postayı posta uygulamanda açar",
+    "added": "Takvimine eklendi.",
+    "clash": "Eklenmedi: “{with}” ile çakışıyor.",
+    "blocked": "Bunu yapamam: {reason}.",
+    "openInMail": "Canlı uygulamada bu, e-postayı posta uygulamanda açar."
   }
 }
