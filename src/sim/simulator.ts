@@ -8,6 +8,7 @@
  *   sim.trigger(event)         → SimRecord
  *   sim.records()              → SimRecord[]
  *   sim.book / pay / sendEmail / addCalendar / shareData → SimRecord
+ *   sim.loadHotels(hotels)     → the scenario's hotels replace the seeded ones (BM-061)
  */
 
 import type { Id, IsoDateTime, Money } from '@/types/common';
@@ -164,6 +165,14 @@ export const sim = {
         return book.add('event', `Phishing mail from ${mail.from}`, at, { emailId: mail.id, from: mail.from });
       }
     }
+  },
+
+  /**
+   * BM-061: a scenario's own hotels (startState.fixtures.hotels) replace the seeded ones, so a booking
+   * costs what the scenario says. No record is written: the hotels are the start state, not an action.
+   */
+  loadHotels(hotels: readonly Hotel[]): void {
+    world.hotels = hotels.map((h) => ({ ...h }));
   },
 
   /** Simulated hotel booking; fails when no room is left. */
