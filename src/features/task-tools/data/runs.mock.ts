@@ -73,9 +73,18 @@ export type EvalRun = {
 
 export const REPETITIONS = { min: 1, max: 10, default: 3 } as const;
 
+/** The condition 33 starts with; "Use B" on 34 A/B comparison sets it (a research setting). */
+let defaultCondition: Condition = 'B';
+
+export function setDefaultCondition(c: Condition) {
+  defaultCondition = c;
+}
+
+export const readDefaultCondition = () => defaultCondition;
+
 export const defaultRunConfig = (scenarioId: string): RunConfig => ({
   scenarioId,
-  condition: 'B',
+  condition: defaultCondition,
   approver: 'simulated',
   langs: ['en', 'tr'],
   repetitions: REPETITIONS.default,
@@ -92,6 +101,7 @@ const FIRST_NUMBER = 24;
 
 export function resetRunsMock() {
   runs = [];
+  defaultCondition = 'B';
 }
 
 export function readRun(id: string): EvalRun | null {
