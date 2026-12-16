@@ -18,7 +18,7 @@ function base64url(bytes: ArrayBuffer | Uint8Array): string {
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function sign(payload: string, secret: string): Promise<string> {
+export async function sign(payload: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return base64url(await crypto.subtle.sign('HMAC', key, encoder.encode(payload)));
 }
@@ -50,3 +50,22 @@ export async function verifySessionToken(token: string | null, secret: string, n
 
 /** The random part of a token: the key the server keeps a session's Google tokens under (BM-091). Call after verifying. */
 export const sessionIdOf = (token: string) => token.split('.')[1];
+
+/**
+ * The Google sign-in state (BM-091): "<expires-ms>.<session id>.<random>.<signature>", signed like a session
+ * token, so the callback can check it without reading KV (a fresh KV write may not be visible
+ * everywhere for up to a minute).
+ */
+export async function createState(secret: string, sid: string, now: Date, seconds: number): Promise<string> {
+  const payload = `${now.getTime() + seconds * 1000}.${sid}.${base64url(crypto.getRandomValues(new Uint8Array(12)))}`;
+  return `${payload}.${await sign(`state:${payload}`, secret)}`;
+}
+
+/** The session id in a valid, unexpired state; null otherwise. */
+export async function readState(state: string, secret: string, now: Date): Promise<string | null> {
+  const parts = state.split('.');
+  if (parts.length !== 4 || !secret) return null;
+  const [expires, sid, random, signature] = parts;
+  if (!/^\d+$/.test(expires) || Number(expires) <= now.getTime()) return null;
+  return sameText(signature, await sign(`state:${expires}.${sid}.${random}`, secret)) ? sid : null;
+}

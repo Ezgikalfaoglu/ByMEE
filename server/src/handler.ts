@@ -36,7 +36,7 @@ import {
   type GoogleConfig,
   type TokenStore,
 } from './google';
-import { createSessionToken, sameText, sessionIdOf, verifySessionToken } from './session';
+import { createSessionToken, createState, readState, sameText, sessionIdOf, verifySessionToken } from './session';
 
 export type Env = {
   /** Claude API key of this environment (dev or demo), a Worker secret. */
@@ -146,7 +146,7 @@ async function route(request: Request, path: string, env: Env, deps: Deps, extra
   // Open: is the server up.
   if (path === '/health' && request.method === 'GET') return json(200, { ok: true, service: 'beemy-server' });
 
-  // Open, but only with a one-time state that a signed-in app asked for (BM-091).
+  // Open, but only with the signed one-time state that a signed-in app asked for (BM-091).
   if (path === '/auth/google/callback' && request.method === 'GET') return googleCallback(request, env, deps);
 
   // Open, but needs the access code: hands out a session token.
@@ -207,12 +207,6 @@ function googleSetup(request: Request, env: Env, deps: Deps): { config: GoogleCo
   };
 }
 
-function randomId(): string {
-  let text = '';
-  for (const b of crypto.getRandomValues(new Uint8Array(24))) text += b.toString(16).padStart(2, '0');
-  return text;
-}
-
 const page = (status: number, en: string, tr: string) =>
   new Response(
     `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beemy</title></head>` +
@@ -225,9 +219,10 @@ async function googleCallback(request: Request, env: Env, deps: Deps): Promise<R
   if (!g) return page(503, 'Google is not set up on the server.', 'Sunucuda Google ayarlı değil.');
   const url = new URL(request.url);
   const state = url.searchParams.get('state') ?? '';
-  const sid = state ? await g.store.get(keys.state(state)) : null;
-  if (!sid) return page(400, 'This sign-in link has expired. Start again from the app.', 'Bu giriş bağlantısının süresi doldu. Uygulamadan yeniden başlayın.');
-  await g.store.delete(keys.state(state)); // one time only
+  const sid = state ? await readState(state, env.SESSION_SECRET, deps.now()) : null;
+  // A used state is remembered until it would expire anyway, so the same link works once.
+  if (!sid || (await g.store.get(keys.state(state)))) return page(400, 'This sign-in link has expired. Start again from the app.', 'Bu giriş bağlantısının süresi doldu. Uygulamadan yeniden başlayın.');
+  await g.store.put(keys.state(state), 'used', { expirationTtl: STATE_TTL });
   const code = url.searchParams.get('code');
   if (!code) return page(400, 'Google sign-in was cancelled.', 'Google girişi iptal edildi.');
   let tokens: Awaited<ReturnType<typeof exchangeCode>>;
@@ -263,8 +258,7 @@ async function google(request: Request, path: string, env: Env, deps: Deps, sid:
   const allowed = allowList(env.ALLOWED_RECIPIENTS);
   try {
     if (path === '/google/connect' && request.method === 'POST') {
-      const state = randomId();
-      await g.store.put(keys.state(state), sid, { expirationTtl: STATE_TTL });
+      const state = await createState(env.SESSION_SECRET, sid, deps.now(), STATE_TTL);
       return json(200, { authUrl: authUrl(g.config, state), expiresInSeconds: STATE_TTL });
     }
 

@@ -147,6 +147,17 @@ describe('sign-in', () => {
     expect((await s.call('/auth/google/callback?state=made-up&code=good-code')).status).toBe(400);
   });
 
+  it('a changed or expired state is refused (it is signed, no KV read needed)', async () => {
+    const s = setup();
+    const token = await sessionOf(s);
+    const res = await s.call('/google/connect', { method: 'POST', token });
+    const state = new URL(((await res.json()) as { authUrl: string }).authUrl).searchParams.get('state')!;
+    const [expires, , random, sig] = state.split('.');
+    expect((await s.call(`/auth/google/callback?state=${expires}.other-session.${random}.${sig}&code=good-code`)).status).toBe(400);
+    expect((await s.call(`/auth/google/callback?state=${Number(expires) - 11 * 60 * 1000}.x.${random}.${sig}&code=good-code`)).status).toBe(400);
+    expect([...s.data.keys()].some((k) => k.startsWith('refresh:'))).toBe(false);
+  });
+
   it('another session does not see this Google account', async () => {
     const s = setup();
     await connect(s, await sessionOf(s));
