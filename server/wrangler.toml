@@ -6,3 +6,11 @@ compatibility_date = "2026-12-01"
 
 [observability]
 enabled = true
+
+# Secrets set in Cloudflare (never here): ANTHROPIC_API_KEY, SESSION_SECRET, ACCESS_CODE,
+# GOOGLE_CLIENT_SECRET, ALLOWED_RECIPIENTS (comma-separated addresses Beemy may e-mail in the demo).
+# A deploy replaces plain-text variables set in the dashboard with [vars] below, so non-secret values belong here.
+[vars]
+# Google OAuth client (Google Cloud project beemy-demo, Web application). Not a secret.
+# Callback: https://beemy-server.selinezgikal.workers.dev/auth/google/callback
+GOOGLE_CLIENT_ID = "odlubh01lslh3vqf500nrpbr1158g2mk.apps.googleusercontent.com"
