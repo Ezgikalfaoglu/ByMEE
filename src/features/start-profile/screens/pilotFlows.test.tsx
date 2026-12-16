@@ -32,7 +32,7 @@ describe('BM-063 automated Melike onboarding pilot', () => {
     await fireEvent.press(screen.getByRole('button', { name: tr ? 'Devam' : 'Continue' }));
     await waitFor(() => expect(app).toHavePathname('/auth/sign-up'));
     await fireEvent.changeText(screen.getByLabelText(tr ? 'Ad soyad' : 'Full name'), 'Elif Yılmaz');
-    await fireEvent.changeText(screen.getByLabelText(tr ? 'E-posta' : 'Email'), 'elif@example.test');
+    await fireEvent.changeText(screen.getByLabelText(tr ? 'E-posta' : 'Email'), `elif-${lang}@example.test`);
     await fireEvent.changeText(screen.getByLabelText(tr ? 'Şifre' : 'Password'), 'password123');
     await fireEvent.press(screen.getByRole('checkbox', { name: tr ? 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul ediyorum' : 'I agree to the Terms and Privacy Policy' }));
     await fireEvent.press(screen.getByRole('button', { name: tr ? 'Hesap oluştur' : 'Create account' }));
@@ -42,8 +42,10 @@ describe('BM-063 automated Melike onboarding pilot', () => {
     await waitFor(() => expect(app).toHavePathname('/onboarding/permissions'));
     await fireEvent.press(screen.getByRole('button', { name: tr ? 'Devam' : 'Continue' }));
     await waitFor(() => expect(app).toHavePathname('/onboarding/about-you'));
-    await fireEvent.press(screen.getByRole('button', { name: tr ? 'Atla' : 'Skip' }));
+    expect(screen.queryByText(tr ? 'Seçimler bu oturum için kaydedildi.' : 'Choices saved for this session.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: tr ? 'Profili kaydet' : 'Skip' }));
     await waitFor(() => expect(app).toHavePathname('/home'));
+    expect(screen.queryByText(tr ? 'Bu oturum için kaydedildi.' : 'Saved for this session.')).toBeNull();
     await expect(isSetupCompleted()).resolves.toBe(true);
   });
 });

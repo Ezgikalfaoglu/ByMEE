@@ -68,6 +68,17 @@ export async function isSetupCompleted(): Promise<boolean> {
 /** Called once at the end of onboarding (Melike's flow), so the next start opens 09 Home. */
 export async function markSetupCompleted(): Promise<void> {
   await backend.setItem(KEYS.setupCompleted, 'true');
+  await backend.removeItem('beemy.signedOut');
+}
+
+/** Local demo sign-out survives a reload while retaining onboarding and language preferences. */
+export async function markSignedOut(): Promise<void> {
+  await backend.setItem('beemy.signedOut', 'true');
+}
+
+export async function isSignedOut(): Promise<boolean> {
+  try { return (await backend.getItem('beemy.signedOut')) === 'true'; }
+  catch { return true; }
 }
 
 /** The global permissions of 50 Permissions and approval rules (BM-072), as saved JSON; null when never saved or unreadable. */
