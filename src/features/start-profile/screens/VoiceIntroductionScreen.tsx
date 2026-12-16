@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { StateView, useToast } from '@/components';
 import { useApp } from '../app-context';
@@ -12,9 +12,12 @@ import { BackTitle, C, Chip, Field, go, Label, Mascot, Page, Primary, Social, st
 
 export function VoiceIntroductionScreen() {
   const { language, priorities, setPriorities } = useApp(); const tr = language === 'tr'; const voice = getVoiceAvailability(); const [recording, setRecording] = useState(false); const [failedSave, setFailedSave] = useState<boolean | null>(null); const toast = useToast();
+  const finishing = useRef(false);
   const finishOnboarding = async (saveProfile: boolean) => {
+    if (finishing.current) return;
+    finishing.current = true;
     try { await markSetupCompleted(); }
-    catch { setFailedSave(saveProfile); return; }
+    catch { finishing.current = false; setFailedSave(saveProfile); return; }
     setFailedSave(null);
     if (saveProfile) toast(tr ? 'Bu oturum için kaydedildi.' : 'Saved for this session.');
     go('/home');

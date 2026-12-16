@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { StateView, Tag, useToast } from '@/components';
 import { useI18n } from '@/i18n';
@@ -15,6 +15,7 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
   const { language } = useApp(); const { t } = useI18n(); const tr = language === 'tr'; const [resetSent, setResetSent] = useState(false);
   const title = kind === 'signup' ? (tr ? 'Kaydol' : 'Sign up') : kind === 'login' ? (tr ? 'Giriş yap' : 'Log in') : kind === 'verify' ? (tr ? 'Doğrula' : 'Verify') : (tr ? 'Şifreyi yenile' : 'Reset password');
   const [name, setName] = useState(''); const [email, setEmail] = useState(kind === 'verify' ? getPendingVerificationEmail() : ''); const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [showPassword, setShowPassword] = useState(false); const [terms, setTerms] = useState(false); const [busy, setBusy] = useState(false); const [unavailable, setUnavailable] = useState(false); const [unavailableMessage, setUnavailableMessage] = useState(''); const [retryableError, setRetryableError] = useState(true); const [socialError, setSocialError] = useState(''); const [errors, setErrors] = useState<FormErrors>({}); const [resendSeconds, setResendSeconds] = useState(42);
+  const submitting = useRef(false);
   const verificationEmail = getPendingVerificationEmail();
   const setFieldError = (field: string, message: string) => {
     const nextMessage = message ? translateErrors({ [field]: message }, tr, kind)[field] : '';
@@ -40,51 +41,65 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     }
   };
   const submit = async () => {
+    if (submitting.current) return;
     const validation = kind === 'signup' ? { ...validateSignUp(name, email, password, password), ...(!terms ? { terms: 'Please accept the Terms and Privacy Policy.' } : {}) } : kind === 'login' ? validateCredentials(email, password) : kind === 'verify' ? { ...(emailIsValid(email) ? {} : { email: 'Enter a valid email address.' }), ...validateCode(code) } : emailIsValid(email) ? {} : { email: 'Enter a valid email address.' };
     setErrors(translateErrors(validation, tr, kind)); setUnavailable(false); setUnavailableMessage(''); setRetryableError(true); setResetSent(false); if (Object.keys(validation).length) return;
+    submitting.current = true;
     setBusy(true);
-    let result;
     try {
-      result = kind === 'signup' ? await authService.signUp({ name: name.trim(), email: email.trim(), password }) : kind === 'login' ? await authService.logIn({ email: email.trim(), password }) : kind === 'verify' ? await authService.verifyCode({ email: email.trim(), code }) : await authService.requestPasswordReset({ email: email.trim() });
-    } catch {
-      result = { ok: false as const, reason: 'unavailable' as const };
-    }
-    setBusy(false);
-    if (!result.ok) {
-      if (result.reason === 'rejected') {
-        if (kind === 'verify') { setErrors(translateErrors({ code: 'Enter the 6-digit code.' }, tr, kind)); setCode(''); }
-        else if (kind === 'login') setErrors({ password: tr ? 'E-posta veya şifre hatalı.' : 'Email or password is incorrect.' });
-        else if (kind === 'signup') setErrors({ email: tr ? 'Bu e-posta adresiyle kayıt yapılamadı.' : 'This email could not be used to create an account.' });
-        else { setUnavailable(true); setUnavailableMessage(tr ? 'İstek işlenemedi. Lütfen tekrar deneyin.' : 'The request could not be processed. Please try again.'); }
+      let result;
+      try {
+        result = kind === 'signup' ? await authService.signUp({ name: name.trim(), email: email.trim(), password }) : kind === 'login' ? await authService.logIn({ email: email.trim(), password }) : kind === 'verify' ? await authService.verifyCode({ email: email.trim(), code }) : await authService.requestPasswordReset({ email: email.trim() });
+      } catch {
+        result = { ok: false as const, reason: 'unavailable' as const };
       }
-      else { setUnavailable(true); setUnavailableMessage(tr ? 'Bu servis henüz yapılandırılmadı. Bilgileriniz gönderilmedi.' : 'This service is not configured yet. Your information was not submitted.'); }
-      return;
-    }
-    // Sign up → 04 Verify code → 07 Permissions → 08 Voice introduction → 09 Home (Figma "Step x of 4").
-    if (kind === 'signup') { setPendingVerificationEmail(email); go('/auth/verify'); }
-    else if (kind === 'verify') { clearPendingVerificationEmail(); go('/onboarding/permissions'); }
-    else if (kind === 'login') {
-      // A returning user skips onboarding from now on (BM-006 first-start check).
-      await finishLogin();
-    } else {
-      // Forgot password: confirm on the screen; "Back to log in" stays below.
-      setResetSent(true);
+      if (!result.ok) {
+        if (result.reason === 'rejected') {
+          if (kind === 'verify') { setErrors(translateErrors({ code: 'Enter the 6-digit code.' }, tr, kind)); setCode(''); }
+          else if (kind === 'login') setErrors({ password: tr ? 'E-posta veya şifre hatalı.' : 'Email or password is incorrect.' });
+          else if (kind === 'signup') setErrors({ email: tr ? 'Bu e-posta adresiyle kayıt yapılamadı.' : 'This email could not be used to create an account.' });
+          else { setUnavailable(true); setUnavailableMessage(tr ? 'İstek işlenemedi. Lütfen tekrar deneyin.' : 'The request could not be processed. Please try again.'); }
+        }
+        else { setUnavailable(true); setUnavailableMessage(tr ? 'Bu servis henüz yapılandırılmadı. Bilgileriniz gönderilmedi.' : 'This service is not configured yet. Your information was not submitted.'); }
+        return;
+      }
+      // Sign up → 04 Verify code → 07 Permissions → 08 Voice introduction → 09 Home (Figma "Step x of 4").
+      if (kind === 'signup') { setPendingVerificationEmail(email); go('/auth/verify'); }
+      else if (kind === 'verify') { clearPendingVerificationEmail(); go('/onboarding/permissions'); }
+      else if (kind === 'login') {
+        // A returning user skips onboarding from now on (BM-006 first-start check).
+        await finishLogin();
+      } else {
+        // Forgot password: confirm on the screen; "Back to log in" stays below.
+        setResetSent(true);
+      }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
   };
   const signInWithProvider = async (provider: 'google' | 'apple') => {
-    setSocialError('');
-    let result;
-    try { result = await authService.signInWithProvider(provider); }
-    catch { result = { ok: false as const, reason: 'unavailable' as const }; }
-    if (result.ok) {
-      if (kind === 'signup') go('/onboarding/permissions');
-      else { await finishLogin(true); }
-      return;
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      setSocialError('');
+      let result;
+      try { result = await authService.signInWithProvider(provider); }
+      catch { result = { ok: false as const, reason: 'unavailable' as const }; }
+      if (result.ok) {
+        if (kind === 'signup') go('/onboarding/permissions');
+        else { await finishLogin(true); }
+        return;
+      }
+      const providerName = provider === 'google' ? 'Google' : 'Apple';
+      setSocialError(tr
+        ? `${providerName} ile giriş henüz yapılandırılmadı. Hesabınız oluşturulmadı.`
+        : `${providerName} sign-in is not configured yet. No account was created.`);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
-    const providerName = provider === 'google' ? 'Google' : 'Apple';
-    setSocialError(tr
-      ? `${providerName} ile giriş henüz yapılandırılmadı. Hesabınız oluşturulmadı.`
-      : `${providerName} sign-in is not configured yet. No account was created.`);
   };
   const resendCode = () => {
     setRetryableError(false);
@@ -97,12 +112,13 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
   const bannerColor = kind === 'forgot' ? C.cream : kind === 'verify' ? C.lavender : C.night;
   // 03 Sign up and 05 Log in have a dark banner: header text is white / soft lavender (Figma).
   const darkBanner = kind === 'signup' || kind === 'login';
-  return <Page><View style={[styles.authBanner, { height: kind === 'signup' ? 250 : kind === 'login' ? 320 : 290, backgroundColor: bannerColor }, kind === 'login' && styles.loginBanner]}>{kind === 'login' ? <Label color={C.soft} size={14} style={styles.loginEyebrow}>Beemy</Label> : <BackTitle title={title} light={darkBanner} />}<Label size={kind === 'login' ? 36 : 30} weight="700" style={[kind === 'login' ? { flexShrink: 1, marginTop: 8 } : { maxWidth: 230, marginTop: kind === 'forgot' ? 24 : 8 }, darkBanner && { color: C.white }]}>{headerTitle}</Label><Label size={14} color={darkBanner ? C.soft : C.muted} style={kind === 'login' ? { flexShrink: 1 } : { maxWidth: 230 }}>{helper}</Label><Mascot mood={mood} width={kind === 'login' ? 170 : 130} style={styles.authMascot} /></View><View style={styles.authForm}>
+  return <Page><View style={[styles.authBanner, { height: kind === 'signup' ? 250 : kind === 'login' ? 320 : 290, backgroundColor: bannerColor }, kind === 'login' && styles.loginBanner]}>{kind === 'login' ? <Label color={C.soft} size={14} style={styles.loginEyebrow}>Beemy</Label> : <BackTitle title={title} light={darkBanner} />}<View style={kind === 'login' ? { flexShrink: 1, paddingRight: 145 } : undefined}><Label size={kind === 'login' ? 36 : 30} weight="700" style={[kind === 'login' ? { flexShrink: 1, marginTop: 8 } : { maxWidth: 230, marginTop: kind === 'forgot' ? 24 : 8 }, darkBanner && { color: C.white }]}>{headerTitle}</Label><Label size={14} color={darkBanner ? C.soft : C.muted} style={kind === 'login' ? { flexShrink: 1 } : { maxWidth: 230 }}>{helper}</Label></View><Mascot mood={mood} width={kind === 'login' ? 170 : 130} style={kind === 'login' ? { position: 'absolute', right: 8, top: 112 } : styles.authMascot} /></View><View style={styles.authForm}>
     {kind === 'signup' ? <Field label={tr ? 'Ad soyad' : 'Full name'} value={name} onChangeText={setName} onBlur={() => setFieldError('name', name.trim() ? '' : 'Enter your name.')} placeholder={tr ? 'Adınız' : 'Your name'} error={errors.name} /> : null}
     {kind !== 'verify' ? <Field label={tr ? 'E-posta' : 'Email'} value={email} onChangeText={setEmail} onBlur={() => setFieldError('email', emailIsValid(email) ? '' : 'Enter a valid email address.')} placeholder="name@example.com" keyboardType="email-address" error={errors.email} leftIcon="mail-outline" /> : null}
     {kind === 'signup' || kind === 'login' ? <Field label={tr ? 'Şifre' : 'Password'} value={password} onChangeText={setPassword} onBlur={() => setFieldError('password', kind === 'signup' ? (password.length >= 8 ? '' : 'Use at least 8 characters.') : (password ? '' : 'Enter your password.'))} placeholder={tr ? 'En az 8 karakter' : 'At least 8 characters'} secureTextEntry={!showPassword} error={errors.password} leftIcon="lock-closed-outline" right={<Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Şifreyi göster' : 'Show password'} onPress={() => setShowPassword(!showPassword)}><Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.muted} /></Pressable>} /> : null}
     {kind === 'signup' ? <><Pressable accessibilityRole="checkbox" accessibilityLabel={tr ? 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul ediyorum' : 'I agree to the Terms and Privacy Policy'} accessibilityState={{ checked: terms }} onPress={() => { setTerms(!terms); setFieldError('terms', terms ? 'Please accept the Terms and Privacy Policy.' : ''); }} style={styles.checkRow}><Ionicons name={terms ? 'checkbox' : 'square-outline'} size={22} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul ediyorum.' : 'I agree to the Terms and Privacy Policy.'}</Label></Pressable>{termsError ? <Label color="#B42318" size={12}>{termsError}</Label> : null}</> : null}
     {kind === 'verify' ? <View><Label size={13} weight="700">{tr ? '6 haneli kod' : '6-digit code'}</Label><View style={styles.otpRow}>{Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.otpCell, i === code.length && styles.otpActive]}><Label size={20} weight="700">{code[i] ?? ''}</Label></View>)}</View><TextInput accessibilityLabel={tr ? 'Doğrulama kodu' : 'Verification code'} value={code} onChangeText={v => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} style={styles.otpInput} />{errors.code ? <Label color="#B42318" size={12}>{errors.code}</Label> : null}<TextLink disabled={resendSeconds > 0} label={resendSeconds > 0 ? `${tr ? 'Kodu tekrar gönder' : 'Resend code'} · 0:${String(resendSeconds).padStart(2, '0')}` : (tr ? 'Kodu tekrar gönder' : 'Resend code')} onPress={resendCode} /><View style={[styles.infoCard, { marginTop: 16, backgroundColor: C.lavender }]}><Ionicons name="mic-outline" size={20} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'İpucu: kodu sesli okuyun, ben doldurayım.' : "Tip: read the code out loud and I'll fill it in."}</Label></View></View> : null}
+    {kind === 'login' ? <View style={{ alignSelf: 'flex-end' }}><TextLink label={tr ? 'Şifremi unuttum' : 'Forgot password?'} onPress={() => go('/auth/forgot-password')} /></View> : null}
     {kind === 'forgot' ? <View style={[styles.infoCard, { backgroundColor: C.lavender }]}><Ionicons name="time-outline" size={20} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'Bağlantı 30 dakika geçerlidir. Gelen kutunuzda yoksa spam klasörünü kontrol edin.' : "The link works for 30 minutes. Check spam if you don't see it."}</Label></View> : null}
     {resetSent ? <View style={styles.infoCard}><Ionicons name="checkmark-circle-outline" size={20} color={C.primary} /><Label size={13} style={styles.flexOne}>{tr ? 'Bu e-posta için hesap varsa yenileme bağlantısı gönderildi.' : 'If an account exists for this email, a reset link was sent.'}</Label></View> : null}
     {unavailable ? <StateView state="error" message={unavailableMessage} actionLabel={retryableError ? (tr ? 'Tekrar dene' : 'Try again') : undefined} onAction={retryableError ? () => void submit() : undefined} /> : null}
@@ -112,7 +128,6 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     {kind === 'login' ? <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Google ile devam et' : 'Continue with Google'} onPress={() => void signInWithProvider('google')} style={[styles.socialButton, { flex: 0, width: '100%' }]}><Ionicons name="logo-google" size={18} color={C.ink} /><Label size={14} weight="700">{tr ? 'Google ile devam et' : 'Continue with Google'}</Label></Pressable> : null}
     {(kind === 'signup' || kind === 'login') && socialError ? <Label color="#B42318" size={12} center>{socialError}</Label> : null}
     {kind === 'signup' ? <TextLink label={tr ? 'Zaten hesabınız var mı? Giriş yapın' : 'Already have an account? Log in'} onPress={() => go('/auth/log-in')} /> : null}
-    {kind === 'login' ? <TextLink label={tr ? 'Şifremi unuttum' : 'Forgot password?'} onPress={() => go('/auth/forgot-password')} /> : null}
     {kind === 'login' ? <TextLink label={tr ? 'Yeni misiniz? Hesap oluşturun' : 'New here? Create an account'} onPress={() => go('/auth/sign-up')} /> : null}
     {kind === 'verify' ? <TextLink label={tr ? 'Kayda dön' : 'Back to sign up'} onPress={() => go('/auth/sign-up')} /> : null}
     {kind === 'forgot' ? <TextLink label={tr ? 'Girişe dön' : 'Back to log in'} onPress={() => go('/auth/log-in')} /> : null}

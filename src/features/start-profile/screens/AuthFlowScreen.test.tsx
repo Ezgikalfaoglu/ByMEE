@@ -47,6 +47,19 @@ describe('Sprint 3 authentication screens', () => {
     expect(router.push).toHaveBeenLastCalledWith('/auth/log-in');
   });
 
+  it('ignores repeated provider taps while the first request is pending', async () => {
+    let complete!: (value: { ok: true }) => void;
+    const pending = new Promise<{ ok: true }>((resolve) => { complete = resolve; });
+    const provider = jest.spyOn(authService, 'signInWithProvider').mockReturnValue(pending);
+    await renderScreen(<AuthScreen kind="login" />);
+    const button = screen.getByRole('button', { name: 'Continue with Google' });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    expect(provider).toHaveBeenCalledTimes(1);
+    await act(async () => { complete({ ok: true }); await pending; });
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+  });
+
   it('Sign up disables submission until valid fields and consent, then reports unavailable without fake success', async () => {
     jest.spyOn(authService, 'signUp').mockResolvedValue({ ok: false, reason: 'unavailable' });
     await renderScreen(<AuthScreen kind="signup" />);

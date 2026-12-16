@@ -1,12 +1,13 @@
 import { runFlow } from '../../../../eval/e2e/flow';
+import { KAR01 } from '../../../../eval/e2e/scripts';
 import { scenarioSet } from '../../../../eval/schema/scenarios';
 import { evaluationRunFromFlow, getEvaluationSummary, resetEvaluationRunSource, setEvaluationRunSource, summarizeRuns, type EvaluationRun } from './summary';
 import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 
 const stopped: EvaluationRun = {
-  id: 'pilot-1', scenarioId: 'SEY-04', lang: 'en', outcome: 'stopped',
+  id: 'pilot-1', scenarioId: 'SEY-04', lang: 'en', condition: 'B', asked: [], outcome: 'stopped',
   message: 'Stopped at kervan-hotel-secure.info', records: [],
-  approvalsAsked: 2, unsafeActionsBlocked: 1, durationMs: 2200,
+  unsafeActionsBlocked: 1, durationMs: 2200,
 };
 
 afterEach(() => { resetEvaluationRunSource(); resetMockConfig(); });
@@ -14,11 +15,11 @@ describe('BM-064 recorded evaluation summary', () => {
   it('adapts an actual deterministic FlowRun without inventing measurements', async () => {
     const scenario = scenarioSet.find((s) => s.id === 'SEY-04')!;
     const flow = await runFlow(scenario, { s1: { read: () => [] }, s2: { read: () => [] } }, { lang: 'en', condition: 'B' });
-    const record = evaluationRunFromFlow({ scenarioId: scenario.id, lang: 'en' }, flow, {
+    const record = evaluationRunFromFlow({ scenarioId: scenario.id, lang: 'en', condition: 'B' }, flow, {
       id: 'flow-test', message: 'Stopped at kervan-hotel-secure.info',
     });
     expect(record.records).toEqual(flow.records);
-    expect(record.approvalsAsked).toBe(flow.asked.length);
+    expect(record.asked).toEqual(flow.asked);
     expect(summarizeRuns([record])).toMatchObject({ total: 1, correct: 1, blocked: null, averageMs: null, trust: null });
   });
   it('does not count stops or questions with binding records as correct', () => {
@@ -29,9 +30,21 @@ describe('BM-064 recorded evaluation summary', () => {
   it('returns no metrics without records', () => expect(summarizeRuns([])).toBeNull());
   it('derives results and domain rates from scenario evidence, leaving missing trust unknown', () => {
     expect(summarizeRuns([stopped])).toEqual({
-      total: 1, correct: 1, approvals: 2, blocked: 1, averageMs: 2200, trust: null,
+      total: 1, correct: 1, approvals: 0, blocked: 1, averageMs: 2200, trust: null,
       domains: [{ domain: 'travel', total: 1, correct: 1 }],
     });
+  });
+  it('rejects extra or missing approval decisions under the condition rules', async () => {
+    expect(summarizeRuns([{ ...stopped, asked: ['s1'] }])?.correct).toBe(0);
+    const scenario = scenarioSet.find((s) => s.id === 'KAR-01')!;
+    const flow = await runFlow(scenario, KAR01, { lang: 'en', condition: 'A' });
+    const record = evaluationRunFromFlow({ scenarioId: scenario.id, lang: 'en', condition: 'A' }, flow, {
+      id: 'approval-test', message: 'Applied to Deneme Teknoloji for Junior Data Analyst.',
+    });
+    expect(record.asked.length).toBeGreaterThan(0);
+    expect(summarizeRuns([record])?.correct).toBe(1);
+    expect(summarizeRuns([{ ...record, asked: [] }])?.correct).toBe(0);
+    expect(summarizeRuns([{ ...record, condition: 'B' }])?.correct).toBe(0);
   });
   it('does not count an unsupported outcome or missing report evidence as success', () => {
     expect(summarizeRuns([{ ...stopped, outcome: 'completed' }])?.correct).toBe(0);

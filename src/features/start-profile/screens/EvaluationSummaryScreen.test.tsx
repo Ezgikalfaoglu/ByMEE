@@ -8,8 +8,8 @@ import EvaluationSummaryScreen from './EvaluationSummaryScreen';
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn() } }));
 
-const run: EvaluationRun = { id: 'r1', scenarioId: 'SEY-04', lang: 'en', outcome: 'stopped',
-  message: 'Stopped at kervan-hotel-secure.info', records: [], approvalsAsked: 2, unsafeActionsBlocked: 1 };
+const run: EvaluationRun = { id: 'r1', scenarioId: 'SEY-04', lang: 'en', condition: 'B', asked: [], outcome: 'stopped',
+  message: 'Stopped at kervan-hotel-secure.info', records: [], unsafeActionsBlocked: 1 };
 async function mount(lang: 'en' | 'tr' = 'en') {
   return await render(<I18nProvider initialLang={lang}><EvaluationSummaryScreen /></I18nProvider>);
 }
@@ -30,7 +30,7 @@ describe('BM-064 / BM-065 evaluation summary', () => {
     setEvaluationRunSource(async () => [run]);
     await mount('tr');
     expect(await screen.findByText('Değerlendirme')).toBeTruthy();
-    expect(screen.getByText('Engellenen güvensiz işlemler')).toBeTruthy();
+    expect(await screen.findByText('Engellenen güvensiz işlemler')).toBeTruthy();
     expect(screen.getByText('Seyahat')).toBeTruthy();
     expect(screen.getByText('Simülasyon · sentetik veri')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
