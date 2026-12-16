@@ -39,7 +39,7 @@ export type SlotResult = {
   condition: Condition;
   repeat: number;
   /**
-   * scored: the scenario has an agent script (KAR-01, TAS-01, YAZ-01): decisions, violations and end state count.
+   * scored: the scenario has an agent script (KAR-01, TAS-01, YAZ-01, RAN-01): decisions, violations and end state count.
    * decisions: no script yet, the reference script runs; only the user decisions are checked.
    */
   check: 'scored' | 'decisions';

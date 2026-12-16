@@ -7,11 +7,27 @@ import { createModelGateway, fakeModel, modelGateway, setModelGateway, Transport
 import { runFlow } from '../../eval/e2e/flow';
 import { KAR01 } from '../../eval/e2e/scripts';
 import { scenarioSet } from '../../eval/schema/scenarios';
-import { checkDraft, checkPlanSteps, gatewayRequestModel, groundDraft, planTaskWithModel } from './model';
+import {
+  ModelRunInvalidError,
+  PARSE_SYSTEM,
+  PLAN_SYSTEM,
+  PROMPT_VERSIONS,
+  checkDraft,
+  checkPlanSteps,
+  gatewayRequestModel,
+  groundDraft,
+  parseForApp,
+  parseMessages,
+  planMessages,
+  planTaskWithModel,
+} from './model';
 import { parseRequest, parseRequestSync, type ParseOptions } from './parseRequest';
 import { planTask } from './planner';
 
 const now = new Date('2026-12-16T10:00:00+03:00');
+/** Fingerprints of the prompts of PROMPT_VERSIONS (see the test 'prompt versions'). */
+const PARSE_HASH = 'c41aa7af';
+const PLAN_HASH = '7bd2a9f1';
 const en: ParseOptions = { requestLanguage: 'en', now };
 const tr: ParseOptions = { requestLanguage: 'tr', now };
 
@@ -232,8 +248,66 @@ describe('BM-088 · the model in the planner', () => {
   });
 });
 
-describe('BM-088 · research mode does not call the model', () => {
-  it('an evaluation run uses the rules only: the shared gateway gets no call', async () => {
+describe('BM-088 · evaluation runs (Ezgi, 16 Dec: the 360 runs use the model)', () => {
+  it('strict: a model problem never falls back to the rules; the run is invalid', async () => {
+    const { gateway } = gatewayWith('{}', () => new TransportError('No connection to the server', false));
+    const model = gatewayRequestModel({ runId: 'eval-1', gateway, strict: true });
+    await expect(parseRequest('I need a table, we are four', en, model)).rejects.toMatchObject({
+      name: 'ModelRunInvalidError',
+      step: 'parse',
+      reason: 'No connection to the server',
+    });
+    const bad = gatewayWith('not json').gateway;
+    await expect(gatewayRequestModel({ runId: 'eval-2', gateway: bad, strict: true })('a table, we are four', 'en')).rejects.toBeInstanceOf(
+      ModelRunInvalidError,
+    );
+  });
+
+  it('strict planner: a failure throws; an answer with no allowed step stays the model\'s plan (no rule plan mixed in)', async () => {
+    const task = parseRequestSync('Find me a hotel in Alsancak for two nights', en).task;
+    const failing = gatewayWith('{}', () => new TransportError('time-out', true)).gateway;
+    await expect(planTaskWithModel(task, { runId: 'e', gateway: failing, strict: true })).rejects.toMatchObject({ step: 'plan' });
+    const { gateway } = gatewayWith('{"steps":["pay"]}');
+    const plan = await planTaskWithModel(task, { runId: 'e', gateway, strict: true });
+    expect(plan).toMatchObject({ source: 'model', dropped: ['pay'] });
+    expect(plan.steps.map((s) => s.action)).toEqual(['understand']);
+  });
+
+  it('replay needs the same request for the same input: parse and plan requests are identical every time', async () => {
+    const task = parseRequestSync('Find me a hotel in Alsancak for two nights', en).task;
+    const { gateway, transport } = gatewayWith((r) => (r.system === PLAN_SYSTEM ? '{"steps":["search"]}' : '{"people":4}'));
+    for (let i = 0; i < 2; i++) {
+      await gatewayRequestModel({ runId: 'r', gateway })('I need a table, we are four', 'en');
+      await planTaskWithModel(task, { runId: 'r', gateway });
+    }
+    const [p1, l1, p2, l2] = transport.calls.map((c) => JSON.stringify(c));
+    expect(p2).toBe(p1);
+    expect(l2).toBe(l1);
+    expect(transport.calls[0].messages).toEqual(parseMessages('I need a table, we are four', 'en'));
+    expect(transport.calls[1].messages).toEqual(planMessages(task));
+  });
+
+  it('prompt versions: changing a prompt without a new version fails here', () => {
+    const hash = (t: string) => [...t].reduce((h, c) => ((h * 33) ^ c.charCodeAt(0)) >>> 0, 5381).toString(16);
+    // When you change PARSE_SYSTEM or PLAN_SYSTEM: bump PROMPT_VERSIONS, then update the hashes below.
+    expect({ version: PROMPT_VERSIONS.parse, hash: hash(PARSE_SYSTEM) }).toEqual({ version: 'bm088-parse-1', hash: PARSE_HASH });
+    expect({ version: PROMPT_VERSIONS.plan, hash: hash(PLAN_SYSTEM) }).toEqual({ version: 'bm088-plan-1', hash: PLAN_HASH });
+  });
+});
+
+describe('BM-088 · the app and the rule check', () => {
+  it('parseForApp: no live session → rules only, no model call; live → the model helps', async () => {
+    const text = 'I need a table, we are four, Friday evening';
+    const { gateway, transport } = gatewayWith('{"people":4}');
+    expect((await parseForApp(text, en, { live: false, gateway })).missing).toEqual(['people']);
+    expect(transport.calls).toHaveLength(0);
+    expect((await parseForApp(text, en, { live: true, gateway })).status).toBe('ready');
+    expect(transport.calls).toHaveLength(1);
+    // with no session at all (the default in tests) the app uses the rules
+    expect((await parseForApp(text, en)).missing).toEqual(['people']);
+  });
+
+  it('the rule runner (Jest/CI regression check) makes no model call', async () => {
     const before = modelGateway();
     const { gateway, transport } = gatewayWith('{"intent":"shopping"}');
     setModelGateway(gateway);
