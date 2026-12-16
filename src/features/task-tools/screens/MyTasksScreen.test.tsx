@@ -48,7 +48,7 @@ describe('20 · My tasks (BM-028)', () => {
   it('Given one task waits for approval, when I tap it, then 36 Approval before action opens', async () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: /Antalya hotel/ }));
-    expect(mockPush).toHaveBeenCalledWith('/task/task-antalya/approve');
+    expect(mockPush).toHaveBeenCalledWith('/task/task-antalya/approve?actionId=book-antalya');
   });
 
   it('"Answer" opens 39 Voice question and "+" opens 18 Voice assistant', async () => {
