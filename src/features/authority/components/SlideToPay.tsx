@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppText } from '@/components';
 import { colors, fonts } from '@/theme';
@@ -103,6 +103,23 @@ export function SlideToPay({ label, accessibilityHint, onComplete, busy = false,
       testID="slide-to-pay"
       accessibilityState={{ disabled: locked, busy }}
     >
+      {Platform.OS === 'web' ? (
+        // Web build (Expo web / browser demo): the pan did not react to a mouse in the 17 Dec test,
+        // so the accessible alternative is the way in: hold the knob for 2 seconds.
+        <Pressable
+          style={styles.knob}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled: locked, busy }}
+          disabled={locked}
+          delayLongPress={HOLD_MS}
+          onLongPress={() => completeRef.current()}
+          testID="slide-knob"
+        >
+          {busy ? <ActivityIndicator color={colors.nightSoft} /> : <Feather name="chevron-right" size={24} color={colors.nightSoft} />}
+        </Pressable>
+      ) : (
       <GestureDetector gesture={pan}>
         <Animated.View
           style={[styles.knob, { transform: [{ translateX: x }] }]}
@@ -120,6 +137,7 @@ export function SlideToPay({ label, accessibilityHint, onComplete, busy = false,
           {busy ? <ActivityIndicator color={colors.nightSoft} /> : <Feather name="chevron-right" size={24} color={colors.nightSoft} />}
         </Animated.View>
       </GestureDetector>
+      )}
       <AppText color={colors.surface} style={styles.label} numberOfLines={1}>
         {busy && busyLabel ? busyLabel : label}
       </AppText>
