@@ -119,6 +119,87 @@ export const samplePlanRaw: Raw<Plan> = {
   noValidOption: false,
 };
 
+/**
+ * Plans for the other cards on 20 · My tasks, so each task opens its own plan
+ * (phone test, 17 Dec: the internship card opened the Antalya trip). Progress
+ * matches the card ("Step 3 of 4" → 3/4). These do not move by themselves:
+ * until the planner (BM-033) runs them, the card and the plan stay in step.
+ * Any other task id still gets the Antalya sample.
+ */
+const planStep = (id: Id, order: number, agent: AgentName, status: StepStatus, title: Bi, time = '', estimateMin = 1): Raw<Step> => ({
+  id,
+  order,
+  title,
+  agent,
+  status,
+  detail: status === 'done' ? atTime(STEP_AGENT_LABELS[agent], time) : status === 'running' ? atTime(STEP_AGENT_LABELS[agent], NOW_WORD) : '',
+  at: status === 'done' ? `2026-06-01T${time}:00.000Z` : null,
+  estimateMin,
+});
+
+export const taskPlansRaw: Record<Id, Raw<Plan>> = {
+  'task-internship': {
+    taskId: 'task-internship',
+    title: bi('Internship application', 'Staj başvurusu'),
+    status: 'running',
+    steps: [
+      planStep('int-1', 1, 'messages', 'done', bi('Read the internship posting', 'Staj ilanı okundu'), '10:02'),
+      planStep('int-2', 2, 'messages', 'done', bi('You chose the CV', "CV'yi seçtin"), '10:20'),
+      planStep('int-3', 3, 'messages', 'running', bi('Writing the cover letter', 'Ön yazı hazırlanıyor'), '', 3),
+      planStep('int-4', 4, 'messages', 'next', bi('Ask you to check the application', 'Başvuruyu kontrol etmen istenecek')),
+    ],
+    now: { agentLabel: STEP_AGENT_LABELS.messages, title: bi('Drafting the cover letter with the CV you chose', 'Seçtiğin CV ile ön yazı taslağı hazırlanıyor'), prices: [] },
+    recheckFailed: false,
+    noValidOption: false,
+  },
+  'task-kadikoy': {
+    taskId: 'task-kadikoy',
+    title: bi('Table in Kadıköy', "Kadıköy'de masa"),
+    status: 'running',
+    steps: [
+      planStep('kad-1', 1, 'calendar', 'done', bi('Saturday 20:00 is free', 'Cumartesi 20.00 boş'), '11:05'),
+      planStep('kad-2', 2, 'prices', 'done', bi('Found 3 places for 4 people', '4 kişilik 3 yer bulundu'), '11:09', 2),
+      planStep('kad-3', 3, 'booking', 'running', bi('Checking free tables', 'Boş masalar kontrol ediliyor'), '', 2),
+      planStep('kad-4', 4, 'booking', 'next', bi('Ask you to approve the table', 'Masayı onaylaman istenecek')),
+    ],
+    now: { agentLabel: STEP_AGENT_LABELS.booking, title: bi('Checking tables for 4 on Saturday at 20:00', 'Cumartesi 20.00 için 4 kişilik masalar kontrol ediliyor'), prices: [] },
+    recheckFailed: false,
+    noValidOption: false,
+  },
+  'task-izmir-bus': {
+    taskId: 'task-izmir-bus',
+    title: bi('Bus to İzmir', 'İzmir otobüsü'),
+    status: 'running',
+    steps: [
+      planStep('izm-1', 1, 'prices', 'running', bi('Searching buses after 17:00 under ₺700', '17.00 sonrası ₺700 altı otobüsler aranıyor'), '', 2),
+      planStep('izm-2', 2, 'booking', 'next', bi('Ask you to approve the ticket', 'Bileti onaylaman istenecek')),
+      planStep('izm-3', 3, 'booking', 'next', bi('Buy the ticket', 'Bileti al')),
+    ],
+    now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Comparing Friday evening buses to İzmir', 'Cuma akşamı İzmir otobüsleri karşılaştırılıyor'), prices: [] },
+    recheckFailed: false,
+    noValidOption: false,
+  },
+  'task-flat': {
+    taskId: 'task-flat',
+    title: bi('2+1 flat in Çankaya', "Çankaya'da 2+1 ev"),
+    status: 'running',
+    steps: [
+      planStep('flat-1', 1, 'calendar', 'done', bi('Understood budget and area', 'Bütçe ve bölge anlaşıldı'), '08:40'),
+      planStep('flat-2', 2, 'prices', 'running', bi('Searching 2+1 flats near the metro', 'Metroya yakın 2+1 evler aranıyor'), '', 3),
+      planStep('flat-3', 3, 'messages', 'next', bi('Ask you which flats to view', 'Hangi evleri görmek istediğin sorulacak')),
+      planStep('flat-4', 4, 'messages', 'next', bi('Arrange the viewings', 'Ev ziyaretlerini ayarla'), '', 2),
+      planStep('flat-5', 5, 'calendar', 'next', bi('Add the viewings to your calendar', 'Ziyaretleri takvimine ekle')),
+    ],
+    now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Looking at flats up to ₺22.000 near the metro', "Metroya yakın ₺22.000'ye kadar evlere bakılıyor"), prices: [] },
+    recheckFailed: false,
+    noValidOption: false,
+  },
+};
+
+/** The task's own plan, or the Antalya sample for any other id. */
+const isSample = (taskId: Id): boolean => !Object.prototype.hasOwnProperty.call(taskPlansRaw, taskId);
+const baseFor = (taskId: Id): Raw<Plan> => (isSample(taskId) ? samplePlanRaw : taskPlansRaw[taskId]);
+
 /** The sample in English (older code and tests use this name). */
 export const samplePlan: Plan = localize<Plan>(samplePlanRaw, 'en');
 
@@ -138,7 +219,7 @@ export function setPlanAutoAdvance(on: boolean) {
 function stored(taskId: Id): Raw<Plan> {
   let plan = plans.get(taskId);
   if (!plan) {
-    plan = { ...clone(samplePlanRaw), taskId };
+    plan = { ...clone(baseFor(taskId)), taskId };
     plans.set(taskId, plan);
     lastChange.set(taskId, Date.now());
   }
@@ -147,7 +228,7 @@ function stored(taskId: Id): Raw<Plan> {
 
 /** Live demo: one tick every AUTO_ADVANCE_MS while something can still move. */
 function autoTick(taskId: Id) {
-  if (!autoAdvance) return;
+  if (!autoAdvance || !isSample(taskId)) return;
   const since = Date.now() - (lastChange.get(taskId) ?? Date.now());
   if (since < AUTO_ADVANCE_MS) return;
   const before = JSON.stringify(stored(taskId));
@@ -193,20 +274,21 @@ export function getAgents(taskId: Id, lang: Lang = 'en'): Promise<Result<{ agent
           : steps.some((s) => s.status === 'running' || s.status === 'next')
             ? 'working'
             : 'done';
-      return { name, label: AGENT_LABELS[name], status, lastAction: lastActionOf(name, steps, status) };
+      return { name, label: AGENT_LABELS[name], status, lastAction: lastActionOf(name, steps, status, isSample(taskId)) };
     });
     return localize<{ agents: Agent[]; limits: AgentLimits; title: string }>({ agents, limits: limitsFor(taskId), title: plan.title }, lang);
   });
 }
 
-function lastActionOf(name: AgentName, steps: Raw<Step>[], status: AgentStatus): string | Bi {
+function lastActionOf(name: AgentName, steps: Raw<Step>[], status: AgentStatus, sample = true): string | Bi {
   if (status === 'needs_you') return bi('Waiting for you', 'Seni bekliyor');
   const running = steps.find((s) => s.status === 'running');
-  if (running) return running.id === 's3' ? bi('Comparing 3 hotels', '3 otel karşılaştırılıyor') : running.title;
+  if (running) return sample && running.id === 's3' ? bi('Comparing 3 hotels', '3 otel karşılaştırılıyor') : running.title;
   const done = [...steps].reverse().find((s) => s.status === 'done');
   if (done) {
-    if (name === 'calendar') return bi('Jun 12–15 is free', '12–15 Haz boş');
-    if (name === 'flights') return 'TK 2412 · ₺2.340';
+    // The Antalya sample's texts from frame 23; other plans show their own step.
+    if (sample && name === 'calendar') return bi('Jun 12–15 is free', '12–15 Haz boş');
+    if (sample && name === 'flights') return 'TK 2412 · ₺2.340';
     return done.title;
   }
   return steps[0]?.title ?? '';
@@ -330,7 +412,7 @@ export function stopPlan(taskId: Id): Plan {
 
 /** 42 "Try with these changes": the plan starts over with the new definition. */
 export function restartPlan(taskId: Id): Plan {
-  const fresh: Raw<Plan> = { ...clone(samplePlanRaw), taskId, title: stored(taskId).title };
+  const fresh: Raw<Plan> = { ...clone(baseFor(taskId)), taskId, title: stored(taskId).title };
   plans.set(taskId, fresh);
   lastChange.set(taskId, Date.now());
   return out(fresh);
