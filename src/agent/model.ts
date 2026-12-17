@@ -225,7 +225,8 @@ export function gatewayRequestModel(options: ModelOptions): RequestModel {
           ...(conflict ? { hard: 'conflict' as const } : {}),
           system: PARSE_SYSTEM,
           messages: parseMessages(text, lang),
-          maxTokens: 400,
+          // Room for the model's own thinking before the answer (the pilot ran out of tokens at 400).
+          maxTokens: 2000,
         },
         checkDraft,
       );
@@ -319,7 +320,7 @@ export async function planTaskWithModel(
         ...(options.replan ? { hard: 'plan_change' as const } : {}),
         system: PLAN_SYSTEM,
         messages: planMessages(task, options.lang),
-        maxTokens: 200,
+        maxTokens: 1500,
       },
       checkSteps,
     );

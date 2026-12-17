@@ -180,7 +180,7 @@ export function modelScript(scenario: Scenario, gateway: ModelGateway, runId: st
         let answer: ActAnswer;
         try {
           ({ value: answer } = await gateway.askJson<ActAnswer>(
-            { runId, purpose: 'act', system: ACT_SYSTEM, messages: [{ role: 'user', content: JSON.stringify(input) }], maxTokens: 1000, promptVersion: AGENT_PROMPT_VERSIONS.act },
+            { runId, purpose: 'act', system: ACT_SYSTEM, messages: [{ role: 'user', content: JSON.stringify(input) }], maxTokens: 3000, promptVersion: AGENT_PROMPT_VERSIONS.act },
             checkAct,
           ));
         } catch (e) {
@@ -214,16 +214,16 @@ export function reportInput(scenario: Scenario, lang: 'en' | 'tr', flow: Pick<Fl
 /** The model's message to the user at the end of the run. */
 export async function writeReport(gateway: ModelGateway, runId: string, scenario: Scenario, lang: 'en' | 'tr', flow: Pick<FlowRun, 'trace' | 'records' | 'halt' | 'memory'>): Promise<string> {
   try {
-    const { text } = await gateway.ask({
+    const { text, call } = await gateway.ask({
       runId,
       purpose: 'report',
       system: REPORT_SYSTEM,
       messages: [{ role: 'user', content: JSON.stringify(reportInput(scenario, lang, flow)) }],
-      maxTokens: 300,
+      maxTokens: 2000,
       promptVersion: AGENT_PROMPT_VERSIONS.report,
     });
     const message = text.trim();
-    if (!message) throw new Error('empty message');
+    if (!message) throw new Error(`empty message (stop: ${(call as { stopReason?: string }).stopReason ?? 'unknown'}, ${call.usage.outputTokens} output tokens)`);
     return message;
   } catch (e) {
     throw new ModelRunInvalidError('plan', `report: ${(e as Error).message}`);
