@@ -12,6 +12,12 @@ import type { OptionKind } from '../data/plan.mock';
 type FeatherName = ComponentProps<typeof Feather>['name'];
 
 const LOOK: Record<OptionKind, { icon: FeatherName; tile: string; glow: string; ink: string }> = {
+  letter: {
+    icon: 'file-text',
+    tile: colors.primarySoft,
+    glow: colors.violet,
+    ink: colors.primary,
+  },
   hotel: {
     icon: 'sun',
     tile: colors.infoSoft,

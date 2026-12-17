@@ -153,6 +153,94 @@ export const sampleBookingAction: ProposedAction = {
   proposedBy: 'booking',
 };
 
+/**
+ * The approvals the demo tasks on 20 · My tasks wait for, so each task asks about its own
+ * thing (17 Dec: they all fell back to the Antalya hotel or the sample application).
+ */
+export const TASK_REQUESTS: Record<Id, [Raw<ApprovalRequest>, ProposedAction]> = {
+  'send-intern': [
+    {
+      id: 'send-intern',
+      taskId: 'task-internship',
+      taskTitle: bi('Internship application', 'Staj başvurusu'),
+      step: { index: 4, total: 5 },
+      kind: 'send',
+      summary: bi('Application to Acme Software', "Acme Software'e başvuru"),
+      what: bi('Application, CV and cover letter A', 'Başvuru, CV ve A ön yazısı'),
+      to: bi('Acme Software · HR', 'Acme Software · İK'),
+      file: 'CV_Elif_EN.pdf',
+      lastCheckAt: nowIso(),
+      lastCheckNote: bi('posting still open until Friday', 'ilan Cuma’ya kadar açık'),
+      lastCheckOk: true,
+      status: 'proposed',
+    },
+    { id: 'send-intern', taskId: 'task-internship', type: 'send_email', title: 'Application to Acme Software', recipient: 'Acme Software · HR', data: [], payload: { file: 'CV_Elif_EN.pdf', letter: 'letter-project' }, proposedBy: 'messages' },
+  ],
+  'book-kadikoy': [
+    {
+      id: 'book-kadikoy',
+      taskId: 'task-kadikoy',
+      taskTitle: bi('Table in Kadıköy', "Kadıköy'de masa"),
+      step: { index: 4, total: 5 },
+      kind: 'book',
+      summary: bi('Moda Teras Mutfak · Sat 20:00', 'Moda Teras Mutfak · Cmt 20.00'),
+      what: bi('Table for 4, indoors, about ₺2.600', '4 kişilik masa, iç mekân, yaklaşık ₺2.600'),
+      to: bi('Moda Teras Mutfak · Kadıköy', 'Moda Teras Mutfak · Kadıköy'),
+      file: null,
+      lastCheckAt: nowIso(),
+      lastCheckNote: bi('table still free at 20:00', 'masa 20.00 için hâlâ boş'),
+      lastCheckOk: true,
+      status: 'proposed',
+    },
+    { id: 'book-kadikoy', taskId: 'task-kadikoy', type: 'book', title: 'Moda Teras Mutfak · Sat 20:00', recipient: 'restaurant', data: [], payload: { restaurant: 'Moda Teras Mutfak', people: 4 }, proposedBy: 'booking' },
+  ],
+  'pay-izmir': [
+    {
+      id: 'pay-izmir',
+      taskId: 'task-izmir-bus',
+      taskTitle: bi('Bus to İzmir', 'İzmir otobüsü'),
+      step: { index: 2, total: 3 },
+      kind: 'pay',
+      summary: bi('Bus to İzmir · Fri 18:30', 'İzmir otobüsü · Cum 18.30'),
+      what: bi('Bus ticket', 'Otobüs bileti'),
+      to: 'Kamil Koç',
+      file: null,
+      lastCheckAt: nowIso(),
+      lastCheckNote: bi('seat 14 still free', 'koltuk 14 hâlâ boş'),
+      lastCheckOk: true,
+      status: 'proposed',
+      payment: {
+        amount: 620,
+        purpose: bi('Bus to İzmir · Fri 18:30', 'İzmir otobüsü · Cum 18.30'),
+        cardLast4: '4821',
+        seat: bi('14 · window', '14 · cam kenarı'),
+        leaves: bi('Fri 18:30', 'Cum 18:30'),
+        refund: bi('Until 2 h before', '2 saat öncesine kadar'),
+        autoLimit: 500,
+      },
+    },
+    { id: 'pay-izmir', taskId: 'task-izmir-bus', type: 'pay', title: 'Bus to İzmir · Fri 18:30', amount: 620, recipient: 'Kamil Koç', data: [], payload: { cardLast4: '4821', seat: '14' }, proposedBy: 'payments' },
+  ],
+  'send-flat-viewings': [
+    {
+      id: 'send-flat-viewings',
+      taskId: 'task-flat',
+      taskTitle: bi('2+1 flat in Çankaya', "Çankaya'da 2+1 ev"),
+      step: { index: 3, total: 5 },
+      kind: 'send',
+      summary: bi('Viewing requests for 2 flats', '2 ev için ziyaret isteği'),
+      what: bi('Kızılay Sat 11:00 · Bahçelievler Sat 14:00', 'Kızılay Cmt 11.00 · Bahçelievler Cmt 14.00'),
+      to: bi('The two flat owners (demo listings)', 'İki ev sahibi (demo ilanlar)'),
+      file: null,
+      lastCheckAt: nowIso(),
+      lastCheckNote: bi('both listings still open', 'iki ilan da hâlâ açık'),
+      lastCheckOk: true,
+      status: 'proposed',
+    },
+    { id: 'send-flat-viewings', taskId: 'task-flat', type: 'send_email', title: 'Viewing requests for 2 flats', recipient: 'flat owners', data: [], payload: { flats: ['flat-kizilay', 'flat-bahcelievler'] }, proposedBy: 'messages' },
+  ],
+};
+
 const requests = new Map<Id, Raw<ApprovalRequest>>();
 
 /** Registers a request and its action with the executor (used by seeds and other screens). Texts may be { en, tr } pairs. */
@@ -164,7 +252,12 @@ export function registerRequest(request: Raw<ApprovalRequest>, action: ProposedA
 function stored(actionId: Id): Raw<ApprovalRequest> {
   let request = requests.get(actionId);
   if (!request) {
-    // Unknown ids answer with a sample so every screen can be opened on its own: "pay…" payment, "share…" data sharing.
+    // A demo task's own approval first; unknown ids answer with a sample so every screen can be opened on its own: "pay…" payment, "share…" data sharing.
+    const own = TASK_REQUESTS[actionId];
+    if (own) {
+      registerRequest({ ...clone(own[0]), lastCheckAt: nowIso() }, clone(own[1]));
+      return stored(actionId);
+    }
     const [sampleReq, sampleAct] = actionId.startsWith('pay')
       ? [samplePaymentRequestRaw, samplePaymentAction]
       : actionId.startsWith('share')
@@ -229,6 +322,11 @@ export function cancelAction(actionId: Id): Promise<Result<void>> {
     cancelNow(actionId);
     stored(actionId);
   });
+}
+
+/** The person picked another option (e.g. cover letter B): the sheet says what will really go. */
+export function setRequestWhat(actionId: Id, what: Raw<string>) {
+  stored(actionId).what = what;
 }
 
 /** Test helper: make an action's last check older, e.g. 10 minutes ago. */

@@ -267,6 +267,8 @@
       "backToPlan": "Plana dön",
       "notFound": "Bu seçenek artık planda yok.",
       "details": "Bilgiler",
+      "fullText": "Tam metin",
+      "useThis": "Bu ön yazıyı kullan",
       "from": "Uzaklıklar şuraya göre: {from}",
       "directions": "Yol tarifi",
       "position": "{n} / {total}",

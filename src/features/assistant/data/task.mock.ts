@@ -128,6 +128,41 @@ export function updateDefinition(id: Id, patch: TaskPatch, lang: Lang = 'en'): P
   });
 }
 
+/**
+ * A spoken correction on an open task (mic on 21 or 22): changes the rows it names
+ * (when, who, budget) and keeps everything else; words that name no row become a
+ * "Must have". The task stays the same task (demo feedback, 17 Dec: the mic opened
+ * a new Kadıköy task instead).
+ */
+export function applyVoiceCorrection(id: Id, draft: Pick<TaskDraft, 'when' | 'who' | 'budget' | 'transcript'>, lang: Lang = 'en'): Promise<Result<TaskDefinition>> {
+  return run('tasks', () => {
+    const task = stored(id);
+    const patch: TaskPatch = {};
+    if (draft.when) patch.when = draft.when;
+    if (draft.who) patch.who = draft.who;
+    if (draft.budget) patch.budget = draft.budget;
+    const text = draft.transcript.trim();
+    if (!Object.keys(patch).length && text) patch.mustHave = [...(task.mustHave as string[]), text];
+    const edited = new Set(task.edited);
+    for (const key of Object.keys(patch) as TaskField[]) edited.add(key);
+    Object.assign(task, patch, { edited: [...edited] });
+    if (createdIds.has(id)) registerTaskPlan(localize<TaskDefinition>(task, 'en'));
+    return localize<TaskDefinition>(task, lang);
+  });
+}
+
+/** The sentence the simulated mic says when you correct this task (sample mode, no real speech-to-text). */
+export function correctionSample(id: Id, lang: Lang): string {
+  const samples: Record<string, [string, string]> = {
+    'task-internship': ['Also mention my React project in the cover letter', 'Ön yazıda React projemden de bahset'],
+    'task-kadikoy': ['Make it Sunday evening instead', 'Pazar akşamı olsun'],
+    'task-flat': ['Keep the budget under 21,000 lira', 'Bütçe 21.000 lira olsun'],
+    'task-izmir-bus': ['Make it Saturday evening instead', 'Cumartesi akşamı olsun'],
+  };
+  const [en, tr] = samples[id] ?? ['Keep the budget under 9,000 lira', 'Bütçe 9.000 lira olsun'];
+  return lang === 'tr' ? tr : en;
+}
+
 /** taskService.start(id): "Looks good, start". Logged for 45 Activity log. */
 export function startTask(id: Id, lang: Lang = 'en'): Promise<Result<TaskDefinition>> {
   return run('tasks', () => {

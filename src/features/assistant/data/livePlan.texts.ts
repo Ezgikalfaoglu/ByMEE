@@ -62,6 +62,8 @@ export const foundOptionTexts = (t: Translate) => ({
   others: t('livePlan.option.others'),
   backToPlan: t('livePlan.option.backToPlan'),
   details: t('livePlan.option.details'),
+  fullText: t('livePlan.option.fullText'),
+  useThis: t('livePlan.option.useThis'),
   from: (from: string) => t('livePlan.option.from', { from }),
   directions: t('livePlan.option.directions'),
   position: (n: number, total: number) => t('livePlan.option.position', { n, total }),
