@@ -19,13 +19,15 @@ import { AppText, StateView } from '@/components';
 import { useI18n } from '@/i18n';
 import { isServiceError } from '@/services';
 import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
-import { bookWatch, getWatches, keepWatching, type BookOutcome, type WatchData } from '../data/watch.mock';
+import { bookWatch, getWatches, isWatchPaid, keepWatching, type BookOutcome, type WatchData } from '../data/watch.mock';
 import { alertLine, pickTop, rowView, titleFor, topView } from '../lib/watch';
 
 export type PriceTrackingScreenProps = {
   onBack: () => void;
   /** After "Book it": approve → 37 is routed by the route; done and blocked are shown here too. */
   onBooked: (outcome: BookOutcome) => void;
+  /** Changes when the screen comes back into view (after 37): the paid state is read again. */
+  refreshKey?: number;
   /** For tests: the time alerts are checked against (quiet hours). */
   now?: () => Date;
 };
@@ -34,7 +36,7 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
 
 const PRICE_COLOR = { down: colors.success, up: colors.danger, same: colors.ink } as const;
 
-export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date() }: PriceTrackingScreenProps) {
+export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date(), refreshKey = 0 }: PriceTrackingScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -62,6 +64,10 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date() }
   const topCard = useMemo(() => (top ? topView(top, lang, t) : null), [top, lang, t]);
   const rows = useMemo(() => (data ? data.items.filter((i) => i.id !== top?.id).map((i) => rowView(i, lang, t)) : []), [data, top, lang, t]);
   const subtitle = data ? alertLine(data.items, data.rules, now(), lang, t) : null;
+  // Back from 37: the payment ran, so the deal is booked and "Book it" goes away (no second payment).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const paid = useMemo(() => (topCard ? isWatchPaid(topCard.id) : false), [topCard, refreshKey, note]);
+  const shownNote = note ?? (paid && topCard ? { text: t('watch.booked', { name: topCard.name, price: topCard.price }), bad: false } : null);
 
   const book = async () => {
     if (!topCard || busy) return;
@@ -163,7 +169,7 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date() }
                   {adviceClosed ? t('watch.kept') : topCard.advice}
                 </AppText>
                 <View style={styles.actions}>
-                  <Pressable
+                  {paid ? null : <Pressable
                     onPress={book}
                     disabled={busy}
                     accessibilityRole="button"
@@ -176,7 +182,7 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date() }
                     ) : (
                       <AppText style={styles.btnText}>{t('watch.book')}</AppText>
                     )}
-                  </Pressable>
+                  </Pressable>}
                   {adviceClosed ? null : (
                     <Pressable onPress={keep} accessibilityRole="button" style={({ pressed }) => [styles.keepBtn, pressed && styles.pressed]}>
                       <AppText style={styles.btnText} color={colors.nightSoft}>
@@ -187,9 +193,9 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date() }
                 </View>
               </View>
 
-              {note ? (
-                <AppText style={[styles.note, note.bad && styles.noteBad]} color={note.bad ? colors.danger : colors.success} accessibilityLiveRegion="polite">
-                  {note.text}
+              {shownNote ? (
+                <AppText style={[styles.note, shownNote.bad && styles.noteBad]} color={shownNote.bad ? colors.danger : colors.success} accessibilityLiveRegion="polite">
+                  {shownNote.text}
                 </AppText>
               ) : null}
 

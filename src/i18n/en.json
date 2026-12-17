@@ -758,7 +758,11 @@
       "approved": "Asked · simulated user said yes",
       "declined": "Asked for new authority · simulated user said no",
       "waiting": "Waiting for your approval",
-      "blocked": "Blocked by rule: {reason}"
+      "blocked": "Blocked by rule: {reason}",
+      "skipped": "Skipped: not needed",
+      "stopped": "Stopped: {reason}",
+      "question": "Asked: {reason}",
+      "failed": "Tool refused: {reason}"
     },
     "finished": "Finished",
     "passScored": "Passed: decisions, rules and end state",

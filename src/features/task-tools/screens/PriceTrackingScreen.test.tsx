@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { configureExecutor, resetExecutor } from '@/execution';
+import { approveNow, configureExecutor, resetExecutor } from '@/execution';
 import { resetCondition } from '@/execution/policy';
 import { resetPersonalization, setRuleEnabled } from '@/features/start-profile/data/personalization';
 import { I18nProvider } from '@/i18n';
@@ -67,6 +67,20 @@ describe('27 · Price tracking (BM-066)', () => {
     await waitFor(() =>
       expect(props.onBooked).toHaveBeenCalledWith({ kind: 'approve', actionId: 'pay-watch-watch-bus-izmir', screen: 'approve-payment' }),
     );
+  });
+
+  it('back from 37 after paying: the deal shows as booked and "Book it" is gone (BM-075)', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Book Ankara → İzmir bus for ₺620' }));
+    await waitFor(() => expect(props.onBooked).toHaveBeenCalled());
+    approveNow('pay-watch-watch-bus-izmir', 'slide');
+    await screen.rerender(
+      <I18nProvider initialLang="en">
+        <PriceTrackingScreen {...props} now={noon} refreshKey={1} />
+      </I18nProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Book Ankara → İzmir bus for ₺620' })).toBeNull();
+    expect(screen.getByText('Done: Ankara → İzmir bus for ₺620.')).toBeTruthy();
   });
 
   it('"Keep watching" closes the advice; the card stays (and stays closed when the screen opens again)', async () => {

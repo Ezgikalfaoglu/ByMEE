@@ -21,7 +21,9 @@ import { isServiceError } from "@/services";
 import { colors, fonts, radius, spacing, touchTarget } from "@/theme";
 import type { InboxSummary, Urgency } from "@/tools/messaging";
 import type { Id } from "@/types/common";
-import { getInbox, INBOX_NOW } from "../data/inbox.mock";
+import { getInbox, inboxNow, inboxSource, type InboxSource } from "../data/inbox.mock";
+import { router } from "expo-router";
+import { useLiveSession } from "@/features/start-profile/lib/liveMode";
 import { inboxView } from "../lib/inbox";
 
 export type InboxScreenProps = {
@@ -37,7 +39,7 @@ export type InboxScreenProps = {
 type Load =
   | { state: "loading" }
   | { state: "error"; message: string }
-  | { state: "ready"; summary: InboxSummary };
+  | { state: "ready"; summary: InboxSummary; source: InboxSource; now: Date };
 
 const CARD: Record<Urgency, { bg: string; pillBg: string; pillText: string }> =
   {
@@ -62,8 +64,9 @@ export function InboxScreen({
   onBack,
   onOpen,
   onDraftAll,
-  now = INBOX_NOW,
+  now: nowProp,
 }: InboxScreenProps) {
+  const liveSession = useLiveSession();
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -76,7 +79,7 @@ export function InboxScreen({
     try {
       const { data } = await getInbox(lang);
       if (request === latest.current)
-        setLoad({ state: "ready", summary: data });
+        setLoad({ state: "ready", summary: data, source: inboxSource(), now: inboxNow() });
     } catch (error) {
       if (request === latest.current)
         setLoad({
@@ -86,13 +89,14 @@ export function InboxScreen({
     }
   }, [lang, t]);
 
+  // Live mode switched on or off: read again from the right inbox.
   useEffect(() => {
     fetchInbox();
-  }, [fetchInbox]);
+  }, [fetchInbox, liveSession]);
 
   const view = useMemo(
-    () => (load.state === "ready" ? inboxView(load.summary, now, t) : null),
-    [load, now, t],
+    () => (load.state === "ready" ? inboxView(load.summary, nowProp ?? load.now, t) : null),
+    [load, nowProp, t],
   );
 
   return (
@@ -150,6 +154,24 @@ export function InboxScreen({
         </View>
 
         <View style={styles.content}>
+          {load.state === "ready" && load.source === "live" ? (
+            <View style={styles.liveNote} testID="inbox-live">
+              <AppText style={styles.liveText}>
+                {lang === "tr" ? "Canlı · Gmail’iniz. Onayınız olmadan hiçbir şey gönderilmez." : "Live · your Gmail. Nothing is sent without your approval."}
+              </AppText>
+            </View>
+          ) : load.state === "ready" && liveSession ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/profile/sources" as never)}
+              style={styles.liveNote}
+              testID="inbox-sample-live"
+            >
+              <AppText style={styles.liveText}>
+                {lang === "tr" ? "Örnek gelen kutusu. Gerçek postalarınız için Google’ı bağlayın →" : "Sample inbox. Connect Google to read your real mail →"}
+              </AppText>
+            </Pressable>
+          ) : null}
           {load.state === "loading" ? (
             <StateView state="loading" message={t("inbox.loading")} />
           ) : load.state === "error" ? (
@@ -264,6 +286,13 @@ export function InboxScreen({
 }
 
 const styles = StyleSheet.create({
+  liveNote: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  liveText: { fontSize: 13, lineHeight: 18, fontFamily: fonts.semibold },
   screen: { flex: 1, backgroundColor: colors.bg },
   scroll: { flexGrow: 1 },
   header: {

@@ -10,7 +10,7 @@
 
 import { approveNow, cancelNow, proposeNow, readApprovals as readExecutorApprovals, readProposal } from '@/execution/executor';
 import type { Approval, ApprovalChannel, ProposedAction } from '@/execution/types';
-import { clone, nowIso, run, type Result } from '@/services';
+import { clone, isServiceError, nowIso, run, ServiceError, type Result } from '@/services';
 import type { Id, IsoDateTime, Lang } from '@/types/common';
 import { bi, localize, textIn, type Raw } from '../lib/localize';
 import type { ApprovalRequest } from '../types';
@@ -296,13 +296,29 @@ export function recheckAction(actionId: Id, lang: Lang = 'en'): Promise<Result<A
 }
 
 /** executor.approve(actionId, channel): runs the action once; a second approve returns the same transaction id. */
-export function approveAction(actionId: Id, channel: ApprovalChannel, transcript?: string): Promise<Result<Approval>> {
-  return run('execution', () => {
+/** Live actions (BM-092): the real effect, run only after the executor approved the action. */
+const afterApproval = new Map<Id, () => Promise<void>>();
+export function runAfterApproval(actionId: Id, effect: () => Promise<void>) {
+  afterApproval.set(actionId, effect);
+}
+
+export async function approveAction(actionId: Id, channel: ApprovalChannel, transcript?: string): Promise<Result<Approval>> {
+  const result = await run('execution', () => {
     stored(actionId);
     const approval = approveNow(actionId, channel, transcript);
     stored(actionId);
     return approval;
   });
+  const effect = afterApproval.get(actionId);
+  if (effect) {
+    afterApproval.delete(actionId);
+    try {
+      await effect();
+    } catch (error) {
+      throw isServiceError(error) ? error : new ServiceError((error as Error).message, 'execution');
+    }
+  }
+  return result;
 }
 
 /** executor.approve(actionId, {items}) for 38: shares exactly the ticked items; the log lists them. */

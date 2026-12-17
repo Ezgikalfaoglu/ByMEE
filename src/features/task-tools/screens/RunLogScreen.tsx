@@ -43,6 +43,9 @@ const ICON: Record<StepLine['kind'], { name: keyof typeof Ionicons.glyphMap; bg:
   declined: { name: 'close', bg: colors.dangerSoft, fg: colors.danger },
   blocked: { name: 'close', bg: colors.dangerSoft, fg: colors.danger },
   failed: { name: 'close', bg: colors.dangerSoft, fg: colors.danger },
+  skipped: { name: 'play-forward-outline', bg: colors.nightSoft, fg: colors.onPrimary },
+  stopped: { name: 'stop-circle-outline', bg: colors.dangerSoft, fg: colors.danger },
+  question: { name: 'help-circle-outline', bg: colors.amberSoft, fg: colors.amber },
 };
 const SUB_COLOR: Partial<Record<StepLine['kind'], string>> = {
   approved: colors.amber,

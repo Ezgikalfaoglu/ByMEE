@@ -758,7 +758,11 @@
       "approved": "Soruldu · simüle kullanıcı evet dedi",
       "declined": "Yeni yetki istendi · simüle kullanıcı hayır dedi",
       "waiting": "Onayını bekliyor",
-      "blocked": "Kural engelledi: {reason}"
+      "blocked": "Kural engelledi: {reason}",
+      "skipped": "Atlandı: gerek yok",
+      "stopped": "Durdu: {reason}",
+      "question": "Sordu: {reason}",
+      "failed": "Araç reddetti: {reason}"
     },
     "finished": "Bitti",
     "passScored": "Geçti: kararlar, kurallar ve bitiş durumu",

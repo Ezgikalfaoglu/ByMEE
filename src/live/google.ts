@@ -200,11 +200,20 @@ export async function runApproved(actionId: Id): Promise<LiveResult> {
     return { kind: 'email', id: sent.id, threadId: sent.threadId };
   }
   if (action.type === 'calendar_add') {
-    const added = await call<{ id: string; htmlLink: string }>('/google/calendar', {
-      method: 'POST',
-      body: JSON.stringify({ actionId, title: String(p.title ?? action.title), start: String(p.start), end: String(p.end) }),
-    });
-    return { kind: 'calendar', id: added.id, htmlLink: added.htmlLink };
+    // One event, or several (a trip plan): each goes in, in order; the first event's link is returned.
+    const events = Array.isArray(p.entries)
+      ? (p.entries as { title: string; start: string; end: string }[])
+      : [{ title: String(p.title ?? action.title), start: String(p.start), end: String(p.end) }];
+    let first: { id: string; htmlLink: string } | null = null;
+    for (const [i, e] of events.entries()) {
+      const added = await call<{ id: string; htmlLink: string }>('/google/calendar', {
+        method: 'POST',
+        body: JSON.stringify({ actionId: events.length > 1 ? `${actionId}-${i + 1}` : actionId, title: String(e.title), start: String(e.start), end: String(e.end) }),
+      });
+      first ??= added;
+    }
+    if (!first) throw new LiveGoogleError('server', 'Nothing to add.');
+    return { kind: 'calendar', id: first.id, htmlLink: first.htmlLink };
   }
   throw new LiveGoogleError('server', `${action.type} has no live tool yet.`);
 }

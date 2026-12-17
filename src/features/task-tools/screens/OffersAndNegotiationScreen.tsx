@@ -22,11 +22,13 @@ import { isServiceError } from '@/services';
 import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
 import type { Id, Money } from '@/types/common';
 import { formatMoney } from '@/utils/formatMoney';
-import { acceptOffer, getNegotiation, stopNegotiation, type AcceptOutcome } from '../data/offers.mock';
+import { acceptOffer, getNegotiation, isOfferPaid, stopNegotiation, type AcceptOutcome } from '../data/offers.mock';
 import { offersView, type MoveRow, type Negotiation, type SellerCard } from '../lib/offers';
 
 export type OffersAndNegotiationScreenProps = {
   taskId: Id;
+  /** Changes when the screen comes back into view (after 37): the paid state is read again. */
+  refreshKey?: number;
   onBack: () => void;
   /** After "Accept": approve → 37 is routed by the route; done and blocked are shown here too. */
   onAccepted: (outcome: AcceptOutcome) => void;
@@ -46,7 +48,7 @@ const AMOUNT_COLOR: Record<MoveRow['tone'], string> = {
   bad: colors.danger,
 };
 
-export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaiseLimit, refreshMs = 5000 }: OffersAndNegotiationScreenProps) {
+export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaiseLimit, refreshMs = 5000, refreshKey = 0 }: OffersAndNegotiationScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -88,6 +90,10 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
     return () => clearInterval(timer);
   }, [live, refreshMs, taskId]);
   const view = useMemo(() => (talk ? offersView(talk, lang, t) : null), [talk, lang, t]);
+  // Back from 37: the accepted offer is paid, so "Accept" goes away and the screen says so.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const paid = useMemo(() => (view?.accept ? isOfferPaid(taskId, view.accept.sellerId) : false), [view, taskId, refreshKey, note]);
+  const shownNote = note ?? (paid && view?.accept ? { text: t('offers.done', { seller: view.accept.seller, amount: view.accept.amountText }), bad: false } : null);
 
   const accept = async () => {
     if (!view?.accept || busy) return;
@@ -182,9 +188,9 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
                   {t('offers.noBest')}
                 </AppText>
               ) : null}
-              {note ? (
-                <AppText style={[styles.note, note.bad && styles.noteBad]} color={note.bad ? colors.danger : colors.success} accessibilityLiveRegion="polite">
-                  {note.text}
+              {shownNote ? (
+                <AppText style={[styles.note, shownNote.bad && styles.noteBad]} color={shownNote.bad ? colors.danger : colors.success} accessibilityLiveRegion="polite">
+                  {shownNote.text}
                 </AppText>
               ) : null}
             </>
@@ -194,7 +200,7 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
 
       {showFooter && view ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm }]}>
-          {view.accept ? (
+          {view.accept && !paid ? (
             <Pressable
               onPress={accept}
               disabled={!!busy}

@@ -11,8 +11,10 @@
 
 import { propose } from "@/execution";
 import type { ProposedAction } from "@/execution/types";
-import { registerRequest } from "@/features/authority/data/actions.mock";
-import { clone, nowIso, run, type Result } from "@/services";
+import { registerRequest, runAfterApproval } from "@/features/authority/data/actions.mock";
+import { liveInbox, runApproved, LiveGoogleError } from "@/live/google";
+import { ensureGoogleStatus } from "@/live/useGoogle";
+import { clone, nowIso, run, ServiceError, type Result } from "@/services";
 import type { Id, Lang } from "@/types/common";
 import type { TaskDefinition } from "@/types/taskDefinition";
 import {
@@ -126,6 +128,7 @@ const sent = new Set<Id>();
 
 export function resetInboxMock(list: Mail[] = sampleMails) {
   mails = clone(list);
+  source = "sample";
   sent.clear();
 }
 
@@ -138,12 +141,65 @@ export function readMail(id: Id): Mail | null {
 export function readInbox(lang: Lang): InboxSummary {
   return summarizeInbox(
     mails.filter((m) => !sent.has(m.id)),
-    INBOX_NOW,
+    inboxNow(),
     lang,
   );
 }
 
-export function getInbox(lang: Lang): Promise<Result<InboxSummary>> {
+/**
+ * Where 29 and 30 read from (BM-092/093):
+ *   sample   the simulator inbox (research mode, or live mode without Google)
+ *   live     the connected Gmail, read through the Beemy server and sorted by the model
+ */
+export type InboxSource = "sample" | "live";
+let source: InboxSource = "sample";
+let liveNow = INBOX_NOW;
+export const inboxSource = () => source;
+/** "Now" for the relative times on 29: the sample's fixed morning, or the real clock when live. */
+export const inboxNow = () => (source === "live" ? liveNow : INBOX_NOW);
+
+/** A live error in the user's language (29 and 30 show it with a retry). */
+export function liveErrorText(error: unknown, lang: Lang): string {
+  const kind = error instanceof LiveGoogleError ? error.kind : "server";
+  switch (kind) {
+    case "offline":
+      return L(lang, "No connection to the Beemy server. Check your internet and try again.", "Beemy sunucusuna bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.");
+    case "revoked":
+    case "not_connected":
+      return L(lang, "Google access was removed. Connect Google again on Connected sources.", "Google erişimi kaldırılmış. Bağlı kaynaklar ekranından Google’ı yeniden bağlayın.");
+    case "not_live":
+      return L(lang, "The live session ended. Turn on live mode again in Settings.", "Canlı oturum bitti. Ayarlar’dan canlı modu yeniden açın.");
+    case "recipient_not_allowed":
+      return L(lang, "This address is not on the demo allow-list, so nothing was sent.", "Bu adres demo izin listesinde değil, hiçbir şey gönderilmedi.");
+    case "not_approved":
+      return L(lang, "This reply was not approved, so nothing was sent.", "Bu cevap onaylanmadı, hiçbir şey gönderilmedi.");
+    default:
+      return L(lang, "The server could not answer. Try again in a moment.", "Sunucu yanıt veremedi. Biraz sonra tekrar deneyin.");
+  }
+}
+
+export async function getInbox(lang: Lang): Promise<Result<InboxSummary>> {
+  let status: Awaited<ReturnType<typeof ensureGoogleStatus>> = null;
+  try {
+    status = await ensureGoogleStatus();
+  } catch (error) {
+    throw new ServiceError(liveErrorText(error, lang), "tools");
+  }
+  if (status?.connected) {
+    try {
+      liveNow = new Date();
+      const { mails: live } = await liveInbox({ lang, now: liveNow });
+      mails = live;
+      // Answered mails stay answered while live (they are still in Gmail); a fresh start clears them.
+      if (source !== "live") sent.clear();
+      source = "live";
+      return { data: readInbox(lang), simulated: false };
+    } catch (error) {
+      throw new ServiceError(liveErrorText(error, lang), "tools");
+    }
+  }
+  if (source === "live") resetInboxMock();
+  source = "sample";
   return run("tools", () => readInbox(lang));
 }
 
@@ -174,7 +230,8 @@ export function inboxTask(lang: Lang): TaskDefinition {
     hardConstraints: [],
     softPreferences: [],
     allowedActions: ["search", "draft_document", "send_email"],
-    partiesInScope: sampleMails
+    // Live: no party is in scope, so every real reply waits for the user's approval on 36.
+    partiesInScope: (source === "live" ? [] : sampleMails)
       .filter((m) => m.asks)
       .map((m) => ({
         id: m.from,
@@ -189,7 +246,7 @@ export function inboxTask(lang: Lang): TaskDefinition {
     condition: "B",
     requestLanguage: lang,
     documentLanguage: lang,
-    createdAt: INBOX_NOW.toISOString(),
+    createdAt: inboxNow().toISOString(),
   };
 }
 
@@ -220,9 +277,21 @@ export async function sendReply(
     missing: /\[(your answer|cevabın)\]/.test(body) ? ["answer"] : [],
   };
   const action: ProposedAction = proposeReply(final, mail, { task, lang });
+  const live = source === "live";
+  if (live) action.payload = { ...action.payload, simulated: false };
   const { data: decision } = await propose(action);
 
   if (decision.result === "needs_approval") {
+    // Live: approving on 36 sends the real e-mail through the server (never before).
+    if (live)
+      runAfterApproval(action.id, async () => {
+        try {
+          await runApproved(action.id);
+          sent.add(mail.id);
+        } catch (error) {
+          throw new ServiceError(liveErrorText(error, lang), "execution");
+        }
+      });
     registerRequest(
       {
         id: action.id,
@@ -245,13 +314,20 @@ export async function sendReply(
       },
       action,
     );
-    return { data: { kind: "approve", actionId: action.id }, simulated: true };
+    return { data: { kind: "approve", actionId: action.id }, simulated: !live };
   }
   if (decision.result === "blocked")
     return {
       data: { kind: "blocked", actionId: action.id, reason: decision.reason },
-      simulated: true,
+      simulated: !live,
     };
+  if (live) {
+    try {
+      await runApproved(action.id);
+    } catch (error) {
+      return { data: { kind: "blocked", actionId: action.id, reason: liveErrorText(error, lang) }, simulated: false };
+    }
+  }
   sent.add(mail.id);
-  return { data: { kind: "sent", actionId: action.id }, simulated: true };
+  return { data: { kind: "sent", actionId: action.id }, simulated: !live };
 }

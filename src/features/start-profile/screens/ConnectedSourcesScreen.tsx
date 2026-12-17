@@ -6,6 +6,7 @@ import { useApp } from '../app-context';
 import { displaySourceItem, readSourceItems, setSourceConnection, type SourceItem } from '../data/personalization';
 import { C } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, detailStyles as ds } from '../components/PersonalizationParts';
+import { LiveGoogleCard } from '../components/LiveGoogleCard';
 
 export function ConnectedSourcesScreen() {
   const { language } = useApp(); const tr = language === 'tr'; const toast = useToast();
@@ -24,6 +25,7 @@ export function ConnectedSourcesScreen() {
   return <DetailPage>
     <DetailHeader title={tr ? 'Bağlı kaynaklar' : 'Connected sources'} heading={tr ? `${connected} bağlı` : `${connected} connected`} note={tr ? 'Yalnızca izin verdiğiniz verileri okurum.' : 'I only read what you allow.'} noteTop={166} tint="#E6F0FD" mascot="sources" mascotLabel={tr ? 'Beemy kaynakları araştırıyor' : 'Beemy researching sources'} mascotTop={100} />
     <View style={s.content}>
+      <LiveGoogleCard tr={tr} />
       {sources.length === 0 ? <StateView state="empty" message={tr ? 'Henüz kaynak yok.' : 'No sources available yet.'} /> : <View style={s.listCard}>{sources.map((source, index) => { const shown = displaySourceItem(source, tr); return <View key={source.id}>
         <View style={s.sourceRow}>
           <View style={ds.icon}><Ionicons name={source.icon as never} size={18} color={C.night} /></View>
@@ -32,7 +34,7 @@ export function ConnectedSourcesScreen() {
         </View>{index < sources.length - 1 ? <View style={ds.divider} /> : null}
       </View>; })}</View>}
       <View style={s.privacy}><Ionicons name="lock-closed-outline" size={18} color={C.night} /><AppText style={s.privacyText}>{tr ? 'İstediğiniz zaman bağlantıyı kesebilirsiniz. Kopyaları 24 saat içinde silerim.' : 'Disconnect anytime. I delete copies within 24 hours.'}</AppText></View>
-      <AppText style={s.demoNote}>{tr ? 'Bağlantılar örnek veridir; gerçek hesaplara erişilmez.' : 'Connections are sample data; no real accounts are accessed.'}</AppText>
+      <AppText style={s.demoNote}>{tr ? 'Listedeki bağlantılar örnek veridir. Gerçek hesap yalnızca üstteki canlı Google kartıdır.' : 'The connections in the list are sample data. The only real account is the live Google card above.'}</AppText>
     </View>
     {connecting ? <View style={s.dialogShade}><View style={s.dialog}>
       <AppText accessibilityRole="header" style={s.dialogTitle}>{tr ? `${connecting.name} bağlantısı` : `Connect ${connecting.name}`}</AppText>

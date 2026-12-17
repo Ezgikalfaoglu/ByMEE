@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { configureExecutor, readProposal, resetExecutor } from '@/execution';
+import { approveNow, configureExecutor, readProposal, resetExecutor } from '@/execution';
 import { resetCondition } from '@/execution/policy';
 import { I18nProvider } from '@/i18n';
 import { failNextCall, setMockDelay } from '@/services';
@@ -63,6 +63,20 @@ describe('28 · Offers and negotiation (BM-067)', () => {
     await waitFor(() =>
       expect(props.onAccepted).toHaveBeenCalledWith({ kind: 'approve', actionId: 'pay-offer-demo-seller-ayse', screen: 'approve-payment' }),
     );
+  });
+
+  it('back from 37 after paying: the offer shows as accepted and "Accept" is gone (BM-075)', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept ₺3.950 from Ayşe K.' }));
+    await waitFor(() => expect(props.onAccepted).toHaveBeenCalled());
+    approveNow('pay-offer-demo-seller-ayse', 'slide');
+    await screen.rerender(
+      <I18nProvider initialLang="en">
+        <OffersAndNegotiationScreen taskId="demo" {...props} refreshMs={0} refreshKey={1} />
+      </I18nProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Accept ₺3.950 from Ayşe K.' })).toBeNull();
+    expect(screen.getByText('Done: bought from Ayşe K. for ₺3.950.')).toBeTruthy();
   });
 
   it('"Stop" asks first: "Keep talking" changes nothing', async () => {

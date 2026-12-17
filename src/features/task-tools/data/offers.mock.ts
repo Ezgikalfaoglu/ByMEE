@@ -182,3 +182,6 @@ export function stopNegotiation(taskId: Id): Promise<Result<Negotiation>> {
 }
 
 const textOf = (value: { en: string; tr: string }, lang: Lang) => value[lang];
+
+/** Paid: the accepted offer's payment ran (allowed, or approved on 37). 28 shows it when the user comes back. */
+export const isOfferPaid = (taskId: Id, sellerId: Id) => readProposal(acceptId(taskId, sellerId))?.status === 'done';

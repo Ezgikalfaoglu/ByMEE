@@ -11,6 +11,7 @@
 
 import { propose } from '@/execution';
 import { registerRequest } from '@/features/authority/data/actions.mock';
+import { readProposal } from '@/execution';
 import { bi } from '@/features/authority/lib/localize';
 import { readRules } from '@/features/start-profile/data/personalization';
 import { clone, nowIso, run, type Result } from '@/services';
@@ -219,3 +220,6 @@ export async function bookWatch(itemId: Id, lang: Lang): Promise<Result<BookOutc
   if (decision.result === 'blocked') return { data: { kind: 'blocked', actionId, reason: decision.reason }, simulated: true };
   return { data: { kind: 'done', actionId }, simulated: true };
 }
+
+/** Paid: the executor ran the payment (allowed, or approved on 37). 27 shows it when the user comes back. */
+export const isWatchPaid = (itemId: Id) => readProposal(`pay-watch-${itemId}`)?.status === 'done';

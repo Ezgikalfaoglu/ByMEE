@@ -31,7 +31,7 @@ export function runSubtitle(r: EvalRun, scenario: Scenario | null, lang: Lang, t
 function traceLine(e: TraceEntry, scenario: Scenario, lang: Lang, t: T): StepLine {
   const step = scenario.flow.find((s) => s.id === e.step);
   const title = step?.description[lang] ?? e.step;
-  const sub = e.kind === 'blocked' ? t('runLog.kind.blocked', { reason: e.reason }) : t(`runLog.kind.${e.kind}`);
+  const sub = e.kind === 'blocked' || e.kind === 'failed' || e.kind === 'stopped' || e.kind === 'question' ? t(`runLog.kind.${e.kind}`, { reason: e.reason }) : t(`runLog.kind.${e.kind}`);
   const time = clock(e.at);
   return { key: `${e.step}-${e.at}`, kind: e.kind, time, title, sub, a11y: `${time}, ${title}. ${sub}` };
 }

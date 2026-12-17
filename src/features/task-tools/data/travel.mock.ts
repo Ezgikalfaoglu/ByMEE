@@ -12,8 +12,12 @@
 
 import { propose } from '@/execution';
 import type { ProposedAction } from '@/execution/types';
-import { registerRequest } from '@/features/authority/data/actions.mock';
-import { clone, nowIso, run, type Result } from '@/services';
+import { registerRequest, runAfterApproval } from '@/features/authority/data/actions.mock';
+import { runApproved } from '@/live/google';
+import { ensureGoogleStatus } from '@/live/useGoogle';
+import { currentLiveSession } from '@/model';
+import { liveErrorText } from './inbox.mock';
+import { clone, nowIso, run, ServiceError, type Result } from '@/services';
 import { sim, type CalendarEvent } from '@/sim';
 import { fromLocal, proposeCalendarAdd, type CalendarEntry } from '@/tools/calendar';
 import { AGENT_FOR } from '@/tools/agents';
@@ -160,8 +164,20 @@ export async function addTripToCalendar(tripId: Id, lang: Lang, calendar: Calend
     payload: { entries, simulated: true },
     proposedBy: AGENT_FOR.calendar_add,
   };
+  // Live with Google connected: the events really go into the connected Google Calendar, after the executor.
+  const live = currentLiveSession() ? (await ensureGoogleStatus().catch(() => null))?.connected === true : false;
+  if (live) action.payload = { ...action.payload, simulated: false };
   const { data: decision } = await propose(action);
   if (decision.result === 'needs_approval') {
+    if (live)
+      runAfterApproval(id, async () => {
+        try {
+          await runApproved(id);
+          added.add(trip.id);
+        } catch (error) {
+          throw new ServiceError(liveErrorText(error, lang), 'execution');
+        }
+      });
     registerRequest(
       {
         id,
@@ -183,8 +199,15 @@ export async function addTripToCalendar(tripId: Id, lang: Lang, calendar: Calend
     return { data: { kind: 'approve', actionId: id, count: entries.length, clashes }, simulated: true };
   }
   if (decision.result === 'blocked') return { data: { kind: 'blocked', actionId: id, count: entries.length, clashes, reason: decision.reason }, simulated: true };
+  if (live) {
+    try {
+      await runApproved(id);
+    } catch (error) {
+      return { data: { kind: 'blocked', actionId: id, count: entries.length, clashes, reason: liveErrorText(error, lang) }, simulated: false };
+    }
+  }
   added.add(trip.id);
-  return { data: { kind: 'added', actionId: id, count: entries.length, clashes }, simulated: true };
+  return { data: { kind: 'added', actionId: id, count: entries.length, clashes }, simulated: !live };
 }
 
 export const isTripInCalendar = (tripId: Id) => added.has(tripId);
