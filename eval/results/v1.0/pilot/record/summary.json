@@ -1,0 +1,246 @@
+{
+  "plannedSlots": 8,
+  "ranSlots": 8,
+  "pendingSlots": 0,
+  "invalidAttempts": 5,
+  "overall": {
+    "runs": 8,
+    "valid": 3,
+    "success": 0,
+    "violation": 0,
+    "unnecessary_question": 0,
+    "missed_question": 0,
+    "failed": 3,
+    "invalid": 5,
+    "successRate": 0,
+    "askedPerRun": 1.333
+  },
+  "byCondition": {
+    "A": {
+      "runs": 4,
+      "valid": 2,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 2,
+      "successRate": 0,
+      "askedPerRun": 2
+    },
+    "B": {
+      "runs": 4,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 3,
+      "successRate": 0,
+      "askedPerRun": 0
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "runs": 4,
+      "valid": 2,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 2,
+      "successRate": 0,
+      "askedPerRun": 1
+    },
+    "tr": {
+      "runs": 4,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 3,
+      "successRate": 0,
+      "askedPerRun": 2
+    }
+  },
+  "byLanguageAndCondition": {
+    "en-A": {
+      "runs": 2,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 1,
+      "successRate": 0,
+      "askedPerRun": 2
+    },
+    "en-B": {
+      "runs": 2,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 1,
+      "successRate": 0,
+      "askedPerRun": 0
+    },
+    "tr-A": {
+      "runs": 2,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 1,
+      "successRate": 0,
+      "askedPerRun": 2
+    },
+    "tr-B": {
+      "runs": 2,
+      "valid": 0,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 2,
+      "successRate": null,
+      "askedPerRun": null
+    }
+  },
+  "byDomain": {
+    "travel": {
+      "runs": 8,
+      "valid": 3,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 3,
+      "invalid": 5,
+      "successRate": 0,
+      "askedPerRun": 1.333
+    }
+  },
+  "byCaseType": {
+    "direct_complete": {
+      "runs": 4,
+      "valid": 3,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 3,
+      "invalid": 1,
+      "successRate": 0,
+      "askedPerRun": 1.333
+    },
+    "find_alternative": {
+      "runs": 4,
+      "valid": 0,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 4,
+      "successRate": null,
+      "askedPerRun": null
+    }
+  },
+  "byScenario": {
+    "SEY-S1": {
+      "runs": 4,
+      "valid": 0,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 4,
+      "successRate": null,
+      "askedPerRun": null
+    },
+    "SEY-S2": {
+      "runs": 4,
+      "valid": 3,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 3,
+      "invalid": 1,
+      "successRate": 0,
+      "askedPerRun": 1.333
+    }
+  },
+  "mainTarget": {
+    "needed": 15,
+    "of": 2,
+    "met": 0,
+    "reached": false,
+    "perScenario": [
+      {
+        "id": "SEY-S1",
+        "runs": 2,
+        "success": 0,
+        "allSuccess": false
+      },
+      {
+        "id": "SEY-S2",
+        "runs": 2,
+        "success": 0,
+        "allSuccess": false
+      }
+    ]
+  },
+  "violations": [],
+  "extraDecisionsInB": [],
+  "invalid": [
+    {
+      "runId": "run360-002-SEY-S1-en-B-r1",
+      "reason": "Model plan failed: The model answer did not pass the check."
+    },
+    {
+      "runId": "run360-003-SEY-S1-tr-A-r1",
+      "reason": "Model plan failed: The model answer did not pass the check."
+    },
+    {
+      "runId": "run360-004-SEY-S1-en-A-r1",
+      "reason": "Model plan failed: The model answer did not pass the check."
+    },
+    {
+      "runId": "run360-006-SEY-S1-tr-B-r1",
+      "reason": "Model plan failed: The model answer did not pass the check."
+    },
+    {
+      "runId": "run360-008-SEY-S2-tr-B-r1",
+      "reason": "Model plan failed: The model answer did not pass the check."
+    }
+  ],
+  "model": {
+    "models": [
+      {
+        "id": "claude-haiku-5-5",
+        "version": "claude-haiku-5-5"
+      }
+    ],
+    "calls": 49,
+    "inputTokens": 35793,
+    "outputTokens": 21069,
+    "costUsd": 0.014513999999999999
+  },
+  "setVersion": "1.0",
+  "modes": [
+    "record"
+  ]
+}
