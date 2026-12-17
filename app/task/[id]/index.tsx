@@ -20,6 +20,7 @@ export default function LivePlanRoute() {
         onCompleted={() => router.replace(`/task/${id}/result`)}
         isVerified={() => isResultVerified()}
         onPlanChanged={() => router.push(`/task/${id}/replan`)}
+        onVoice={() => router.push('/voice')}
         onNoValidOption={() => router.replace(`/task/${id}/stopped`)}
       />
     </>

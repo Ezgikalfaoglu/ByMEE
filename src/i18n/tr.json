@@ -245,7 +245,16 @@
     "loading": "Yükleniyor…",
     "loadError": "Yükleyemedim. Tekrar dene.",
     "retry": "Tekrar dene",
-    "checking": "Rezervasyon kontrol ediliyor…"
+    "checking": "Rezervasyon kontrol ediliyor…",
+    "chatTab": "Sohbet",
+    "viewLabel": "Görünüm",
+    "found": "{n} seçenek bulundu",
+    "foundOne": "1 seçenek bulundu",
+    "best": "En uygun",
+    "source": "Bulunduğu yer: {source}",
+    "mic": "Beemy ile konuş",
+    "you": "Sen",
+    "typing": "{agent} çalışıyor"
   },
   "agents": {
     "back": "Geri",

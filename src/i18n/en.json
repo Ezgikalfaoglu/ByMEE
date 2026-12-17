@@ -245,7 +245,16 @@
     "loading": "Loading…",
     "loadError": "Couldn't load this. Try again.",
     "retry": "Try again",
-    "checking": "Checking the booking…"
+    "checking": "Checking the booking…",
+    "chatTab": "Chat",
+    "viewLabel": "Show as",
+    "found": "Found {n} options",
+    "foundOne": "Found 1 option",
+    "best": "Best match",
+    "source": "Found on: {source}",
+    "mic": "Talk to Beemy",
+    "you": "You",
+    "typing": "{agent} is working"
   },
   "agents": {
     "back": "Back",
