@@ -17,6 +17,7 @@ const TINTS: Record<OptionKind, string[]> = {
   table: [colors.cream, colors.primarySoft, colors.successSoft, colors.infoSoft],
   bus: [colors.successSoft, colors.infoSoft, colors.cream, colors.primarySoft],
   job: [colors.primarySoft, colors.infoSoft, colors.cream, colors.successSoft],
+  letter: [colors.primarySoft, colors.cream, colors.infoSoft, colors.successSoft],
 };
 const GLOWS = [colors.violet, colors.sun, colors.blue, colors.mint];
 

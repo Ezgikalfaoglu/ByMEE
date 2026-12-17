@@ -42,7 +42,7 @@ describe('20 · My tasks (BM-028)', () => {
     expect(screen.getByText('Antalya hotel')).toBeTruthy();
     expect(screen.getByText('₺8.450')).toBeTruthy();
     expect(screen.getByText('Answer')).toBeTruthy();
-    expect(screen.getByText('Step 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 5')).toBeTruthy();
   });
 
   it('Given one task waits for approval, when I tap it, then 36 Approval before action opens', async () => {

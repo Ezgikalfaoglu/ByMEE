@@ -13,14 +13,14 @@ export default function LivePlanRoute() {
         taskId={id}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/tasks'))}
         onAgents={() => router.push({ pathname: '/agents', params: { taskId: id } })}
-        onApprove={(actionId) => router.push({ pathname: '/task/[id]/approve', params: { id, actionId } })}
+        onApprove={(actionId) => router.push({ pathname: actionId.startsWith('pay') ? '/task/[id]/approve-payment' : '/task/[id]/approve', params: { id, actionId } })}
         onLogEntry={(logEntryId) => router.push({ pathname: '/log/[entryId]', params: { entryId: logEntryId } })}
         onChangePlan={() => router.push(`/task/${id}/summary`)}
         onStop={() => router.push(`/task/${id}/stop`)}
         onCompleted={() => router.replace(`/task/${id}/result`)}
         isVerified={() => isTaskResultVerified(id)}
         onPlanChanged={() => router.push(`/task/${id}/replan`)}
-        onVoice={() => router.push('/voice')}
+        onVoice={() => router.push({ pathname: '/voice', params: { taskId: id } })}
         onOpenOption={(optionId) => router.push({ pathname: '/task/[id]/found/[optionId]', params: { id, optionId } })}
         onNoValidOption={() => router.replace(`/task/${id}/stopped`)}
       />

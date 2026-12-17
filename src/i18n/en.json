@@ -267,6 +267,8 @@
       "backToPlan": "Back to the plan",
       "notFound": "This option isn't in the plan anymore.",
       "details": "Details",
+      "fullText": "Full text",
+      "useThis": "Use this letter",
       "from": "Distances from {from}",
       "directions": "Directions",
       "position": "{n} of {total}",

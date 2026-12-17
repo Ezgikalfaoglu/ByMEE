@@ -19,7 +19,7 @@ import { OptionPicture } from '../components/OptionPicture';
 import { PhotoGallery } from '../components/PhotoGallery';
 import { PlaceMap, TRAFFIC_COLOR, TrafficLegend } from '../components/PlaceMap';
 import { foundOptionTexts } from '../data/livePlan.texts';
-import { getPlan, type FoundOption, type Plan } from '../data/plan.mock';
+import { chooseOption, getPlan, type FoundOption, type Plan } from '../data/plan.mock';
 
 export type FoundOptionScreenProps = {
   taskId: Id;
@@ -97,7 +97,26 @@ export function FoundOptionScreen({ taskId, optionId, onBack }: FoundOptionScree
           }
         />
       }
-      footer={<Button label={t.backToPlan} variant="secondary" onPress={onBack} />}
+      footer={
+        option.kind === 'letter' && !option.best ? (
+          <View style={styles.footer}>
+            <Button
+              label={t.useThis}
+              onPress={async () => {
+                try {
+                  const { data } = await chooseOption(taskId, option.id, lang);
+                  setPlan(data);
+                } catch (e) {
+                  setError(isServiceError(e) ? e.message : t.loadError);
+                }
+              }}
+            />
+            <Button label={t.backToPlan} variant="secondary" onPress={onBack} />
+          </View>
+        ) : (
+          <Button label={t.backToPlan} variant="secondary" onPress={onBack} />
+        )
+      }
       contentStyle={styles.content}
     >
       <FadeIn style={styles.stack}>
@@ -153,6 +172,14 @@ export function FoundOptionScreen({ taskId, optionId, onBack }: FoundOptionScree
             </AppText>
           ) : null}
         </View>
+
+        {option.body ? (
+          <Section title={t.fullText}>
+            <View style={styles.letter} testID="option-body">
+              <AppText style={styles.letterText}>{option.body}</AppText>
+            </View>
+          </Section>
+        ) : null}
 
         {option.facts?.length ? (
           <Section title={t.details}>
@@ -315,6 +342,9 @@ const styles = StyleSheet.create({
   summary: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
   price: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, marginTop: 4 },
   section: { gap: spacing.sm },
+  footer: { gap: spacing.sm },
+  letter: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: spacing.md },
+  letterText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 22, color: colors.ink },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   fact: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 18, padding: 12, gap: 2 },

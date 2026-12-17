@@ -32,7 +32,7 @@ function sampleTasks(now: Date): MyTask[] {
       title: { en: 'Internship application', tr: 'Staj başvurusu' },
       detail: { en: 'Which CV should I send, English or Turkish?', tr: 'Hangi CV’yi göndereyim, İngilizce mi Türkçe mi?' },
       step: 2,
-      totalSteps: 4,
+      totalSteps: 5,
       updatedAt: minutesAgo(now, 15),
     },
     {
@@ -41,7 +41,7 @@ function sampleTasks(now: Date): MyTask[] {
       title: { en: 'Table in Kadıköy', tr: "Kadıköy'de masa" },
       detail: { en: 'Sat 20:00 · 4 people', tr: 'Cmt 20.00 · 4 kişi' },
       step: 3,
-      totalSteps: 4,
+      totalSteps: 5,
       updatedAt: minutesAgo(now, 5),
     },
     {

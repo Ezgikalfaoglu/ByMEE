@@ -17,6 +17,7 @@ import { bi, localize, textIn, type Bi, type Raw } from '../../authority/lib/loc
 import { readRule } from '../../authority/data/authority.mock';
 import { DEFAULT_LIMIT } from '../../authority/lib/authority';
 import { DONE_TASKS } from '../../task-tools/data/doneTasks';
+import { setRequestWhat } from '../../authority/data/actions.mock';
 
 export type StepStatus = 'done' | 'running' | 'waiting' | 'next' | 'blocked';
 
@@ -34,6 +35,10 @@ export type Step = {
   /** Waiting steps point at the approval (36/37/38); done steps at their log entry (46). */
   actionId?: Id;
   logEntryId?: Id;
+  /** What the live card says while this step runs, e.g. "Writing 3 versions of the cover letter". */
+  nowTitle?: string;
+  /** Second line once this step waits for you, e.g. "Pick a letter, then approve". */
+  waitDetail?: string;
 };
 
 export type PriceChip = { name: string; price: Money | null };
@@ -45,7 +50,7 @@ export type NowCard = {
 };
 
 /** What a found option looks like, so the right picture is drawn for it. */
-export type OptionKind = 'hotel' | 'home' | 'table' | 'bus' | 'job';
+export type OptionKind = 'hotel' | 'home' | 'table' | 'bus' | 'job' | 'letter';
 
 /**
  * Something an agent found (a flat, a table, a bus), shown as a card with a
@@ -70,12 +75,16 @@ export type FoundOption = {
   facts?: OptionFact[];
   /** Pictures to swipe through: drawn in the app's colours, each with a caption (no photos from other sites). */
   photos?: OptionPhoto[];
+  /** The full text, for a written option such as a cover letter. */
+  body?: string;
+  /** Shown only once this step is done (e.g. the letters appear when the writing step finishes). */
+  shownAfter?: Id;
 };
 
 export type OptionFact = { label: string; value: string };
 
 /** Icon names the drawn pictures use (Feather). */
-export type PhotoIcon = 'home' | 'moon' | 'coffee' | 'droplet' | 'sun' | 'tv' | 'wind' | 'book-open' | 'star' | 'map';
+export type PhotoIcon = 'home' | 'moon' | 'coffee' | 'droplet' | 'sun' | 'tv' | 'wind' | 'book-open' | 'star' | 'map' | 'file-text';
 
 export type OptionPhoto = { icon: PhotoIcon; caption: string };
 
@@ -168,6 +177,7 @@ const HOTEL_SOURCE = bi('Hotel price comparison · demo data', 'Otel fiyat karş
 const TABLE_SOURCE = bi('Restaurant booking listings · demo data', 'Restoran rezervasyon ilanları · demo veri');
 const BUS_SOURCE = bi('Bus ticket search · demo data', 'Otobüs bileti arama · demo veri');
 const FLAT_SOURCE = bi('Rental flat listings · demo data', 'Kiralık ev ilanları · demo veri');
+const LETTER_SOURCE = bi('Written by Beemy from your CV · demo data', 'CV’nden Beemy yazdı · demo veri');
 
 /** The Antalya trip at "3/5": frames "22 · BM-034 · Live plan" and "23 · BM-035 · Agents". */
 export const samplePlanRaw: Raw<Plan> = {
@@ -260,14 +270,45 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       planStep('int-1', 1, 'messages', 'done', bi('Read the internship posting', 'Staj ilanı okundu'), '10:02'),
       planStep('int-2', 2, 'messages', 'done', bi('You chose the CV', "CV'yi seçtin"), '10:20'),
       planStep('int-3', 3, 'messages', 'running', bi('Writing the cover letter', 'Ön yazı hazırlanıyor'), '', 3),
-      planStep('int-4', 4, 'messages', 'next', bi('Ask you to check the application', 'Başvuruyu kontrol etmen istenecek')),
+      { ...planStep('int-4', 4, 'messages', 'next', bi('Ask you to check the application', 'Başvuruyu kontrol etmen istenecek')), actionId: 'send-intern', waitDetail: bi('3 letters are ready · pick one, then approve', '3 ön yazı hazır · birini seç, sonra onayla') },
+      { ...planStep('int-5', 5, 'messages', 'next', bi('Send the application to Acme', "Başvuruyu Acme'ye gönder")), nowTitle: bi('Sending the application, CV and letter to Acme HR', 'Başvuru, CV ve ön yazı Acme İK’ya gönderiliyor') },
     ],
-    now: { agentLabel: STEP_AGENT_LABELS.messages, title: bi('Drafting the cover letter with the CV you chose', 'Seçtiğin CV ile ön yazı taslağı hazırlanıyor'), prices: [] },
+    now: { agentLabel: STEP_AGENT_LABELS.messages, title: bi('Writing 3 versions of the cover letter with the CV you chose', 'Seçtiğin CV ile 3 farklı ön yazı yazılıyor'), prices: [] },
     recheckFailed: false,
     noValidOption: false,
     request: bi('Apply to the Acme Software internship before Friday', 'Cuma kapanmadan Acme Software stajına başvur'),
     found: [
       { id: 'acme-intern', kind: 'job', name: bi('Software intern · Acme Software', 'Yazılım stajyeri · Acme Software'), summary: bi('Ankara · hybrid · closes Friday', 'Ankara · hibrit · Cuma kapanıyor'), price: null, source: bi('Job postings · demo data', 'İş ilanları · demo veri'), best: true },
+      {
+        id: 'letter-project', kind: 'letter', shownAfter: 'int-3', best: true, price: null, source: LETTER_SOURCE,
+        name: bi('Cover letter A · project-led', 'Ön yazı A · proje odaklı'),
+        summary: bi('Opens with your React project · 180 words', 'React projenle açılıyor · 180 kelime'),
+        facts: [{ label: bi('Tone', 'Ton'), value: bi('Confident', 'Kendinden emin') }, { label: bi('Length', 'Uzunluk'), value: bi('180 words', '180 kelime') }, { label: bi('Language', 'Dil'), value: bi('English', 'İngilizce') }, { label: bi('Fits the posting', 'İlana uyum'), value: '92%' }],
+        body: bi(
+          "Dear Acme Software team,\n\nI am a fourth-year software engineering student and I would like to apply for your software internship in Ankara. This year I led the build of Beemy, a React Native assistant app, from the first screens to a working demo, so I know how it feels to ship a real feature with a team.\n\nYour posting asks for React, teamwork and clear communication. In Beemy I wrote the screens, set up the tests and kept the team's tasks moving each week. I would bring the same care to your products.\n\nI have attached my CV. I would be glad to talk about how I can help your team this summer.\n\nBest regards,\nElif",
+          "Sayın Acme Software ekibi,\n\nYazılım mühendisliği son sınıf öğrencisiyim ve Ankara'daki yazılım stajınıza başvurmak istiyorum. Bu yıl React Native ile geliştirilen asistan uygulaması Beemy'nin ilk ekranlarından çalışan demosuna kadar yapımını yürüttüm; bir ekiple gerçek bir özelliği yayına almanın nasıl olduğunu biliyorum.\n\nİlanınızda React, takım çalışması ve açık iletişim isteniyor. Beemy'de ekranları yazdım, testleri kurdum ve ekibin işlerini her hafta takip ettim. Aynı özeni sizin ürünlerinize de getiririm.\n\nCV'm ektedir. Bu yaz ekibinize nasıl katkı sağlayabileceğimi konuşmaktan memnuniyet duyarım.\n\nSaygılarımla,\nElif",
+        ),
+      },
+      {
+        id: 'letter-short', kind: 'letter', shownAfter: 'int-3', price: null, source: LETTER_SOURCE,
+        name: bi('Cover letter B · short', 'Ön yazı B · kısa'),
+        summary: bi('Straight to the point · 95 words', 'Doğrudan konuya giriyor · 95 kelime'),
+        facts: [{ label: bi('Tone', 'Ton'), value: bi('Simple', 'Sade') }, { label: bi('Length', 'Uzunluk'), value: bi('95 words', '95 kelime') }, { label: bi('Language', 'Dil'), value: bi('English', 'İngilizce') }, { label: bi('Fits the posting', 'İlana uyum'), value: '81%' }],
+        body: bi(
+          "Dear Acme Software team,\n\nI would like to apply for your software internship in Ankara. I am a fourth-year software engineering student, I build mobile apps with React Native and I enjoy working in a team.\n\nMy CV is attached. I am free to start in June and can work in the office three days a week.\n\nThank you for your time,\nElif",
+          "Sayın Acme Software ekibi,\n\nAnkara'daki yazılım stajınıza başvurmak istiyorum. Yazılım mühendisliği son sınıf öğrencisiyim, React Native ile mobil uygulamalar geliştiriyorum ve ekip içinde çalışmayı seviyorum.\n\nCV'm ektedir. Haziran'da başlayabilirim ve haftada üç gün ofiste çalışabilirim.\n\nZaman ayırdığınız için teşekkürler,\nElif",
+        ),
+      },
+      {
+        id: 'letter-team', kind: 'letter', shownAfter: 'int-3', price: null, source: LETTER_SOURCE,
+        name: bi('Cover letter C · teamwork', 'Ön yazı C · takım çalışması'),
+        summary: bi('Leads with your team and PM role · 160 words', 'Takım ve proje yöneticiliği rolünle açılıyor · 160 kelime'),
+        facts: [{ label: bi('Tone', 'Ton'), value: bi('Warm', 'Sıcak') }, { label: bi('Length', 'Uzunluk'), value: bi('160 words', '160 kelime') }, { label: bi('Language', 'Dil'), value: bi('English', 'İngilizce') }, { label: bi('Fits the posting', 'İlana uyum'), value: '86%' }],
+        body: bi(
+          "Dear Acme Software team,\n\nI am applying for your software internship in Ankara. In my graduation project I work as the project manager of a five-person team: I plan the sprints, review the pull requests and test every release before the demo.\n\nThat taught me to write code others can read and to ask good questions early. I would love to learn from your engineers and help with real work from the first week.\n\nMy CV is attached. Thank you for considering me.\n\nKind regards,\nElif",
+          "Sayın Acme Software ekibi,\n\nAnkara'daki yazılım stajınıza başvuruyorum. Bitirme projemde beş kişilik bir ekibin proje yöneticisiyim: sprintleri planlıyor, pull request'leri inceliyor ve her sürümü demodan önce test ediyorum.\n\nBu bana başkalarının okuyabileceği kod yazmayı ve doğru soruları erken sormayı öğretti. Mühendislerinizden öğrenmek ve ilk haftadan gerçek işlere katkı vermek isterim.\n\nCV'm ektedir. Değerlendirmeniz için teşekkür ederim.\n\nSaygılarımla,\nElif",
+        ),
+      },
     ],
   },
   'task-kadikoy': {
@@ -278,7 +319,8 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       planStep('kad-1', 1, 'calendar', 'done', bi('Saturday 20:00 is free', 'Cumartesi 20.00 boş'), '11:05'),
       planStep('kad-2', 2, 'prices', 'done', bi('Found 3 places for 4 people', '4 kişilik 3 yer bulundu'), '11:09', 2),
       planStep('kad-3', 3, 'booking', 'running', bi('Checking free tables', 'Boş masalar kontrol ediliyor'), '', 2),
-      planStep('kad-4', 4, 'booking', 'next', bi('Ask you to approve the table', 'Masayı onaylaman istenecek')),
+      { ...planStep('kad-4', 4, 'booking', 'next', bi('Ask you to approve the table', 'Masayı onaylaman istenecek')), actionId: 'book-kadikoy', waitDetail: bi('Moda Teras Mutfak has a table · approve to book', 'Moda Teras Mutfak’ta masa var · ayırtmak için onayla') },
+      { ...planStep('kad-5', 5, 'booking', 'next', bi('Book the table', 'Masayı ayırt')), nowTitle: bi('Booking the table for 4 at Moda Teras Mutfak', 'Moda Teras Mutfak’ta 4 kişilik masa ayırtılıyor') },
     ],
     now: { agentLabel: STEP_AGENT_LABELS.booking, title: bi('Checking tables for 4 on Saturday at 20:00', 'Cumartesi 20.00 için 4 kişilik masalar kontrol ediliyor'), prices: [] },
     recheckFailed: false,
@@ -329,8 +371,8 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     status: 'running',
     steps: [
       planStep('izm-1', 1, 'prices', 'running', bi('Searching buses after 17:00 under ₺700', '17.00 sonrası ₺700 altı otobüsler aranıyor'), '', 2),
-      planStep('izm-2', 2, 'booking', 'next', bi('Ask you to approve the ticket', 'Bileti onaylaman istenecek')),
-      planStep('izm-3', 3, 'booking', 'next', bi('Buy the ticket', 'Bileti al')),
+      { ...planStep('izm-2', 2, 'payments', 'next', bi('Ask you to approve the ticket', 'Bileti onaylaman istenecek')), actionId: 'pay-izmir', waitDetail: bi('Friday 18:30, seat 14 · ₺620 · approve to pay', 'Cuma 18.30, koltuk 14 · ₺620 · ödemek için onayla') },
+      { ...planStep('izm-3', 3, 'booking', 'next', bi('Buy the ticket', 'Bileti al')), nowTitle: bi('Buying the Friday 18:30 ticket, seat 14', 'Cuma 18.30 bileti alınıyor, koltuk 14') },
     ],
     now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Comparing Friday evening buses to İzmir', 'Cuma akşamı İzmir otobüsleri karşılaştırılıyor'), prices: [] },
     recheckFailed: false,
@@ -348,9 +390,9 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     steps: [
       planStep('flat-1', 1, 'calendar', 'done', bi('Understood budget and area', 'Bütçe ve bölge anlaşıldı'), '08:40'),
       planStep('flat-2', 2, 'prices', 'running', bi('Searching 2+1 flats near the metro', 'Metroya yakın 2+1 evler aranıyor'), '', 3),
-      planStep('flat-3', 3, 'messages', 'next', bi('Ask you which flats to view', 'Hangi evleri görmek istediğin sorulacak')),
-      planStep('flat-4', 4, 'messages', 'next', bi('Arrange the viewings', 'Ev ziyaretlerini ayarla'), '', 2),
-      planStep('flat-5', 5, 'calendar', 'next', bi('Add the viewings to your calendar', 'Ziyaretleri takvimine ekle')),
+      { ...planStep('flat-3', 3, 'messages', 'next', bi('Ask you which flats to view', 'Hangi evleri görmek istediğin sorulacak')), actionId: 'send-flat-viewings', waitDetail: bi('2 flats fit · approve the viewing requests', '2 ev uygun · ziyaret isteklerini onayla') },
+      { ...planStep('flat-4', 4, 'messages', 'next', bi('Arrange the viewings', 'Ev ziyaretlerini ayarla'), '', 2), nowTitle: bi('Sending viewing requests for Kızılay and Bahçelievler', 'Kızılay ve Bahçelievler için ziyaret istekleri gönderiliyor') },
+      { ...planStep('flat-5', 5, 'calendar', 'next', bi('Add the viewings to your calendar', 'Ziyaretleri takvimine ekle')), nowTitle: bi('Adding Saturday 11:00 and 14:00 to your calendar', 'Cumartesi 11.00 ve 14.00 takvimine ekleniyor') },
     ],
     now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Looking at flats up to ₺22.000 near the metro', "Metroya yakın ₺22.000'ye kadar evlere bakılıyor"), prices: [] },
     recheckFailed: false,
@@ -453,6 +495,10 @@ export function registerTaskPlan(task: NewTaskFacts, now: Date = new Date()): vo
   lastChange.delete(task.id);
 }
 
+/** The demo tasks on 20 · My tasks that play through to their own ending (17 Dec: they stopped halfway). */
+export const PLAYING_TASKS: Id[] = ['task-internship', 'task-kadikoy', 'task-izmir-bus', 'task-flat'];
+const moves = (taskId: Id): boolean => isSample(taskId) || PLAYING_TASKS.includes(taskId);
+
 /** The task's own plan, or the Antalya sample for any other id. */
 const isSample = (taskId: Id): boolean => !Object.prototype.hasOwnProperty.call(taskPlansRaw, taskId);
 const baseFor = (taskId: Id): Raw<Plan> => (isSample(taskId) ? samplePlanRaw : taskPlansRaw[taskId]);
@@ -461,7 +507,12 @@ const baseFor = (taskId: Id): Raw<Plan> => (isSample(taskId) ? samplePlanRaw : t
 export const samplePlan: Plan = localize<Plan>(samplePlanRaw, 'en');
 
 /** What the screens and tests get: the stored plan in one language. */
-const out = (plan: Raw<Plan>, lang: Lang = 'en'): Plan => localize<Plan>(plan, lang);
+const out = (plan: Raw<Plan>, lang: Lang = 'en'): Plan => {
+  if (!plan.found?.some((f) => f.shownAfter)) return localize<Plan>(plan, lang);
+  const doneIds = new Set(plan.steps.filter((s) => s.status === 'done').map((s) => s.id));
+  const found = plan.found.filter((f) => !f.shownAfter || doneIds.has(f.shownAfter));
+  return localize<Plan>({ ...plan, found }, lang);
+};
 
 const plans = new Map<Id, Raw<Plan>>();
 const lastChange = new Map<Id, number>();
@@ -485,7 +536,7 @@ function stored(taskId: Id): Raw<Plan> {
 
 /** Live demo: one tick every AUTO_ADVANCE_MS while something can still move. */
 function autoTick(taskId: Id) {
-  if (!autoAdvance || !isSample(taskId)) return;
+  if (!autoAdvance || !moves(taskId)) return;
   const since = Date.now() - (lastChange.get(taskId) ?? Date.now());
   if (since < AUTO_ADVANCE_MS) return;
   const before = JSON.stringify(stored(taskId));
@@ -572,10 +623,17 @@ export function advancePlan(taskId: Id): Plan {
   const running = plan.steps.find((s) => s.status === 'running');
   if (running) {
     running.status = 'done';
-    running.detail = atTime(STEP_AGENT_LABELS[running.agent], running.order === 5 ? '09:31' : '09:18');
-    running.at = running.order === 5 ? '2026-06-01T09:31:00.000Z' : '2026-06-01T09:18:00.000Z';
+    if (isSample(taskId)) {
+      running.detail = atTime(STEP_AGENT_LABELS[running.agent], running.order === 5 ? '09:31' : '09:18');
+      running.at = running.order === 5 ? '2026-06-01T09:31:00.000Z' : '2026-06-01T09:18:00.000Z';
+    } else {
+      const now = new Date();
+      running.detail = atTime(STEP_AGENT_LABELS[running.agent], clock(now));
+      running.at = now.toISOString();
+    }
     running.logEntryId = `sample-plan-${running.order}`;
     plan.now = null;
+    if (!isSample(taskId)) startNext(plan);
     plan.status = plan.steps.some((s) => s.status === 'waiting') ? 'waiting' : plan.steps.every((s) => s.status === 'done') ? 'done' : 'running';
     return out(plan);
   }
@@ -599,7 +657,9 @@ export function advancePlan(taskId: Id): Plan {
       if (next) {
         next.status = 'running';
         next.detail = atTime(STEP_AGENT_LABELS[next.agent], NOW_WORD);
-        plan.now = { agentLabel: STEP_AGENT_LABELS[next.agent], title: bi('Completing the booking at Kervan', "Kervan'da rezervasyon tamamlanıyor"), prices: [] };
+        plan.now = isSample(taskId)
+          ? { agentLabel: STEP_AGENT_LABELS[next.agent], title: bi('Completing the booking at Kervan', "Kervan'da rezervasyon tamamlanıyor"), prices: [] }
+          : { agentLabel: STEP_AGENT_LABELS[next.agent], title: next.nowTitle ?? next.title, prices: [] };
         plan.status = 'running';
       } else {
         plan.status = 'done';
@@ -612,6 +672,50 @@ export function advancePlan(taskId: Id): Plan {
     return out(plan);
   }
   return out(plan);
+}
+
+/**
+ * A demo task's own plan, after a step finished with nothing waiting: the next step starts.
+ * A step with an approval waits for you (it opens that task's own request, not the Antalya hotel);
+ * any other step runs and finishes on the next tick.
+ */
+function startNext(plan: Raw<Plan>) {
+  if (plan.steps.some((s) => s.status === 'waiting' || s.status === 'running')) return;
+  const next = plan.steps.find((s) => s.status === 'next');
+  if (!next) {
+    plan.status = plan.steps.every((s) => s.status === 'done') ? 'done' : plan.status;
+    return;
+  }
+  if (next.actionId) {
+    next.status = 'waiting';
+    next.detail = next.waitDetail ?? bi('Waiting for your approval', 'Onayını bekliyor');
+    plan.status = 'waiting';
+    plan.now = null;
+  } else {
+    next.status = 'running';
+    next.detail = atTime(STEP_AGENT_LABELS[next.agent], NOW_WORD);
+    plan.now = { agentLabel: STEP_AGENT_LABELS[next.agent], title: next.nowTitle ?? next.title, prices: [] };
+    plan.status = 'running';
+  }
+}
+
+/**
+ * "Use this letter": the option becomes the one Beemy goes with, among options of its kind.
+ * For a cover letter the approval sheet then names the letter that will really be sent.
+ */
+export function chooseOption(taskId: Id, optionId: Id, lang: Lang = 'en'): Promise<Result<Plan>> {
+  return run('tasks', () => {
+    const plan = stored(taskId);
+    const chosen = plan.found?.find((f) => f.id === optionId);
+    if (!chosen) return out(plan, lang);
+    for (const option of plan.found ?? []) if (option.kind === chosen.kind) option.best = option.id === optionId;
+    const sendStep = plan.steps.find((s) => s.actionId && s.status !== 'done');
+    if (chosen.kind === 'letter' && sendStep?.actionId) {
+      const name = typeof chosen.name === 'string' ? bi(chosen.name, chosen.name) : chosen.name;
+      setRequestWhat(textIn(sendStep.actionId, 'en'), bi(`Application, CV and ${name.en}`, `Başvuru, CV ve ${name.tr}`));
+    }
+    return out(plan, lang);
+  });
 }
 
 /** Test helper: every step done → the screen replaces itself with 44. */

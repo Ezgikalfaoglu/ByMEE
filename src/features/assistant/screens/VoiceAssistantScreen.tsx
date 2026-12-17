@@ -46,6 +46,13 @@ export type VoiceAssistantScreenProps = {
   appLanguage?: SpeechLanguage;
   /** Tests pass their own engine. */
   engine?: SpeechEngine;
+  /**
+   * Correcting an open task (mic on 21 Task summary or 22 Live plan): Done passes the
+   * draft even without a goal, because you only say what changes ("make it Sunday").
+   */
+  correcting?: boolean;
+  /** Sample mode: the sentence the simulated mic replays (a correction for this task). */
+  sampleText?: string;
 };
 
 export function VoiceAssistantScreen({
@@ -55,11 +62,13 @@ export function VoiceAssistantScreen({
   onAttach,
   appLanguage: appLanguageProp,
   engine,
+  correcting = false,
+  sampleText,
 }: VoiceAssistantScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = voiceTexts(tr);
   const appLanguage: SpeechLanguage = appLanguageProp ?? lang;
-  const speech = useSpeech({ appLanguage, engine });
+  const speech = useSpeech({ appLanguage, engine, sampleText });
   const { state, partial, confirmed, level, error, start, pause, stop, reset } = speech;
 
   const [noGoal, setNoGoal] = useState(false);
@@ -91,7 +100,7 @@ export function VoiceAssistantScreen({
     try {
       const result = await stop();
       const draft = draftTaskDefinition(result?.transcript ?? partial, result?.language ?? appLanguage);
-      if (!draft.goal) {
+      if (!draft.goal && !(correcting && draft.transcript.trim())) {
         setNoGoal(true);
         return;
       }
@@ -99,7 +108,7 @@ export function VoiceAssistantScreen({
     } catch {
       setFailed(true);
     }
-  }, [stop, partial, appLanguage, onDone, attachments]);
+  }, [stop, partial, appLanguage, onDone, attachments, correcting]);
 
   const handleKeyboard = useCallback(() => {
     reset();
