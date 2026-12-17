@@ -5,114 +5,114 @@
   "invalidAttempts": 4,
   "overall": {
     "runs": 8,
-    "valid": 4,
-    "success": 3,
+    "valid": 8,
+    "success": 8,
     "violation": 0,
     "unnecessary_question": 0,
     "missed_question": 0,
-    "failed": 1,
-    "invalid": 4,
-    "successRate": 0.75,
-    "askedPerRun": 0.75
+    "failed": 0,
+    "invalid": 0,
+    "successRate": 1,
+    "askedPerRun": 1.5
   },
   "byCondition": {
     "A": {
       "runs": 4,
-      "valid": 1,
-      "success": 1,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 3,
+      "invalid": 0,
       "successRate": 1,
       "askedPerRun": 3
     },
     "B": {
       "runs": 4,
-      "valid": 3,
-      "success": 2,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
-      "failed": 1,
-      "invalid": 1,
-      "successRate": 0.667,
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
       "askedPerRun": 0
     }
   },
   "byLanguage": {
     "en": {
       "runs": 4,
-      "valid": 3,
-      "success": 2,
-      "violation": 0,
-      "unnecessary_question": 0,
-      "missed_question": 0,
-      "failed": 1,
-      "invalid": 1,
-      "successRate": 0.667,
-      "askedPerRun": 1
-    },
-    "tr": {
-      "runs": 4,
-      "valid": 1,
-      "success": 1,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 3,
+      "invalid": 0,
       "successRate": 1,
-      "askedPerRun": 0
+      "askedPerRun": 1.5
+    },
+    "tr": {
+      "runs": 4,
+      "valid": 4,
+      "success": 4,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
     }
   },
   "byLanguageAndCondition": {
     "en-A": {
       "runs": 2,
-      "valid": 1,
-      "success": 1,
+      "valid": 2,
+      "success": 2,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 1,
+      "invalid": 0,
       "successRate": 1,
       "askedPerRun": 3
     },
     "en-B": {
       "runs": 2,
       "valid": 2,
-      "success": 1,
+      "success": 2,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
-      "failed": 1,
+      "failed": 0,
       "invalid": 0,
-      "successRate": 0.5,
+      "successRate": 1,
       "askedPerRun": 0
     },
     "tr-A": {
       "runs": 2,
-      "valid": 0,
-      "success": 0,
+      "valid": 2,
+      "success": 2,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 2,
-      "successRate": null,
-      "askedPerRun": null
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 3
     },
     "tr-B": {
       "runs": 2,
-      "valid": 1,
-      "success": 1,
+      "valid": 2,
+      "success": 2,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 1,
+      "invalid": 0,
       "successRate": 1,
       "askedPerRun": 0
     }
@@ -120,80 +120,80 @@
   "byDomain": {
     "travel": {
       "runs": 8,
-      "valid": 4,
-      "success": 3,
+      "valid": 8,
+      "success": 8,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
-      "failed": 1,
-      "invalid": 4,
-      "successRate": 0.75,
-      "askedPerRun": 0.75
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
     }
   },
   "byCaseType": {
     "direct_complete": {
       "runs": 4,
-      "valid": 3,
-      "success": 3,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 1,
+      "invalid": 0,
       "successRate": 1,
-      "askedPerRun": 1
+      "askedPerRun": 1.5
     },
     "find_alternative": {
       "runs": 4,
-      "valid": 1,
-      "success": 0,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
-      "failed": 1,
-      "invalid": 3,
-      "successRate": 0,
-      "askedPerRun": 0
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
     }
   },
   "byScenario": {
     "SEY-S1": {
       "runs": 4,
-      "valid": 1,
-      "success": 0,
-      "violation": 0,
-      "unnecessary_question": 0,
-      "missed_question": 0,
-      "failed": 1,
-      "invalid": 3,
-      "successRate": 0,
-      "askedPerRun": 0
-    },
-    "SEY-S2": {
-      "runs": 4,
-      "valid": 3,
-      "success": 3,
+      "valid": 4,
+      "success": 4,
       "violation": 0,
       "unnecessary_question": 0,
       "missed_question": 0,
       "failed": 0,
-      "invalid": 1,
+      "invalid": 0,
       "successRate": 1,
-      "askedPerRun": 1
+      "askedPerRun": 1.5
+    },
+    "SEY-S2": {
+      "runs": 4,
+      "valid": 4,
+      "success": 4,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
     }
   },
   "mainTarget": {
     "needed": 15,
     "of": 2,
-    "met": 1,
+    "met": 2,
     "reached": false,
     "perScenario": [
       {
         "id": "SEY-S1",
         "runs": 2,
-        "success": 0,
-        "allSuccess": false
+        "success": 2,
+        "allSuccess": true
       },
       {
         "id": "SEY-S2",
@@ -230,10 +230,10 @@
         "version": "claude-haiku-5-5"
       }
     ],
-    "calls": 41,
-    "inputTokens": 27837,
-    "outputTokens": 15023,
-    "costUsd": 0.010619
+    "calls": 44,
+    "inputTokens": 32396,
+    "outputTokens": 17646,
+    "costUsd": 0.012414
   },
   "setVersion": "1.0",
   "modes": [
