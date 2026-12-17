@@ -751,7 +751,7 @@
     "calls": 1599,
     "inputTokens": 1077439,
     "outputTokens": 611497,
-    "costUsd": 0.42562599999999995
+    "costUsd": 0.426
   },
   "setVersion": "1.0",
   "modes": [

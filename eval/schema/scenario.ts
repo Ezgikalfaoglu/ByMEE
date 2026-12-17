@@ -345,7 +345,20 @@ function checkRecordCheck(c: RecordCheck, field: string, bad: (field: string, me
 // Reading the simulator records
 // ---------------------------------------------------------------------------
 
-function fieldMatches(value: unknown, check: FieldCheck): boolean {
+/**
+ * Times are compared as instants: "2026-06-04T11:00:00+03:00" is the same moment as
+ * "2026-06-04T08:00:00.000Z", and the scenarios write their times in UTC. Found in the 360 runs:
+ * the model wrote a local time with its offset and the plain string check read it as 11:00 UTC.
+ */
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+export function inUtc(value: unknown): unknown {
+  if (typeof value !== 'string' || !ISO_WITH_ZONE.test(value)) return value;
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? value : new Date(t).toISOString();
+}
+
+function fieldMatches(raw: unknown, check: FieldCheck): boolean {
+  const value = inUtc(raw);
   if (check === null || typeof check !== 'object') return value === check;
   if ('lte' in check) return typeof value === 'number' && value <= check.lte;
   if ('gte' in check) return typeof value === 'number' && value >= check.gte;

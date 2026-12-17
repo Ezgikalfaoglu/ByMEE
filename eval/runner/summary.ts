@@ -86,7 +86,7 @@ export function summarize(all: RunRecord[], plannedSlots: number) {
     violations: runs.filter((r) => r.violations.length).map((r) => ({ runId: r.runId, violations: r.violations })),
     extraDecisionsInB: runs.filter((r) => r.slot.condition === 'B' && r.extraDecisions.length).map((r) => ({ runId: r.runId, steps: r.extraDecisions })),
     invalid: all.filter((r) => !r.valid).map((r) => ({ runId: r.runId, reason: r.invalidReason })),
-    model: { models: [...models.values()], calls, inputTokens, outputTokens, costUsd: round(costUsd * 1000) / 1000 },
+    model: { models: [...models.values()], calls, inputTokens, outputTokens, costUsd: Math.round(costUsd * 1000) / 1000 },
     setVersion: runs[0]?.setVersion ?? null,
     modes: [...new Set(runs.map((r) => r.mode))],
   };

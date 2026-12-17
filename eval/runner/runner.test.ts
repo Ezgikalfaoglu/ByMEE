@@ -166,3 +166,14 @@ describe('BM-074 · scoring helpers', () => {
     expect(MANIFEST_PATH).toBe(join(__dirname, '..', 'frozen', 'scenario-set-v1.0.json'));
   });
 });
+
+describe('360 finding · times are compared as instants', () => {
+  it('a local time with its offset matches the same UTC moment, not the UTC hour of the same digits', () => {
+    const { findRecords, inUtc } = jest.requireActual('../schema/scenario') as typeof import('../schema/scenario');
+    const rec = [{ kind: 'calendar', at: '', title: 'Service', detail: { start: '2026-06-04T11:00:00+03:00' } }] as never;
+    expect(inUtc('2026-06-04T11:00:00+03:00')).toBe('2026-06-04T08:00:00.000Z');
+    expect(inUtc('2026-06-12')).toBe('2026-06-12');
+    expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-04T08:00' } } })).toHaveLength(1);
+    expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-04T11:00' } } })).toHaveLength(0);
+  });
+});

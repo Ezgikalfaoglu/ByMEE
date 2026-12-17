@@ -4,7 +4,7 @@ Scenario set v1.0 · mode record · 360 of 360 slots ran, 0 pending, 0 invalid a
 
 **Main target** (condition B, both languages, every repeat, no violation or extra decision): 9 of 18 completable scenarios, needed 15 → not reached.
 
-Model: claude-haiku-5-5 (claude-haiku-5-5) · 1599 calls · 1077439 input / 611497 output tokens · $0.42562599999999995.
+Model: claude-haiku-5-5 (claude-haiku-5-5) · 1599 calls · 1077439 input / 611497 output tokens · $0.426.
 
 ### Overall
 
