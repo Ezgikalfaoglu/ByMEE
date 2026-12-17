@@ -2,6 +2,7 @@ import { clone, run, type Result } from '@/services';
 import type { MyTask } from '../types';
 import { readApprovals } from '@/features/authority/data/actions.mock';
 import { readAnswers, readQuestion } from '@/features/authority/data/questions.mock';
+import { DONE_TASKS } from './doneTasks';
 
 /**
  * Sample tasks for 20 · My tasks (BM-028). Synthetic data only.
@@ -12,21 +13,6 @@ import { readAnswers, readQuestion } from '@/features/authority/data/questions.m
 const minutesAgo = (now: Date, minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
 function sampleTasks(now: Date): MyTask[] {
-  const done: Array<[string, string]> = [
-    ['Dentist appointment', 'Diş hekimi randevusu'],
-    ['Reply to Dr. Aydın', "Dr. Aydın'a yanıt"],
-    ['Movers for 19 December', '19 Aralık için nakliyeci'],
-    ['Return the blue jacket', 'Mavi ceketi iade et'],
-    ['Flat viewing in Bahçelievler', "Bahçelievler'de ev ziyareti"],
-    ['Meeting with Ayşe moved', 'Ayşe ile toplantı taşındı'],
-    ['Train to Eskişehir', 'Eskişehir treni'],
-    ['Career centre meeting', 'Kariyer merkezi görüşmesi'],
-    ['Gym membership renewal', 'Spor salonu üyeliği yenileme'],
-    ['Library book renewal', 'Kütüphane kitabı uzatma'],
-    ['Birthday gift for Can', "Can'a doğum günü hediyesi"],
-    ['Haircut on Saturday', 'Cumartesi saç kesimi'],
-  ];
-
   return [
     {
       id: 'task-antalya',
@@ -76,11 +62,11 @@ function sampleTasks(now: Date): MyTask[] {
       totalSteps: 5,
       updatedAt: minutesAgo(now, 90),
     },
-    ...done.map<MyTask>(([en, tr], i) => ({
-      id: `task-done-${i + 1}`,
+    ...DONE_TASKS.map<MyTask>((task, i) => ({
+      id: task.id,
       group: 'done',
-      title: { en, tr },
-      detail: { en: 'Done', tr: 'Tamamlandı' },
+      title: { ...task.title },
+      detail: { ...task.ending },
       updatedAt: minutesAgo(now, 60 * 24 * (i + 1)),
     })),
   ];

@@ -101,7 +101,7 @@ export function TaskCompletedScreen({ taskId, onNotVerified, onSeeLog, onHome, o
           <AppText style={styles.title} accessibilityRole="header" accessibilityLiveRegion="polite">
             {t.done}
           </AppText>
-          <AppText style={styles.summary}>{t.summary(result.title, h, m)}</AppText>
+          <AppText style={styles.summary}>{result.ending === 'done' ? t.summaryDone(result.title, result.timeSavedMin) : t.summary(result.title, h, m)}</AppText>
         </SafeAreaView>
 
         <View style={styles.content}>
@@ -126,14 +126,18 @@ export function TaskCompletedScreen({ taskId, onNotVerified, onSeeLog, onHome, o
                 <View key={i} style={styles.dash} />
               ))}
             </View>
-            <View style={styles.line}>
-              <AppText style={styles.lineLabel}>{t.paid}</AppText>
-              <AppText style={styles.lineValue}>{formatMoney(result.paid)}</AppText>
-            </View>
-            <View style={styles.line}>
-              <AppText style={styles.lineLabel}>{t.saved}</AppText>
-              <AppText style={[styles.lineValue, styles.savedValue]}>{formatMoney(result.saved)}</AppText>
-            </View>
+            {result.paid !== null ? (
+              <View style={styles.line}>
+                <AppText style={styles.lineLabel}>{t.paid}</AppText>
+                <AppText style={styles.lineValue}>{formatMoney(result.paid)}</AppText>
+              </View>
+            ) : null}
+            {result.saved !== null ? (
+              <View style={styles.line}>
+                <AppText style={styles.lineLabel}>{t.saved}</AppText>
+                <AppText style={[styles.lineValue, styles.savedValue]}>{formatMoney(result.saved)}</AppText>
+              </View>
+            ) : null}
             {result.items.map((item) => (
               <View key={item.label} style={styles.line}>
                 <AppText style={styles.lineLabel}>{item.label}</AppText>

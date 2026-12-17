@@ -350,6 +350,7 @@
   "result": {
     "done": "Done!",
     "summary": "Your {title} is booked. I saved you {h} h {m} min of work.",
+    "summaryDone": "{title}: done. I saved you {m} min of work.",
     "confirmed": "Confirmed",
     "paid": "Paid",
     "saved": "Saved by price tracking",

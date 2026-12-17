@@ -10,6 +10,7 @@
 
 import { appendLog, readLog, readProposal } from '@/execution';
 import { readPlan } from '@/features/assistant/data/plan.mock';
+import { findDoneTask } from '@/features/task-tools/data/doneTasks';
 import { clone, run, type Result } from '@/services';
 import type { Id, Lang } from '@/types/common';
 import { bi, localize, type Raw } from '../lib/localize';
@@ -39,7 +40,36 @@ export function isResultVerified(bookingActionId: Id = RESULT_BOOKING_ACTION): b
   return proposal?.status === 'done' && !!proposal.approval?.transactionId;
 }
 
+/**
+ * A task under "Done" on 20 already finished: its result is its own ending (no Antalya
+ * booking, no payment). The Antalya trip and "demo" still wait for the booking record.
+ */
+export function isTaskResultVerified(taskId: Id, bookingActionId: Id = RESULT_BOOKING_ACTION): boolean {
+  return !!findDoneTask(taskId) || isResultVerified(bookingActionId);
+}
+
+function doneTaskResult(taskId: Id, lang: Lang): TaskResult | null {
+  const task = findDoneTask(taskId);
+  if (!task) return null;
+  const result: Raw<TaskResult> = {
+    taskId,
+    title: task.title,
+    verified: true,
+    ending: 'done',
+    booking: { kind: bi('Done', 'Tamamlandı'), name: task.title, dates: task.ending, status: 'confirmed' },
+    paid: null,
+    saved: null,
+    items: [],
+    timeSavedMin: task.timeSavedMin,
+    learnedFact: null,
+    receiptLogEntryId: null,
+  };
+  return localize<TaskResult>(result, lang);
+}
+
 export function resultOf(taskId: Id, bookingActionId: Id = RESULT_BOOKING_ACTION, lang: Lang = 'en'): TaskResult {
+  const finished = doneTaskResult(taskId, lang);
+  if (finished) return finished;
   const proposal = readProposal(bookingActionId);
   const verified = proposal?.status === 'done' && !!proposal.approval?.transactionId;
   const title = bi(readPlan(taskId, 'en')?.title ?? 'Antalya trip', readPlan(taskId, 'tr')?.title ?? 'Antalya gezisi');
@@ -58,6 +88,7 @@ export function resultOf(taskId: Id, bookingActionId: Id = RESULT_BOOKING_ACTION
     taskId,
     title,
     verified,
+    ending: 'booking',
     booking: { kind: RESULT_SAMPLE.kind, name: 'Lara Kervan Otel', dates: RESULT_SAMPLE.dates, status: 'confirmed' },
     paid: proposal?.action.amount ?? 8450,
     saved: 1150,

@@ -25,7 +25,7 @@ export { NewLimitScreen } from './screens/NewLimitScreen';
 export type { NewLimitScreenProps } from './screens/NewLimitScreen';
 export { TaskCompletedScreen } from './screens/TaskCompletedScreen';
 export type { TaskCompletedScreenProps } from './screens/TaskCompletedScreen';
-export { isResultVerified } from './data/result.mock';
+export { isResultVerified, isTaskResultVerified } from './data/result.mock';
 export { readLearned, removeLearned } from './data/learned.mock';
 export type { AcceptResult, LearnedFact, LimitContext, PlanChange, PlanImpact, TaskResult } from './types';
 export { ActivityLogScreen } from './screens/ActivityLogScreen';

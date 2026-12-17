@@ -16,6 +16,7 @@ import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
 import { bi, localize, textIn, type Bi, type Raw } from '../../authority/lib/localize';
 import { readRule } from '../../authority/data/authority.mock';
 import { DEFAULT_LIMIT } from '../../authority/lib/authority';
+import { DONE_TASKS } from '../../task-tools/data/doneTasks';
 
 export type StepStatus = 'done' | 'running' | 'waiting' | 'next' | 'blocked';
 
@@ -195,6 +196,22 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     noValidOption: false,
   },
 };
+
+/** The finished tasks under "Done" end on their own last step, not on the Antalya booking. */
+for (const task of DONE_TASKS) {
+  taskPlansRaw[task.id] = {
+    taskId: task.id,
+    title: task.title,
+    status: 'done',
+    steps: [
+      planStep(`${task.id}-1`, 1, 'calendar', 'done', bi('Understood what you asked', 'Ne istediğin anlaşıldı'), '09:00'),
+      planStep(`${task.id}-2`, 2, 'messages', 'done', task.ending, '09:30'),
+    ],
+    now: null,
+    recheckFailed: false,
+    noValidOption: false,
+  };
+}
 
 /** The task's own plan, or the Antalya sample for any other id. */
 const isSample = (taskId: Id): boolean => !Object.prototype.hasOwnProperty.call(taskPlansRaw, taskId);

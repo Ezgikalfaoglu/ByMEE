@@ -245,9 +245,12 @@ export type TaskResult = {
   title: string;
   /** The simulator / executor record of the booking is there (honest results). */
   verified: boolean;
+  /** 'booking' for the hotel booking on frame 44; 'done' for a finished task from My tasks (its own ending). */
+  ending: 'booking' | 'done';
   booking: { kind: string; name: string; dates: string; status: 'confirmed' };
-  paid: Money;
-  saved: Money;
+  /** null when the task paid nothing (e.g. a reminder or a reply); the line is hidden. */
+  paid: Money | null;
+  saved: Money | null;
   items: { label: string; value: string }[];
   timeSavedMin: number;
   learnedFact: LearnedFact | null;

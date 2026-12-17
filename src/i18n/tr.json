@@ -350,6 +350,7 @@
   "result": {
     "done": "Tamam!",
     "summary": "{title} ayarlandı. Sana {h} sa {m} dk iş kazandırdım.",
+    "summaryDone": "{title}: tamamlandı. Sana {m} dk iş kazandırdım.",
     "confirmed": "Onaylandı",
     "paid": "Ödenen",
     "saved": "Fiyat takibiyle tasarruf",
