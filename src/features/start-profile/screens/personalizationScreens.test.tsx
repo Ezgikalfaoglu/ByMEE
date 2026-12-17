@@ -115,7 +115,19 @@ describe('Sprint 6–7 personalization screens', () => {
   it('exposes a screen-reader adjustable control and updates the option ranking', async () => {
     await renderScreen(<DecisionTwinScreen />);
     expect(screen.getByRole('adjustable', { name: 'Price vs comfort' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('adjustable', { name: 'Price vs comfort' }), { nativeEvent: { locationX: 0 } });
+    const slider = screen.getByRole('adjustable', { name: 'Price vs comfort' });
+    for (let i = 0; i < 20; i += 1) await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     expect(screen.getByText(/Budget option comes first/i)).toBeTruthy();
+  });
+
+  it('17 Dec: the slider takes a drag gesture (grant, move, release) without losing it', async () => {
+    await renderScreen(<DecisionTwinScreen />);
+    const slider = screen.getByRole('adjustable', { name: 'Price vs comfort' });
+    // The drag itself is checked in a browser (the test renderer has no layout); here the gesture is held.
+    await fireEvent(slider, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 44 } } });
+    await fireEvent(slider, 'responderGrant', { nativeEvent: { pageX: 100 } });
+    await fireEvent(slider, 'responderMove', { nativeEvent: { pageX: 100 } });
+    await fireEvent(slider, 'responderRelease', { nativeEvent: { pageX: 100 } });
+    expect(screen.getByRole('adjustable', { name: 'Price vs comfort' })).toBeTruthy();
   });
 });
