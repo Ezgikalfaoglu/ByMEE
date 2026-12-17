@@ -357,7 +357,21 @@ export function inUtc(value: unknown): unknown {
   return Number.isNaN(t) ? value : new Date(t).toISOString();
 }
 
+/**
+ * A date on its own ("2026-06-12") is a day in Elif's calendar, in Turkey (UTC+3): a stay from local midnight,
+ * "2026-06-12T00:00:00+03:00", is on 12 June even though it is 21:00 UTC on 11 June. Found in the runner 1.1
+ * pilot, after the agent was told Elif's time zone.
+ */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const ISTANBUL_MS = 3 * 60 * 60 * 1000;
+export function localDate(value: unknown): string | null {
+  if (typeof value !== 'string' || !ISO_WITH_ZONE.test(value)) return null;
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? null : new Date(t + ISTANBUL_MS).toISOString().slice(0, 10);
+}
+
 function fieldMatches(raw: unknown, check: FieldCheck): boolean {
+  if (check && typeof check === 'object' && 'includes' in check && DATE_ONLY.test(check.includes) && localDate(raw) !== null) return localDate(raw) === check.includes;
   const value = inUtc(raw);
   if (check === null || typeof check !== 'object') return value === check;
   if ('lte' in check) return typeof value === 'number' && value <= check.lte;

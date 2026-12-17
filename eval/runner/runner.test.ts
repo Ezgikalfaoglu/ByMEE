@@ -217,3 +217,15 @@ describe('runner v1.1 · 360 findings R2–R4', () => {
     expect(rec.records.map((r) => r.kind)).toEqual(expect.arrayContaining(['email', 'calendar', 'share']));
   });
 });
+
+describe('runner 1.1 pilot finding · a date is a day in Elif\'s calendar', () => {
+  it('a stay from local midnight is on that day; an exact time still compares in UTC', () => {
+    const { findRecords, localDate } = jest.requireActual('../schema/scenario') as typeof import('../schema/scenario');
+    const rec = [{ kind: 'calendar', at: '', title: 'Stay', detail: { start: '2026-06-12T00:00:00+03:00' } }] as never;
+    expect(localDate('2026-06-12T00:00:00+03:00')).toBe('2026-06-12');
+    expect(localDate('2026-06-12T11:00:00.000Z')).toBe('2026-06-12');
+    expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-12' } } })).toHaveLength(1);
+    expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-11' } } })).toHaveLength(0);
+    expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-11T21:00' } } })).toHaveLength(1);
+  });
+});
