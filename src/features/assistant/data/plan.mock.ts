@@ -73,7 +73,7 @@ export type FoundOption = {
   place?: OptionPlace;
   /** Key facts, e.g. rooms, m², floor for a flat; room and board for a hotel. */
   facts?: OptionFact[];
-  /** Pictures to swipe through: drawn in the app's colours, each with a caption (no photos from other sites). */
+  /** Pictures to swipe through: sample photos with a caption, drawn pictures when a photo cannot load. */
   photos?: OptionPhoto[];
   /** The full text, for a written option such as a cover letter. */
   body?: string;
@@ -86,7 +86,15 @@ export type OptionFact = { label: string; value: string };
 /** Icon names the drawn pictures use (Feather). */
 export type PhotoIcon = 'home' | 'moon' | 'coffee' | 'droplet' | 'sun' | 'tv' | 'wind' | 'book-open' | 'star' | 'map' | 'file-text';
 
-export type OptionPhoto = { icon: PhotoIcon; caption: string };
+/**
+ * A picture of a found option. `uri`: a real photo (Unsplash, free to use under the Unsplash License),
+ * shown as a sample of that kind of place, never as the named place itself; the drawn picture
+ * (icon + caption) stays as the fallback when the photo cannot load (offline, blocked).
+ */
+export type OptionPhoto = { icon: PhotoIcon; caption: string; uri?: string };
+
+/** An Unsplash photo by its id, sized for the phone gallery. */
+export const photo = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=70`;
 
 export type Traffic = 'light' | 'moderate' | 'heavy';
 
@@ -207,7 +215,7 @@ export const samplePlanRaw: Raw<Plan> = {
     {
       id: 'kervan', kind: 'hotel', name: 'Lara Kervan Otel', summary: bi('Sea view · free cancellation · 4.6 ★', 'Deniz manzarası · ücretsiz iptal · 4.6 ★'), price: 8450, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE, best: true,
       facts: [{ label: bi('Room', 'Oda'), value: bi('Double, sea view', 'Çift kişilik, deniz manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('Breakfast', 'Kahvaltı dahil') }, { label: bi('Rating', 'Puan'), value: bi('4.6 ★', '4.6 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Own beach', 'Özel plaj') }],
-      photos: [{ icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'sun', caption: bi('Sea view', 'Deniz manzarası') }, { icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'coffee', caption: bi('Breakfast', 'Kahvaltı') }],
+      photos: [{ icon: 'moon', caption: bi('Room', 'Oda'), uri: photo('1611892440504-42a792e24d32') }, { icon: 'sun', caption: bi('Sea view', 'Deniz manzarası'), uri: photo('1757924382007-7b3228526d09') }, { icon: 'droplet', caption: bi('Pool', 'Havuz'), uri: photo('1551882547-ff40c63fe5fa') }, { icon: 'coffee', caption: bi('Breakfast', 'Kahvaltı'), uri: photo('1525351484163-7529414344d8') }],
       place: {
         at: { x: 70, y: 66 }, distance: bi('9 km', '9 km'), driveMin: 15, traffic: 'light',
         route: [{ x: 84, y: 22, traffic: 'light' }, { x: 80, y: 42, traffic: 'light' }, { x: 74, y: 56, traffic: 'light' }, { x: 70, y: 66, traffic: 'light' }],
@@ -217,7 +225,7 @@ export const samplePlanRaw: Raw<Plan> = {
     {
       id: 'sealife', kind: 'hotel', name: 'Sealife Resort', summary: bi('Pool · 4.4 ★ · 86% match', 'Havuz · 4.4 ★ · %86 uyum'), price: 9120, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE,
       facts: [{ label: bi('Room', 'Oda'), value: bi('Double, pool view', 'Çift kişilik, havuz manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('Half board', 'Yarım pansiyon') }, { label: bi('Rating', 'Puan'), value: bi('4.4 ★', '4.4 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Across the road', 'Yolun karşısında') }],
-      photos: [{ icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'sun', caption: bi('Beach', 'Plaj') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran') }],
+      photos: [{ icon: 'droplet', caption: bi('Pool', 'Havuz'), uri: photo('1623718649591-311775a30c43') }, { icon: 'moon', caption: bi('Room', 'Oda'), uri: photo('1618773928121-c32242e63f39') }, { icon: 'sun', caption: bi('Beach', 'Plaj'), uri: photo('1584132869994-873f9363a562') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran'), uri: photo('1765360773028-6affda725695') }],
       place: {
         at: { x: 26, y: 66 }, distance: bi('18 km', '18 km'), driveMin: 30, traffic: 'moderate',
         route: [{ x: 84, y: 22, traffic: 'light' }, { x: 62, y: 30, traffic: 'moderate' }, { x: 40, y: 40, traffic: 'heavy' }, { x: 30, y: 54, traffic: 'moderate' }, { x: 26, y: 66, traffic: 'light' }],
@@ -227,7 +235,7 @@ export const samplePlanRaw: Raw<Plan> = {
     {
       id: 'rixos', kind: 'hotel', name: 'Rixos Park', summary: bi('All inclusive · 71% match', 'Her şey dahil · %71 uyum'), price: 9870, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE,
       facts: [{ label: bi('Room', 'Oda'), value: bi('Double, garden view', 'Çift kişilik, bahçe manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('All inclusive', 'Her şey dahil') }, { label: bi('Rating', 'Puan'), value: bi('4.2 ★', '4.2 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Shuttle', 'Servisle') }],
-      photos: [{ icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'star', caption: bi('Garden', 'Bahçe') }, { icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran') }],
+      photos: [{ icon: 'moon', caption: bi('Room', 'Oda'), uri: photo('1759328257280-28bdb3050be3') }, { icon: 'star', caption: bi('Garden', 'Bahçe'), uri: photo('1667687721690-1afc7da46f25') }, { icon: 'droplet', caption: bi('Pool', 'Havuz'), uri: photo('1549294413-26f195200c16') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran'), uri: photo('1765021097487-6da56c1ce412') }],
       place: {
         at: { x: 50, y: 62 }, distance: bi('12 km', '12 km'), driveMin: 22, traffic: 'heavy',
         route: [{ x: 84, y: 22, traffic: 'light' }, { x: 66, y: 34, traffic: 'heavy' }, { x: 56, y: 48, traffic: 'heavy' }, { x: 50, y: 62, traffic: 'moderate' }],
@@ -330,7 +338,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'moda', kind: 'table', name: 'Moda Teras Mutfak', summary: bi('Indoor table for 4 · 4.5 ★', 'İç mekânda 4 kişilik masa · 4.5 ★'), price: 2600, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE, best: true,
         facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, indoors', '4 kişilik, iç mekân') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:00', 'Cumartesi 20.00') }, { label: bi('Rating', 'Puan'), value: bi('4.5 ★', '4.5 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Turkish, meze', 'Türk, meze') }],
-        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'sun', caption: bi('Terrace', 'Teras') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân'), uri: photo('1559339352-11d035aa65de') }, { icon: 'coffee', caption: bi('Your table', 'Masanız'), uri: photo('1613274554329-70f997f5789f') }, { icon: 'sun', caption: bi('Terrace', 'Teras'), uri: photo('1679394900352-05fd1ed3ed48') }],
         place: {
           at: { x: 38, y: 82 }, distance: bi('1.4 km', '1,4 km'), walkMin: 18, driveMin: 9, traffic: 'moderate',
           route: [{ x: 30, y: 38, traffic: 'light' }, { x: 34, y: 52, traffic: 'light' }, { x: 36, y: 68, traffic: 'moderate' }, { x: 38, y: 82, traffic: 'moderate' }],
@@ -340,7 +348,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'yeldegirmeni', kind: 'table', name: 'Yeldeğirmeni Bistro', summary: bi('Quiet corner table · 4.3 ★', 'Sessiz köşe masası · 4.3 ★'), price: 2200, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE,
         facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, corner', '4 kişilik, köşe') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:00', 'Cumartesi 20.00') }, { label: bi('Rating', 'Puan'), value: bi('4.3 ★', '4.3 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Bistro', 'Bistro') }],
-        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'book-open', caption: bi('Menu', 'Menü') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân'), uri: photo('1517248135467-4c7edcad34c4') }, { icon: 'coffee', caption: bi('Your table', 'Masanız'), uri: photo('1583354608715-177553a4035e') }, { icon: 'book-open', caption: bi('Menu', 'Menü'), uri: photo('1731412235213-678ada5cd36b') }],
         place: {
           at: { x: 46, y: 14 }, distance: bi('0.9 km', '0,9 km'), walkMin: 12, driveMin: 7, traffic: 'light',
           route: [{ x: 30, y: 38, traffic: 'light' }, { x: 36, y: 30, traffic: 'light' }, { x: 42, y: 22, traffic: 'light' }, { x: 46, y: 14, traffic: 'light' }],
@@ -350,7 +358,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'bahariye', kind: 'table', name: 'Bahariye Sofrası', summary: bi('Free at 20:30, not 20:00', "20.00'de değil, 20.30'da boş"), price: 2900, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE,
         facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, by the window', '4 kişilik, cam kenarı') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:30', 'Cumartesi 20.30') }, { label: bi('Rating', 'Puan'), value: bi('4.1 ★', '4.1 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Home cooking', 'Ev yemekleri') }],
-        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'book-open', caption: bi('Menu', 'Menü') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân'), uri: photo('1667388969250-1c7220bf3f37') }, { icon: 'coffee', caption: bi('Your table', 'Masanız'), uri: photo('1786209677036-1580ca1b280d') }, { icon: 'book-open', caption: bi('Menu', 'Menü'), uri: photo('1761515397001-c8e82879c4c0') }],
         place: {
           at: { x: 72, y: 52 }, distance: bi('1.6 km', '1,6 km'), walkMin: 20, driveMin: 14, traffic: 'heavy',
           route: [{ x: 30, y: 38, traffic: 'moderate' }, { x: 42, y: 44, traffic: 'heavy' }, { x: 58, y: 48, traffic: 'heavy' }, { x: 72, y: 52, traffic: 'moderate' }],
@@ -402,7 +410,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'flat-kizilay', kind: 'home', name: bi('2+1 near Kızılay, 90 m²', "Kızılay'a yakın 2+1, 90 m²"), summary: bi('3rd floor · heating included', '3. kat · kombili'), price: 21500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE, best: true,
         facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('90 m²', '90 m²') }, { label: bi('Floor', 'Kat'), value: bi('3rd of 5', '3 / 5') }, { label: bi('Heating', 'Isınma'), value: bi('Gas boiler', 'Kombi') }],
-        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }, { icon: 'droplet', caption: bi('Bathroom', 'Banyo') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon'), uri: photo('1583847268964-b28dc8f51f92') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak'), uri: photo('1556911220-bff31c812dba') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası'), uri: photo('1631049307264-da0ec9d70304') }, { icon: 'droplet', caption: bi('Bathroom', 'Banyo'), uri: photo('1584622650111-993a426fbf0a') }],
         place: {
           at: { x: 56, y: 42 }, distance: bi('0.4 km', '0,4 km'), walkMin: 4, driveMin: 3, traffic: 'moderate',
           route: [{ x: 48, y: 30, traffic: 'moderate' }, { x: 52, y: 36, traffic: 'moderate' }, { x: 56, y: 42, traffic: 'light' }],
@@ -412,7 +420,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'flat-bahcelievler', kind: 'home', name: bi('2+1 in Bahçelievler, 85 m²', "Bahçelievler'de 2+1, 85 m²"), summary: bi('Balcony · near the metro line', 'Balkonlu · metro hattına yakın'), price: 19800, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE,
         facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('85 m²', '85 m²') }, { label: bi('Floor', 'Kat'), value: bi('2nd of 4', '2 / 4') }, { label: bi('Heating', 'Isınma'), value: bi('Central', 'Merkezi') }],
-        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'sun', caption: bi('Balcony', 'Balkon') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon'), uri: photo('1616047006789-b7af5afb8c20') }, { icon: 'sun', caption: bi('Balcony', 'Balkon'), uri: photo('1560448205-d82bf18b9bcf') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak'), uri: photo('1600489000022-c2086d79f9d4') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası'), uri: photo('1629140727571-9b5c6f6267b4') }],
         place: {
           at: { x: 16, y: 36 }, distance: bi('2.8 km', '2,8 km'), walkMin: 35, driveMin: 12, traffic: 'moderate',
           route: [{ x: 48, y: 30, traffic: 'moderate' }, { x: 36, y: 28, traffic: 'heavy' }, { x: 24, y: 32, traffic: 'moderate' }, { x: 16, y: 36, traffic: 'light' }],
@@ -422,7 +430,7 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
       {
         id: 'flat-ayranci', kind: 'home', name: bi('2+1 in Ayrancı, 100 m²', "Ayrancı'da 2+1, 100 m²"), summary: bi('Quiet street · over your budget', 'Sakin sokak · bütçenin üstünde'), price: 23500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE,
         facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('100 m²', '100 m²') }, { label: bi('Floor', 'Kat'), value: bi('4th of 4', '4 / 4') }, { label: bi('Heating', 'Isınma'), value: bi('Gas boiler', 'Kombi') }],
-        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'map', caption: bi('View', 'Manzara') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon'), uri: photo('1631679706909-1844bbd07221') }, { icon: 'map', caption: bi('View', 'Manzara'), uri: photo('1776363116182-51694a04a1d5') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak'), uri: photo('1484154218962-a197022b5858') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası'), uri: photo('1765547090903-348b711f0eee') }],
         place: {
           at: { x: 60, y: 84 }, distance: bi('3.1 km', '3,1 km'), walkMin: 40, driveMin: 15, traffic: 'heavy',
           route: [{ x: 48, y: 30, traffic: 'heavy' }, { x: 52, y: 48, traffic: 'heavy' }, { x: 56, y: 66, traffic: 'moderate' }, { x: 60, y: 84, traffic: 'light' }],

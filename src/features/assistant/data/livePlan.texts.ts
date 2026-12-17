@@ -44,6 +44,7 @@ export const livePlanTexts = (t: Translate) => ({
     photo: (n: number, total: number) => t('livePlan.gallery.photo', { n, total }),
     prev: t('livePlan.gallery.prev'),
     next: t('livePlan.gallery.next'),
+    sample: t('livePlan.gallery.sample'),
   },
   you: t('livePlan.you'),
   typing: (agent: string) => t('livePlan.typing', { agent }),

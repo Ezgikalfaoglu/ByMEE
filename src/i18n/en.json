@@ -288,7 +288,8 @@
     "gallery": {
       "photo": "{n} / {total}",
       "prev": "Previous picture",
-      "next": "Next picture"
+      "next": "Next picture",
+      "sample": "Sample photo · Unsplash"
     }
   },
   "agents": {
