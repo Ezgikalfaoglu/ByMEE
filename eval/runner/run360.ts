@@ -11,7 +11,8 @@
  * record needs the Beemy server and the access code: BEEMY_ACCESS_CODE=… (or --code), and optionally
  * BEEMY_SERVER=https://… (default: the team's Worker). The key stays on the server.
  *
- * Output: eval/results/v1.0/<formal|pilot>/<mode>/
+ * Output: eval/results/v1.0/<formal|pilot>[-runner<version>]/<mode>/ (runner 1.0 wrote formal/ and pilot/;
+ * replay those with the commit that made them, dba5061)
  *   runs.jsonl          one RunRecord per line (shards: runs.shard-k.jsonl); invalid attempts kept
  *   tapes/<runId>.json  every model answer of the run (record) — what replay plays back
  *   summary.json, summary.md
@@ -26,6 +27,7 @@ import { sampleScenarios } from '../schema/samples';
 import { scenarioSet } from '../schema/scenarios';
 import type { Scenario } from '../schema/scenario';
 import { buildManifest, fileHash, PLAN_SEED, readManifest, SET_VERSION } from './freeze';
+import { RUNNER_VERSION } from './agent';
 import { runEvalSlot, runIdOf, type RunMode, type RunRecord } from './slot';
 import { summarize, summaryMarkdown } from './summary';
 
@@ -57,7 +59,8 @@ function parseArgs(argv: string[]): Args {
 }
 
 const ROOT = join(__dirname, '..', 'results', `v${SET_VERSION}`);
-const dirFor = (pilot: boolean, mode: RunMode) => join(ROOT, pilot ? 'pilot' : 'formal', mode);
+/** v1.0 results stay in formal/ and pilot/; a later runner writes next to them (formal-runner1.1/…). */
+const dirFor = (pilot: boolean, mode: RunMode) => join(ROOT, `${pilot ? 'pilot' : 'formal'}${RUNNER_VERSION === '1.0' ? '' : `-runner${RUNNER_VERSION}`}`, mode);
 
 function readRuns(dir: string): RunRecord[] {
   if (!existsSync(dir)) return [];
@@ -90,7 +93,7 @@ async function main() {
   const plan: RunSlot[] = runPlan(pool.map((s) => s.id), { seed: PLAN_SEED, repeats: args.pilot ? 1 : 3 });
   const dir = dirFor(args.pilot, args.mode);
   mkdirSync(join(dir, 'tapes'), { recursive: true });
-  const title = `${args.pilot ? 'Pilot' : '360 evaluation runs'} · ${args.mode}`;
+  const title = `${args.pilot ? 'Pilot' : '360 evaluation runs'} · runner ${RUNNER_VERSION} · ${args.mode}`;
   if (args.summaryOnly) {
     writeSummary(dir, plan.length, title);
     return;

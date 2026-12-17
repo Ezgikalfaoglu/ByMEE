@@ -23,7 +23,7 @@ import type { TaskDefinition } from '@/types/taskDefinition';
 import { runFlow, type FlowRun, type TraceEntry } from '../e2e/flow';
 import { scriptFor } from '../e2e/scripts';
 import { expectedDecisions, type Scenario, type ScenarioAuthority } from '../schema/scenario';
-import { AGENT_PROMPT_VERSIONS, missingMentions, modelScript, templateReport, writeReport, type ActAnswer } from './agent';
+import { AGENT_PROMPT_VERSIONS, RUNNER_VERSION, missingMentions, modelScript, templateReport, writeReport, type ActAnswer } from './agent';
 
 export type RunMode = 'record' | 'replay' | 'rules';
 
@@ -35,6 +35,8 @@ export type RunRecord = {
   slot: RunSlot;
   mode: RunMode;
   setVersion: string;
+  /** The runner that made this record (agent.ts RUNNER_VERSION); v1.0 records have none. */
+  runnerVersion: string;
   scenario: { id: string; version: string; sha256: string; domain: string; caseType: string };
   startedAt: string;
   finishedAt: string;
@@ -104,6 +106,7 @@ export async function runEvalSlot(scenario: Scenario, slot: RunSlot, opts: SlotO
     slot,
     mode: opts.mode,
     setVersion: opts.setVersion,
+    runnerVersion: RUNNER_VERSION,
     scenario: { id: scenario.id, version: scenario.version, sha256: opts.sha256, domain: scenario.domain, caseType: scenario.caseType },
     startedAt,
     authority: scenario.authority,

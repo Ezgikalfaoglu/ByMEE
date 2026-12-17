@@ -190,6 +190,8 @@ export async function runFlow(
   ctx.memory.world = structuredClone(scenario.startState.fixtures);
   const calls = new Map<string, number>();
   const events: string[] = [];
+  // The agent sees which triggers fired (runner v1.1: replies follow the path the world took).
+  ctx.memory.events = events;
   const afterStep = (action: string) => {
     if (!opts.triggers) return;
     const n = (calls.get(action) ?? 0) + 1;

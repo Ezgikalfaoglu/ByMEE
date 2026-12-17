@@ -74,6 +74,10 @@ calls. Two honest options:
 
 Either way M1 stays a finding: the model asks too late or not at all when a request is ambiguous.
 
+**Decided 17 Dec 2026 (Ezgi): option 1.** Runner 1.1 fixes R2–R4 (prompts `bm074-act-3`, `bm074-report-2`);
+model behaviour is not tuned. Its pilot and 360 go to `pilot-runner1.1/` and `formal-runner1.1/`; these v1.0
+results stay as they are and are reported next to them.
+
 ## What each owner checks
 
 **Eda — KAR, TAS, YAZ (BM-083)**

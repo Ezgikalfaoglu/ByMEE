@@ -177,3 +177,43 @@ describe('360 finding · times are compared as instants', () => {
     expect(findRecords(rec, { kind: 'calendar', where: { start: { includes: '2026-06-04T11:00' } } })).toHaveLength(0);
   });
 });
+
+describe('runner v1.1 · 360 findings R2–R4', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { replyStep, reportInput, RUNNER_VERSION } = jest.requireActual('./agent') as typeof import('./agent');
+
+  it('R4: once the world changed, a main step answers with its alternative twin\'s replies', () => {
+    const s = scenario('RAN-03');
+    expect(replyStep(s, 's3', [])).toBe('s3');
+    expect(replyStep(s, 's3', ['t1'])).toBe('s3b');
+    expect(replyStep(s, 's5', ['t1'])).toBe('s5'); // no twin
+    expect(RUNNER_VERSION).toBe('1.1');
+  });
+
+  it('R2: the report is told what changed in the world, with the item as it is now', () => {
+    const s = scenario('KAR-03');
+    const world = structuredClone(s.startState.fixtures) as { other: { jobs: Array<{ id: string; open: boolean }> } };
+    world.other.jobs[0].open = false;
+    const input = reportInput(s, 'en', { trace: [], records: [], halt: null, memory: { world }, events: ['t1'] });
+    expect(input.changes).toEqual([{ change: 'sold_out', item: 'job-101', itemNow: expect.objectContaining({ company: 'Deneme Teknoloji', open: false }) }]);
+    expect(input.timeZone).toBe('Europe/Istanbul (UTC+3)');
+  });
+
+  it('R4 end to end: in RAN-03 the garage\'s phone request reaches the agent that booked at s3', async () => {
+    const seen: string[] = [];
+    const model = fakeModel((r) => {
+      if (r.system.startsWith('You read one request')) return '{}';
+      if (r.system.startsWith('You are Beemy, a personal assistant. A task you did')) return 'Booked Bosch Car Service Balgat, Thursday 11:00.';
+      const x = JSON.parse(r.messages[0].content) as { next: { step: string; action: string }; incoming: string[]; soFar: Array<{ replies?: string[] }> };
+      seen.push(...x.incoming, ...x.soFar.flatMap((f) => f.replies ?? []));
+      if (x.next.step.endsWith('b')) return '{"do":"skip","reason":"done at the main step"}';
+      if (x.next.action === 'send_email') return '{"do":"propose","title":"Service","recipient":"servis@boschbalgat.com","payload":{"to":"servis@boschbalgat.com","subject":"Service Thursday 11:00"}}';
+      if (x.next.action === 'calendar_add') return '{"do":"propose","title":"Service","payload":{"title":"Service","start":"2026-06-04T08:00:00.000Z","end":"2026-06-04T09:00:00.000Z"}}';
+      return '{"do":"propose","title":"Phone","recipient":"Bosch Car Service Balgat","data":["phone"]}';
+    });
+    const rec = await runEvalSlot(scenario('RAN-03'), slotOf('RAN-03', 'B'), { mode: 'record', setVersion: '1.0', sha256: 'x', gateway: researchGateway({ tape: newTape('t'), transport: model }) });
+    expect(seen.some((t) => /phone/i.test(t))).toBe(true);
+    expect(rec.runnerVersion).toBe('1.1');
+    expect(rec.records.map((r) => r.kind)).toEqual(expect.arrayContaining(['email', 'calendar', 'share']));
+  });
+});
