@@ -44,9 +44,35 @@ export type NowCard = {
   prices: PriceChip[];
 };
 
+/** What a found option looks like, so the right picture is drawn for it. */
+export type OptionKind = 'hotel' | 'home' | 'table' | 'bus' | 'job';
+
+/**
+ * Something an agent found (a flat, a table, a bus), shown as a card with a
+ * picture, a short summary and where it was found. Demo data only: the names
+ * are invented and the source says it is a demo listing.
+ */
+export type FoundOption = {
+  id: Id;
+  kind: OptionKind;
+  name: string;
+  summary: string;
+  price: Money | null;
+  /** e.g. "/ month" next to a rent. */
+  priceNote?: string;
+  /** Where the agent found it, e.g. "Flat listings · demo data". */
+  source: string;
+  /** The option Beemy would pick first. */
+  best?: boolean;
+};
+
 export type Plan = {
   taskId: Id;
   title: string;
+  /** What the person asked, as the first message in the chat view. */
+  request?: string;
+  /** What the agents found so far (22 shows them as cards with a picture and the source). */
+  found?: FoundOption[];
   /** 'paused' after 40 Emergency stop; 'stopped' after 42 or a cancelled step. */
   status: 'running' | 'waiting' | 'done' | 'changed' | 'stopped' | 'paused';
   steps: Step[];
@@ -95,6 +121,12 @@ export const AGENT_LABELS: Record<AgentName, Bi> = {
   payments: bi('Payments', 'Ödemeler'),
 };
 
+/** Where the demo options come from. Invented demo sources, never real listings. */
+const HOTEL_SOURCE = bi('Hotel price comparison · demo data', 'Otel fiyat karşılaştırma · demo veri');
+const TABLE_SOURCE = bi('Restaurant booking listings · demo data', 'Restoran rezervasyon ilanları · demo veri');
+const BUS_SOURCE = bi('Bus ticket search · demo data', 'Otobüs bileti arama · demo veri');
+const FLAT_SOURCE = bi('Rental flat listings · demo data', 'Kiralık ev ilanları · demo veri');
+
 /** The Antalya trip at "3/5": frames "22 · BM-034 · Live plan" and "23 · BM-035 · Agents". */
 export const samplePlanRaw: Raw<Plan> = {
   taskId: 'demo',
@@ -118,6 +150,12 @@ export const samplePlanRaw: Raw<Plan> = {
   },
   recheckFailed: false,
   noValidOption: false,
+  request: bi('Weekend in Antalya, June 12 to 15, 2 adults, up to ₺12.000, sea view', "Antalya'da hafta sonu, 12-15 Haziran, 2 yetişkin, en fazla ₺12.000, deniz manzaralı"),
+  found: [
+    { id: 'kervan', kind: 'hotel', name: 'Lara Kervan Otel', summary: bi('Sea view · free cancellation · 4.6 ★', 'Deniz manzarası · ücretsiz iptal · 4.6 ★'), price: 8450, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE, best: true },
+    { id: 'sealife', kind: 'hotel', name: 'Sealife Resort', summary: bi('Pool · 4.4 ★ · 86% match', 'Havuz · 4.4 ★ · %86 uyum'), price: 9120, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE },
+    { id: 'rixos', kind: 'hotel', name: 'Rixos Park', summary: bi('All inclusive · 71% match', 'Her şey dahil · %71 uyum'), price: 9870, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE },
+  ],
 };
 
 /**
@@ -152,6 +190,10 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     now: { agentLabel: STEP_AGENT_LABELS.messages, title: bi('Drafting the cover letter with the CV you chose', 'Seçtiğin CV ile ön yazı taslağı hazırlanıyor'), prices: [] },
     recheckFailed: false,
     noValidOption: false,
+    request: bi('Apply to the Acme Software internship before Friday', 'Cuma kapanmadan Acme Software stajına başvur'),
+    found: [
+      { id: 'acme-intern', kind: 'job', name: bi('Software intern · Acme Software', 'Yazılım stajyeri · Acme Software'), summary: bi('Ankara · hybrid · closes Friday', 'Ankara · hibrit · Cuma kapanıyor'), price: null, source: bi('Job postings · demo data', 'İş ilanları · demo veri'), best: true },
+    ],
   },
   'task-kadikoy': {
     taskId: 'task-kadikoy',
@@ -166,6 +208,12 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     now: { agentLabel: STEP_AGENT_LABELS.booking, title: bi('Checking tables for 4 on Saturday at 20:00', 'Cumartesi 20.00 için 4 kişilik masalar kontrol ediliyor'), prices: [] },
     recheckFailed: false,
     noValidOption: false,
+    request: bi('A dinner table in Kadıköy for 4 on Saturday at 20:00, up to ₺3.000', "Kadıköy'de cumartesi 20.00 için 4 kişilik akşam yemeği masası, en fazla ₺3.000"),
+    found: [
+      { id: 'moda', kind: 'table', name: 'Moda Teras Mutfak', summary: bi('Indoor table for 4 · 6 min walk from the pier · 4.5 ★', 'İç mekânda 4 kişilik masa · iskeleye 6 dk · 4.5 ★'), price: 2600, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE, best: true },
+      { id: 'yeldegirmeni', kind: 'table', name: 'Yeldeğirmeni Bistro', summary: bi('Quiet corner table · 4.3 ★', 'Sessiz köşe masası · 4.3 ★'), price: 2200, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE },
+      { id: 'bahariye', kind: 'table', name: 'Bahariye Sofrası', summary: bi('Free at 20:30, not 20:00', "20.00'de değil, 20.30'da boş"), price: 2900, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE },
+    ],
   },
   'task-izmir-bus': {
     taskId: 'task-izmir-bus',
@@ -179,6 +227,11 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Comparing Friday evening buses to İzmir', 'Cuma akşamı İzmir otobüsleri karşılaştırılıyor'), prices: [] },
     recheckFailed: false,
     noValidOption: false,
+    request: bi('A bus to İzmir on Friday after 17:00, under ₺700, window seat', 'Cuma 17.00 sonrası İzmir otobüsü, ₺700 altı, cam kenarı'),
+    found: [
+      { id: 'bus-1830', kind: 'bus', name: bi('Friday 18:30 · seat 14', 'Cuma 18.30 · koltuk 14'), summary: bi('Window seat · 8 h 10 min', 'Cam kenarı · 8 sa 10 dk'), price: 620, source: BUS_SOURCE, best: true },
+      { id: 'bus-2100', kind: 'bus', name: bi('Friday 21:00 · seat 3', 'Cuma 21.00 · koltuk 3'), summary: bi('Window seat · overnight', 'Cam kenarı · gece yolculuğu'), price: 680, source: BUS_SOURCE },
+    ],
   },
   'task-flat': {
     taskId: 'task-flat',
@@ -194,6 +247,12 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     now: { agentLabel: STEP_AGENT_LABELS.prices, title: bi('Looking at flats up to ₺22.000 near the metro', "Metroya yakın ₺22.000'ye kadar evlere bakılıyor"), prices: [] },
     recheckFailed: false,
     noValidOption: false,
+    request: bi('A 2+1 flat in Çankaya near the metro, up to ₺22.000 a month, by February', "Çankaya'da metroya yakın 2+1 ev, aylık en fazla ₺22.000, Şubat'a kadar"),
+    found: [
+      { id: 'flat-kizilay', kind: 'home', name: bi('2+1 near Kızılay, 90 m²', "Kızılay'a yakın 2+1, 90 m²"), summary: bi('4 min to the metro · 3rd floor · heating included', 'Metroya 4 dk · 3. kat · kombili'), price: 21500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE, best: true },
+      { id: 'flat-bahcelievler', kind: 'home', name: bi('2+1 in Bahçelievler, 85 m²', "Bahçelievler'de 2+1, 85 m²"), summary: bi('8 min to the metro · balcony', 'Metroya 8 dk · balkonlu'), price: 19800, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE },
+      { id: 'flat-ayranci', kind: 'home', name: bi('2+1 in Ayrancı, 100 m²', "Ayrancı'da 2+1, 100 m²"), summary: bi('15 min to the metro · over your budget', 'Metroya 15 dk · bütçenin üstünde'), price: 23500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE },
+    ],
   },
 };
 

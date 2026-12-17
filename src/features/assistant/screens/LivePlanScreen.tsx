@@ -8,6 +8,10 @@
  * plan" and the red stop. Subscribes to task updates (polling in the mock),
  * replaces itself with 44 when every step is done, opens 41 when the
  * re-check fails and 42 when nothing fits. Nothing stops until 40 is confirmed.
+ *
+ * What the agents found shows as cards with a picture and where it was found;
+ * "Plan | Chat" tells the same steps as a conversation; the mic opens 18 Voice;
+ * cards and steps fade in and the running step pulses (not with reduced motion).
  */
 
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -22,6 +26,11 @@ import { colors, fonts, spacing } from '@/theme';
 import type { Id } from '@/types/common';
 import { formatMoney } from '@/utils/formatMoney';
 import { BeemyMascot } from '../../authority/components/BeemyMascot';
+import { SegmentedControl } from '../../authority/components/SegmentedControl';
+import { FoundOptions } from '../components/FoundOptions';
+import { FadeIn, Pulse } from '../components/Motion';
+import { PlanChat } from '../components/PlanChat';
+import { RoundIconButton } from '../components/RoundIconButton';
 import { StatusPill } from '../components/StatusPill';
 import { livePlanTexts } from '../data/livePlan.texts';
 import { getPlan, progressOf, subscribePlan, type Plan, type Step } from '../data/plan.mock';
@@ -47,6 +56,8 @@ export type LivePlanScreenProps = {
   onNoValidOption?: (plan: Plan) => void;
   /** Honest results (BM-058): 44 opens only when this says the booking record is there; until then "Checking the booking…". */
   isVerified?: (plan: Plan) => boolean;
+  /** Mic → 18 Voice assistant, to tell Beemy something about this task. */
+  onVoice?: (plan: Plan) => void;
   /** A step started waiting for approval: the route sends the push (BM-006). */
   onNeedsApproval?: (step: Step) => void;
   offline?: boolean;
@@ -67,6 +78,7 @@ export function LivePlanScreen({
   onNoValidOption,
   isVerified,
   onNeedsApproval,
+  onVoice,
   offline = false,
   pollIntervalMs = 3000,
 }: LivePlanScreenProps) {
@@ -78,6 +90,7 @@ export function LivePlanScreen({
   const notified = useRef<Set<Id>>(new Set());
   const navigated = useRef(false);
   const [checking, setChecking] = useState(false);
+  const [view, setView] = useState<'plan' | 'chat'>('plan');
 
   const apply = useCallback(
     (next: Plan) => {
@@ -169,11 +182,11 @@ export function LivePlanScreen({
       {plan && progress ? (
         <View style={styles.bar} testID="step-bar">
           {plan.steps.map((step, i) => (
-            <View
-              key={step.id}
-              style={[styles.barPart, i < progress.done ? styles.barDone : i === progress.done ? styles.barCurrent : styles.barRest]}
-              testID={`bar-${i < progress.done ? 'done' : i === progress.done ? 'current' : 'rest'}`}
-            />
+            i === progress.done ? (
+              <Pulse key={step.id} style={[styles.barPart, styles.barCurrent]} testID="bar-current" />
+            ) : (
+              <View key={step.id} style={[styles.barPart, i < progress.done ? styles.barDone : styles.barRest]} testID={`bar-${i < progress.done ? 'done' : 'rest'}`} />
+            )
           ))}
         </View>
       ) : null}
@@ -189,6 +202,7 @@ export function LivePlanScreen({
     body = (
       <View style={[styles.content, !plan.now && styles.contentNoNow]}>
         {plan.now ? (
+          <FadeIn>
           <Pressable
             onPress={() => onAgents(plan)}
             disabled={offline}
@@ -220,11 +234,24 @@ export function LivePlanScreen({
               ))}
             </View>
           </Pressable>
+          </FadeIn>
         ) : null}
 
-        <AppText muted style={styles.planLabel}>
-          {t.plan}
-        </AppText>
+        <SegmentedControl
+          options={[
+            { value: 'plan', label: t.plan },
+            { value: 'chat', label: t.chatTab },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+
+        {view === 'chat' ? (
+          <PlanChat plan={plan} texts={t} onApprove={onApprove} disabled={offline} />
+        ) : (
+        <>
+        {plan.found?.length ? <FoundOptions options={plan.found} texts={t} /> : null}
+        {/* The "Plan" tab above names this timeline, as the "Plan" label did on frame 22. */}
         <View testID="timeline">
           {plan.steps.map((step, index) => {
             const last = index === plan.steps.length - 1;
@@ -250,7 +277,7 @@ export function LivePlanScreen({
                     </View>
                   ) : step.status === 'running' ? (
                     <View style={[styles.dot, styles.dotRunning]}>
-                      <View style={styles.dotInner} />
+                      <Pulse style={styles.dotInner} />
                     </View>
                   ) : step.status === 'waiting' ? (
                     <View style={[styles.dot, styles.dotWaiting]}>
@@ -282,6 +309,8 @@ export function LivePlanScreen({
             );
           })}
         </View>
+        </>
+        )}
       </View>
     );
   }
@@ -293,6 +322,11 @@ export function LivePlanScreen({
       footer={
         plan ? (
           <View style={styles.footer}>
+            {onVoice ? (
+              <RoundIconButton size={52} filled accessibilityLabel={t.mic} onPress={() => onVoice(plan)} disabled={offline} testID="mic">
+                <Feather name="mic" size={22} color={colors.surface} />
+              </RoundIconButton>
+            ) : null}
             <Button label={t.changePlan} variant="secondary" onPress={() => onChangePlan(plan)} disabled={offline} style={styles.changeButton} />
             <Pressable
               onPress={() => onStop(plan)}
@@ -350,7 +384,6 @@ const styles = StyleSheet.create({
   chipName: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15 },
   chipPrice: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.ink },
   chipPriceLoading: { color: colors.muted },
-  planLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm + 4, paddingTop: spacing.xs, minHeight: 44 },
   marker: { alignItems: 'center', gap: spacing.xs },
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
