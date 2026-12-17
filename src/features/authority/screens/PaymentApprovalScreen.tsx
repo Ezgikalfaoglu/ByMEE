@@ -116,7 +116,14 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
       {payment ? (
         <View style={styles.headerBody}>
           <View style={styles.headerTexts}>
-            <AppText style={styles.amount} accessibilityRole="header">
+            {/* One line however long the amount is (Eda's test: "₺3.950" broke into "₺3.95 / 0"). */}
+            <AppText
+              style={[styles.amount, amountText.length > 7 ? styles.amountLong : amountText.length > 5 ? styles.amountMid : null]}
+              accessibilityRole="header"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+            >
               {amountText}
             </AppText>
             <AppText style={styles.purpose}>{payment.purpose}</AppText>
@@ -148,9 +155,10 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
       <View style={styles.content}>
         <View style={styles.card} testID="payment-card">
           <KeyValueRow label={t.card} value={`•••• ${payment.cardLast4}`} />
-          <KeyValueRow label={t.seat} value={payment.seat} />
-          <KeyValueRow label={t.leaves} value={payment.leaves} />
-          <KeyValueRow label={t.refund} value={payment.refund} />
+          {/* Seat, departure and refund only when the payment has them (not for a shop item). */}
+          {shown(payment.seat) ? <KeyValueRow label={t.seat} value={payment.seat} /> : null}
+          {shown(payment.leaves) ? <KeyValueRow label={t.leaves} value={payment.leaves} /> : null}
+          {shown(payment.refund) ? <KeyValueRow label={t.refund} value={payment.refund} /> : null}
         </View>
       </View>
     );
@@ -194,6 +202,9 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
   );
 }
 
+/** A row is shown only when it has a value ('—' means the payment has none). */
+const shown = (v: string | null | undefined) => !!v && v.trim() !== '' && v.trim() !== '—';
+
 const styles = StyleSheet.create({
   screenContent: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
   panel: {
@@ -211,6 +222,8 @@ const styles = StyleSheet.create({
   headerBody: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: spacing.md, gap: spacing.sm },
   headerTexts: { flex: 1, gap: spacing.xs },
   amount: { fontFamily: fonts.bold, fontSize: 64, lineHeight: 72, letterSpacing: -1.28, color: colors.ink },
+  amountMid: { fontSize: 52, lineHeight: 60 },
+  amountLong: { fontSize: 42, lineHeight: 50 },
   purpose: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   reasonPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginTop: spacing.sm },
   reasonText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, color: colors.amber },

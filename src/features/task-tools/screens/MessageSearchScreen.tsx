@@ -11,7 +11,7 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, StateView } from '@/components';
@@ -19,7 +19,7 @@ import { useI18n } from '@/i18n';
 import { isServiceError } from '@/services';
 import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
 import { useSpeech, type SpeechEngine } from '@/voice';
-import { addAnswerToCalendar, searchMessages, type AddOutcome } from '../data/messageSearch.mock';
+import { addAnswerToCalendar, isAnswerAdded, searchMessages, type AddOutcome } from '../data/messageSearch.mock';
 import { SEARCH_FILTERS, shortDate, snippet, type SearchFilter, type SearchResult } from '../lib/messageSearch';
 
 export type MessageSearchScreenProps = {
@@ -32,11 +32,13 @@ export type MessageSearchScreenProps = {
   initialQuery?: string;
   /** Tests pass a speech engine; the app uses the default. */
   speechEngine?: SpeechEngine;
+  /** Changes when the screen comes back into view (after 36): "Add to calendar" is read again. */
+  refreshKey?: number;
 };
 
 type Load = { state: 'idle' } | { state: 'searching' } | { state: 'error'; message: string } | { state: 'ready'; result: SearchResult; query: string };
 
-export function MessageSearchScreen({ onBack, onAdded, onOpenEmail, initialQuery, speechEngine }: MessageSearchScreenProps) {
+export function MessageSearchScreen({ onBack, onAdded, onOpenEmail, initialQuery, speechEngine, refreshKey = 0 }: MessageSearchScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState(initialQuery ?? t('search.placeholder'));
@@ -99,6 +101,9 @@ export function MessageSearchScreen({ onBack, onAdded, onOpenEmail, initialQuery
 
   const result = load.state === 'ready' ? load.result : null;
   const answer = result?.answer ?? null;
+  // Back from 36 (Eda's test, 17 Dec): an added answer says so and cannot be added twice.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const added = useMemo(() => (answer ? isAnswerAdded(answer.mailId) : false), [answer, refreshKey, note]);
 
   const add = async () => {
     if (!answer || adding) return;
@@ -235,7 +240,12 @@ export function MessageSearchScreen({ onBack, onAdded, onOpenEmail, initialQuery
                   {t('search.noClearAnswer')}
                 </AppText>
               )}
-              {answer ? (
+              {answer && added && !note ? (
+                <AppText style={styles.note} color={colors.success} accessibilityLiveRegion="polite" testID="search-added">
+                  {t('search.added')}
+                </AppText>
+              ) : null}
+              {answer && !added ? (
                 <Pressable
                   onPress={add}
                   disabled={adding}

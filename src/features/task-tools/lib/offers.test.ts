@@ -18,6 +18,19 @@ const seller = (id: string, history: Seller['history'], status: Seller['status']
 const talk = (sellers: Seller[], limit = 4000): Negotiation => ({ taskId: 't', item: { en: 'Thing', tr: 'Şey' }, limit, sellers, stopped: false });
 
 describe('28 · Offers and negotiation view (BM-067)', () => {
+  it("Eda's test: once Ayşe K.'s offer is paid, the talk is over: who it was bought from, the others closed, nothing to accept", () => {
+    const n = readNegotiation('demo');
+    const best = bestOffer(n)!;
+    const v = offersView(n, 'tr', tTr, best.seller.id);
+    expect(v.title).toBe('Ayşe K. satıcısından aldım');
+    expect(v.cards.map((c) => [c.name, c.status])).toEqual([
+      ['TeknoBazaar', 'Görüşme kapandı'],
+      ['Ayşe K.', 'Alındı'],
+    ]);
+    expect(v.accept).toBeNull();
+    expect(v.cards.every((c) => c.raiseTo === null)).toBe(true);
+  });
+
   it('frame 28: title, item with my limit, the talk with TeknoBazaar and Ayşe K. in mint', () => {
     const v = offersView(readNegotiation('demo'), 'en', tEn);
     expect(v.title).toBe('Talking to 2 sellers');

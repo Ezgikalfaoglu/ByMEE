@@ -13,7 +13,7 @@
  */
 
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -33,6 +33,7 @@ import type { Id } from "@/types/common";
 import {
   getReply,
   sendReply,
+  replyStatus,
   type ReplyLoad,
   type SendOutcome,
 } from "../data/inbox.mock";
@@ -46,6 +47,12 @@ export type ReplyDraftScreenProps = {
   onVoice?: () => void;
   /** "Reply 1 of 3" when opened from "Draft all". */
   progress?: { index: number; total: number };
+  /** Changes when the screen comes back into view (after 36): the reply's status is read again. */
+  refreshKey?: number;
+  /** After a sent reply: the next draft ("Draft all") or back to the inbox. */
+  onNext?: () => void;
+  /** True when "Draft all" has another draft after this one. */
+  hasNext?: boolean;
 };
 
 type Load =
@@ -62,6 +69,9 @@ export function ReplyDraftScreen({
   onSent,
   onVoice,
   progress,
+  refreshKey = 0,
+  onNext,
+  hasNext = false,
 }: ReplyDraftScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
@@ -71,6 +81,9 @@ export function ReplyDraftScreen({
   const [height, setHeight] = useState(176);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
+  // Back from 36 (Eda's test, 17 Dec): an approved reply says it went and cannot be sent twice.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const status = useMemo(() => replyStatus(mailId), [mailId, refreshKey, note]);
 
   // Only the latest request may update the screen (tapping tones quickly must not show an older draft).
   const latest = useRef(0);
@@ -288,6 +301,16 @@ export function ReplyDraftScreen({
                 </View>
               ))}
 
+              {status === "sent" && !note ? (
+                <AppText
+                  style={styles.note}
+                  color={colors.success}
+                  accessibilityLiveRegion="assertive"
+                  testID="reply-sent"
+                >
+                  {t("reply.approvedSent", { name: load.state === "ready" ? load.reply.draft.name : "" })}
+                </AppText>
+              ) : null}
               {note ? (
                 <AppText
                   style={styles.note}
@@ -314,6 +337,17 @@ export function ReplyDraftScreen({
           >
             <Ionicons name="mic-outline" size={22} color={colors.onPrimary} />
           </Pressable>
+          {status === "sent" ? (
+            <Pressable
+              onPress={onNext ?? onBack}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.send, pressed && styles.pressed]}
+            >
+              <AppText style={styles.sendText} color={colors.onPrimary}>
+                {hasNext ? t("reply.next") : t("reply.backToInbox")}
+              </AppText>
+            </Pressable>
+          ) : (
           <Pressable
             onPress={send}
             disabled={sending}
@@ -332,6 +366,7 @@ export function ReplyDraftScreen({
               </AppText>
             )}
           </Pressable>
+          )}
         </View>
       ) : null}
     </View>

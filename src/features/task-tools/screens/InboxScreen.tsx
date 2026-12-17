@@ -34,6 +34,8 @@ export type InboxScreenProps = {
   onDraftAll: (mailIds: Id[]) => void;
   /** The moment the inbox is read (tests); the sample inbox's day by default. */
   now?: Date;
+  /** Changes when the screen comes back into view (after 30 / 36): the inbox is read again. */
+  refreshKey?: number;
 };
 
 type Load =
@@ -65,6 +67,7 @@ export function InboxScreen({
   onOpen,
   onDraftAll,
   now: nowProp,
+  refreshKey = 0,
 }: InboxScreenProps) {
   const liveSession = useLiveSession();
   const { t, lang } = useI18n();
@@ -92,7 +95,7 @@ export function InboxScreen({
   // Live mode switched on or off: read again from the right inbox.
   useEffect(() => {
     fetchInbox();
-  }, [fetchInbox, liveSession]);
+  }, [fetchInbox, liveSession, refreshKey]);
 
   const view = useMemo(
     () => (load.state === "ready" ? inboxView(load.summary, nowProp ?? load.now, t) : null),

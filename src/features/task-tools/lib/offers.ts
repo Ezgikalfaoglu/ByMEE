@@ -99,17 +99,22 @@ export type OffersView = {
   accept: { label: string; sellerId: string; seller: string; amount: Money; amountText: string } | null;
 };
 
-export function offersView(n: Negotiation, lang: Lang, t: T): OffersView {
+/**
+ * `boughtFrom`: the seller whose offer was paid (back from 37, Eda's test 17 Dec). The talk is over: the
+ * title says who it was bought from, the others show "Closed", and there is nothing left to accept.
+ */
+export function offersView(n: Negotiation, lang: Lang, t: T, boughtFrom?: string): OffersView {
   const best = bestOffer(n);
   const talking = n.sellers.length;
+  const bought = boughtFrom && best?.seller.id === boughtFrom ? best : null;
   const cards: SellerCard[] = n.sellers.map((s) => {
     const isBest = best?.seller.id === s.id;
-    const status = n.stopped && s.status === 'waiting' ? 'stopped' : s.status;
-    const raiseTo = n.stopped ? null : needsHigherLimit(s, n.limit);
+    const status = (n.stopped || bought) && s.status === 'waiting' ? (bought ? 'closed' : 'stopped') : s.status;
+    const raiseTo = n.stopped || bought ? null : needsHigherLimit(s, n.limit);
     return {
       id: s.id,
       name: s.name,
-      status: isBest ? t('offers.status.best') : raiseTo !== null ? t('offers.status.needsLimit') : t(`offers.status.${status}`),
+      status: isBest ? (bought ? t('offers.status.bought') : t('offers.status.best')) : raiseTo !== null ? t('offers.status.needsLimit') : t(`offers.status.${status}`),
       tone: isBest ? 'best' : raiseTo !== null ? 'limit' : status === 'waiting' ? 'waiting' : 'out',
       rows: (isBest ? s.history.slice(-1) : s.history).map((m) => moveRow(m, t)),
       raiseTo,
@@ -118,12 +123,12 @@ export function offersView(n: Negotiation, lang: Lang, t: T): OffersView {
   // Frame 28: the sellers still talking on top, the best offer under them.
   cards.sort((a, b) => Number(a.tone === 'best') - Number(b.tone === 'best'));
   return {
-    title: talking === 1 ? t('offers.title.one') : t('offers.title.many', { n: talking }),
+    title: bought ? t('offers.title.bought', { seller: bought.seller.name }) : talking === 1 ? t('offers.title.one') : t('offers.title.many', { n: talking }),
     subtitle: t('offers.subtitle', { item: n.item[lang], limit: formatMoney(n.limit) }),
     cards,
     note: t('offers.note', { limit: formatMoney(n.limit) }),
     accept:
-      best && !n.stopped
+      best && !n.stopped && !bought
         ? {
             label: t('offers.accept', { amount: formatMoney(best.amount) }),
             sellerId: best.seller.id,

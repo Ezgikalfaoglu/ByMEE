@@ -559,6 +559,7 @@
     "micUnavailable": "Sesle düzenleme burada kullanılamıyor. Taslağa yazabilirsin.",
     "attachment": "Ek: {file}",
     "sent": "Gönderildi: {name}.",
+    "approvedSent": "Onaylandı ve gönderildi: {name}.",
     "blocked": "Beemy bunu gönderemiyor: {reason}",
     "needsAnswer": "[cevabın] yazan yere cevabını yaz, sonra gönder.",
     "next": "Sıradaki cevap",
@@ -887,6 +888,7 @@
     "bookLabel": "{name}, {price} ile rezerve et",
     "keep": "Takipte kal",
     "kept": "Tamam, izlemeye devam ediyorum.",
+    "bought": "{price} karşılığında alındı. Takibi bıraktım.",
     "booked": "Tamam: {name}, {price}.",
     "blocked": "Bunu yapamam: {reason}.",
     "loading": "Fiyatlara bakıyorum…",
@@ -911,7 +913,8 @@
     "back": "Geri",
     "title": {
       "one": "1 satıcıyla görüşüyorum",
-      "many": "{n} satıcıyla görüşüyorum"
+      "many": "{n} satıcıyla görüşüyorum",
+      "bought": "{seller} satıcısından aldım"
     },
     "subtitle": "{item} · limitin {limit}",
     "move": {
@@ -927,7 +930,9 @@
       "accepted": "Kabul etti",
       "declined": "Reddetti",
       "stopped": "Durduruldu",
-      "needsLimit": "Daha yüksek limit gerekli"
+      "needsLimit": "Daha yüksek limit gerekli",
+      "bought": "Alındı",
+      "closed": "Görüşme kapandı"
     },
     "note": "{limit} üstüne sana sormadan çıkmam.",
     "accept": "{amount} kabul et",

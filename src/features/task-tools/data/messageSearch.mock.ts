@@ -10,6 +10,7 @@
 
 import { bi } from '@/features/authority/lib/localize';
 import { registerRequest } from '@/features/authority/data/actions.mock';
+import { readProposal } from '@/execution';
 import { propose } from '@/execution';
 import { clone, nowIso, run, type Result } from '@/services';
 import { localTime, proposeCalendarAdd } from '@/tools/calendar';
@@ -201,3 +202,6 @@ export async function addAnswerToCalendar(answer: SearchAnswer, lang: Lang, cale
   if (decision.result === 'blocked') return { data: { kind: 'blocked', actionId: action.id, reason: decision.reason }, simulated: true };
   return { data: { kind: 'added', actionId: action.id }, simulated: true };
 }
+
+/** Added: the executor ran the calendar add (allowed, or approved on 36). 31 says so when the user comes back. */
+export const isAnswerAdded = (mailId: Id) => readProposal(`calendar-${mailId}`)?.status === 'done';

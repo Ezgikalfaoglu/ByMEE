@@ -559,6 +559,7 @@
     "micUnavailable": "Voice editing is not available here. You can type in the draft.",
     "attachment": "Attachment: {file}",
     "sent": "Sent to {name}.",
+    "approvedSent": "Approved and sent to {name}.",
     "blocked": "Beemy can't send this: {reason}",
     "needsAnswer": "Write your answer where it says [your answer], then send.",
     "next": "Next reply",
@@ -887,6 +888,7 @@
     "bookLabel": "Book {name} for {price}",
     "keep": "Keep watching",
     "kept": "OK, I'll keep watching.",
+    "bought": "Bought for {price}. I stopped watching it.",
     "booked": "Done: {name} for {price}.",
     "blocked": "I can't do that: {reason}.",
     "loading": "Checking prices…",
@@ -911,7 +913,8 @@
     "back": "Back",
     "title": {
       "one": "Talking to 1 seller",
-      "many": "Talking to {n} sellers"
+      "many": "Talking to {n} sellers",
+      "bought": "Bought from {seller}"
     },
     "subtitle": "{item} · your limit {limit}",
     "move": {
@@ -927,7 +930,9 @@
       "accepted": "Accepted",
       "declined": "Said no",
       "stopped": "Stopped",
-      "needsLimit": "Needs higher limit"
+      "needsLimit": "Needs higher limit",
+      "bought": "Bought",
+      "closed": "Closed"
     },
     "note": "I won't go above {limit} without asking you.",
     "accept": "Accept {amount}",

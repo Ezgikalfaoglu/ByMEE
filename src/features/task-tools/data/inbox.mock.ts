@@ -12,6 +12,7 @@
 import { propose } from "@/execution";
 import type { ProposedAction } from "@/execution/types";
 import { registerRequest, runAfterApproval } from "@/features/authority/data/actions.mock";
+import { readProposal } from "@/execution";
 import { liveInbox, runApproved, LiveGoogleError } from "@/live/google";
 import { ensureGoogleStatus } from "@/live/useGoogle";
 import { clone, nowIso, run, ServiceError, type Result } from "@/services";
@@ -128,6 +129,7 @@ const sent = new Set<Id>();
 
 export function resetInboxMock(list: Mail[] = sampleMails) {
   mails = clone(list);
+  pending.clear();
   source = "sample";
   sent.clear();
 }
@@ -139,6 +141,7 @@ export function readMail(id: Id): Mail | null {
 
 /** Mails still open: the ones already answered from 30 drop out of "needs a reply". */
 export function readInbox(lang: Lang): InboxSummary {
+  syncApprovals();
   return summarizeInbox(
     mails.filter((m) => !sent.has(m.id)),
     inboxNow(),
@@ -152,6 +155,31 @@ export function readInbox(lang: Lang): InboxSummary {
  *   live     the connected Gmail, read through the Beemy server and sorted by the model
  */
 export type InboxSource = "sample" | "live";
+
+/** Replies waiting for approval on 36, by mail: mail id → action id. */
+const pending = new Map<Id, Id>();
+
+/**
+ * Applies the decisions made on 36 (Eda's test, 17 Dec): an approved reply counts as sent, so 29 drops it
+ * and 30 says it went; a cancelled one can be sent again. In live mode only the real send marks it
+ * (runAfterApproval), so a failed Gmail send is never shown as sent.
+ */
+function syncApprovals() {
+  for (const [mailId, actionId] of pending) {
+    const status = readProposal(actionId)?.status;
+    if (status === "done") {
+      if (source !== "live") sent.add(mailId);
+      if (source !== "live" || sent.has(mailId)) pending.delete(mailId);
+    } else if (status === "cancelled" || status === "blocked") pending.delete(mailId);
+  }
+}
+
+/** Where a reply stands: sent, waiting for approval on 36, or still a draft. */
+export function replyStatus(mailId: Id): "sent" | "waiting" | "draft" {
+  syncApprovals();
+  if (sent.has(mailId)) return "sent";
+  return pending.has(mailId) ? "waiting" : "draft";
+}
 let source: InboxSource = "sample";
 let liveNow = INBOX_NOW;
 export const inboxSource = () => source;
@@ -282,6 +310,7 @@ export async function sendReply(
   const { data: decision } = await propose(action);
 
   if (decision.result === "needs_approval") {
+    pending.set(mail.id, action.id);
     // Live: approving on 36 sends the real e-mail through the server (never before).
     if (live)
       runAfterApproval(action.id, async () => {

@@ -166,7 +166,7 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date(), 
                   </View>
                 </View>
                 <AppText style={styles.advice} color={colors.textSoft} accessibilityLiveRegion="polite">
-                  {adviceClosed ? t('watch.kept') : topCard.advice}
+                  {paid ? t('watch.bought', { price: topCard.price }) : adviceClosed ? t('watch.kept') : topCard.advice}
                 </AppText>
                 <View style={styles.actions}>
                   {paid ? null : <Pressable
@@ -183,7 +183,7 @@ export function PriceTrackingScreen({ onBack, onBooked, now = () => new Date(), 
                       <AppText style={styles.btnText}>{t('watch.book')}</AppText>
                     )}
                   </Pressable>}
-                  {adviceClosed ? null : (
+                  {adviceClosed || paid ? null : (
                     <Pressable onPress={keep} accessibilityRole="button" style={({ pressed }) => [styles.keepBtn, pressed && styles.pressed]}>
                       <AppText style={styles.btnText} color={colors.nightSoft}>
                         {t('watch.keep')}

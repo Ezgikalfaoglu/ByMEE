@@ -23,7 +23,7 @@ import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
 import type { Id, Money } from '@/types/common';
 import { formatMoney } from '@/utils/formatMoney';
 import { acceptOffer, getNegotiation, isOfferPaid, stopNegotiation, type AcceptOutcome } from '../data/offers.mock';
-import { offersView, type MoveRow, type Negotiation, type SellerCard } from '../lib/offers';
+import { bestOffer, offersView, type MoveRow, type Negotiation, type SellerCard } from '../lib/offers';
 
 export type OffersAndNegotiationScreenProps = {
   taskId: Id;
@@ -73,7 +73,12 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
   }, [fetchTalk]);
 
   const talk = load.state === 'ready' ? load.talk : null;
-  const live = !!talk && !talk.stopped && refreshMs > 0;
+  // Back from 37 (Eda's test, 17 Dec): the best offer is paid, so the talk is over and "Accept" goes away.
+  const best = talk ? bestOffer(talk) : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const paid = useMemo(() => (best ? isOfferPaid(taskId, best.seller.id) : false), [best?.seller.id, taskId, refreshKey, note]);
+  // Paid: the talk is over, nothing more is polled.
+  const live = !!talk && !talk.stopped && !paid && refreshMs > 0;
 
   // Live updates while the talk goes on: a quiet re-read, the screen keeps what it shows on an error.
   useEffect(() => {
@@ -89,11 +94,8 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
     }, refreshMs);
     return () => clearInterval(timer);
   }, [live, refreshMs, taskId]);
-  const view = useMemo(() => (talk ? offersView(talk, lang, t) : null), [talk, lang, t]);
-  // Back from 37: the accepted offer is paid, so "Accept" goes away and the screen says so.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const paid = useMemo(() => (view?.accept ? isOfferPaid(taskId, view.accept.sellerId) : false), [view, taskId, refreshKey, note]);
-  const shownNote = note ?? (paid && view?.accept ? { text: t('offers.done', { seller: view.accept.seller, amount: view.accept.amountText }), bad: false } : null);
+  const view = useMemo(() => (talk ? offersView(talk, lang, t, paid && best ? best.seller.id : undefined) : null), [talk, lang, t, paid, best]);
+  const shownNote = note ?? (paid && best ? { text: t('offers.done', { seller: best.seller.name, amount: formatMoney(best.amount) }), bad: false } : null);
 
   const accept = async () => {
     if (!view?.accept || busy) return;
@@ -127,7 +129,8 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
     }
   };
 
-  const showFooter = !!talk && !talk.stopped && talk.sellers.length > 0;
+  // Paid: the talk is over, so neither Accept nor Stop is left.
+  const showFooter = !!talk && !talk.stopped && !paid && talk.sellers.length > 0;
 
   return (
     <View style={styles.screen}>
@@ -183,7 +186,7 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
                 <Ionicons name="shield-outline" size={20} color={colors.nightSoft} />
                 <AppText style={styles.limitText}>{view.note}</AppText>
               </View>
-              {!view.accept && !talk?.stopped ? (
+              {!view.accept && !talk?.stopped && !paid ? (
                 <AppText style={styles.note} color={colors.muted}>
                   {t('offers.noBest')}
                 </AppText>
@@ -200,7 +203,7 @@ export function OffersAndNegotiationScreen({ taskId, onBack, onAccepted, onRaise
 
       {showFooter && view ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm }]}>
-          {view.accept && !paid ? (
+          {view.accept ? (
             <Pressable
               onPress={accept}
               disabled={!!busy}
