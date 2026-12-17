@@ -4,44 +4,72 @@
  * match is the navy card, as on frame "24 · BM-043 · Recommendations".
  */
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components';
 import { colors, fonts, spacing } from '@/theme';
 import { formatMoney } from '@/utils/formatMoney';
-import type { FoundOption } from '../data/plan.mock';
+import type { FoundOption, PlanMap } from '../data/plan.mock';
 import { FadeIn } from './Motion';
 import { OptionPicture } from './OptionPicture';
+import { PlaceMap, TRAFFIC_COLOR, type MapTexts } from './PlaceMap';
 
 export type FoundOptionsTexts = {
   found: (n: number) => string;
   best: string;
   source: (s: string) => string;
+  /** Read out on a card you can tap: "Opens the details". */
+  openHint?: string;
+  walk?: (min: number) => string;
+  drive?: (min: number) => string;
+  onMap?: string;
+  map?: MapTexts;
 };
 
-export function FoundOptions({ options, texts }: { options: FoundOption[]; texts: FoundOptionsTexts }) {
+export function FoundOptions({
+  options,
+  texts,
+  onOpen,
+  map,
+}: {
+  options: FoundOption[];
+  texts: FoundOptionsTexts;
+  /** With a map, the options also show as pins you can tap. */
+  map?: PlanMap;
+  /** Tap a card to open its details. */
+  onOpen?: (option: FoundOption) => void;
+}) {
   if (!options.length) return null;
   return (
     <View style={styles.wrap} testID="found-options">
       <AppText muted style={styles.heading}>
         {texts.found(options.length)}
       </AppText>
+      {map && texts.map && options.some((o) => o.place) ? (
+        <FadeIn>
+          <PlaceMap map={map} options={options} texts={texts.map} selectedId={options.find((o) => o.best)?.id} onSelect={onOpen} height={170} />
+        </FadeIn>
+      ) : null}
       {options.map((option, index) => (
         <FadeIn key={option.id} delay={index * 90}>
-          <OptionCard option={option} texts={texts} />
+          <OptionCard option={option} texts={texts} onPress={onOpen ? () => onOpen(option) : undefined} />
         </FadeIn>
       ))}
     </View>
   );
 }
 
-export function OptionCard({ option, texts }: { option: FoundOption; texts: FoundOptionsTexts }) {
+export function OptionCard({ option, texts, onPress }: { option: FoundOption; texts: FoundOptionsTexts; onPress?: () => void }) {
   const best = !!option.best;
   const ink = best ? colors.surface : colors.ink;
   const soft = best ? colors.textSoft : colors.muted;
   const price = option.price === null ? null : `${formatMoney(option.price)}${option.priceNote ? ` ${option.priceNote}` : ''}`;
   return (
-    <View
-      style={[styles.card, best && styles.cardBest]}
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityHint={onPress ? texts.openHint : undefined}
+      style={({ pressed }) => [styles.card, best && styles.cardBest, pressed && styles.pressed]}
       accessible
       accessibilityLabel={[best ? texts.best : null, option.name, option.summary, price, texts.source(option.source)].filter(Boolean).join(', ')}
       testID={`option-${option.id}`}
@@ -60,6 +88,14 @@ export function OptionCard({ option, texts }: { option: FoundOption; texts: Foun
         <AppText color={soft} style={styles.summary} numberOfLines={2}>
           {option.summary}
         </AppText>
+        {option.place && texts.drive ? (
+          <View style={styles.sourceRow} testID={`distance-${option.id}`}>
+            <View style={[styles.trafficDot, { backgroundColor: TRAFFIC_COLOR[option.place.traffic] }]} />
+            <AppText color={soft} style={styles.source} numberOfLines={1}>
+              {[option.place.distance, option.place.walkMin && texts.walk ? texts.walk(option.place.walkMin) : null, texts.drive(option.place.driveMin)].filter(Boolean).join(' · ')}
+            </AppText>
+          </View>
+        ) : null}
         <View style={styles.sourceRow}>
           <Feather name="globe" size={11} color={soft} />
           <AppText color={soft} style={styles.source} numberOfLines={1}>
@@ -67,12 +103,15 @@ export function OptionCard({ option, texts }: { option: FoundOption; texts: Foun
           </AppText>
         </View>
       </View>
-      {price ? (
-        <AppText color={ink} style={styles.price}>
-          {price}
-        </AppText>
-      ) : null}
-    </View>
+      <View style={styles.end}>
+        {price ? (
+          <AppText color={ink} style={styles.price}>
+            {price}
+          </AppText>
+        ) : null}
+        {onPress ? <Feather name="chevron-right" size={18} color={soft} /> : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -88,6 +127,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   cardBest: { backgroundColor: colors.nightSoft },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  end: { alignItems: 'flex-end', gap: 4 },
   texts: { flex: 1, gap: 2 },
   bestPill: {
     flexDirection: 'row',
@@ -114,6 +155,7 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 2,
   },
+  trafficDot: { width: 8, height: 8, borderRadius: 4 },
   source: { flex: 1, fontFamily: fonts.medium, fontSize: 11, lineHeight: 15 },
   price: {
     fontFamily: fonts.bold,

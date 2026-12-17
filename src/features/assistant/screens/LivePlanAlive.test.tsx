@@ -1,4 +1,4 @@
-import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { I18nProvider } from '@/i18n';
@@ -32,7 +32,7 @@ afterEach(async () => {
 
 const handlers = () => ({
   onBack: jest.fn(), onAgents: jest.fn(), onApprove: jest.fn(), onLogEntry: jest.fn(), onChangePlan: jest.fn(),
-  onStop: jest.fn(), onCompleted: jest.fn(), onPlanChanged: jest.fn(), onNoValidOption: jest.fn(), onVoice: jest.fn(),
+  onStop: jest.fn(), onCompleted: jest.fn(), onPlanChanged: jest.fn(), onNoValidOption: jest.fn(), onVoice: jest.fn(), onOpenOption: jest.fn(),
 });
 
 async function show(taskId: string, lang: 'en' | 'tr' = 'en') {
@@ -48,7 +48,7 @@ describe('22 · Live plan shows what was found, as a chat too (demo feedback, 17
     expect(screen.getByText('Found 3 options')).toBeTruthy();
     expect(screen.getByTestId('option-flat-kizilay')).toBeTruthy();
     expect(screen.getAllByTestId('picture-home', { includeHiddenElements: true })).toHaveLength(3);
-    expect(screen.getByText('2+1 near Kızılay, 90 m²')).toBeTruthy();
+    expect(within(screen.getByTestId('option-flat-kizilay')).getByText('2+1 near Kızılay, 90 m²')).toBeTruthy();
     expect(screen.getByText('Best match')).toBeTruthy();
     expect(screen.getAllByText('Found on: Rental flat listings · demo data')).toHaveLength(3);
     expect(screen.getByText('₺21.500 / month')).toBeTruthy();
@@ -97,5 +97,18 @@ describe('22 · Live plan shows what was found, as a chat too (demo feedback, 17
     await act(async () => undefined);
     expect(screen.getByText('Found 2 options')).toBeTruthy();
     expect(screen.getAllByTestId('picture-bus', { includeHiddenElements: true })).toHaveLength(2);
+  });
+
+  it('tapping a found option, in the list, on the map or in the chat, opens it', async () => {
+    const h = await show('task-kadikoy');
+    expect(screen.getByTestId('place-map')).toBeTruthy();
+    expect(screen.getByText('1.4 km · 18 min walk · 9 min by car')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('option-yeldegirmeni'));
+    expect(h.onOpenOption).toHaveBeenLastCalledWith('yeldegirmeni');
+    await fireEvent.press(screen.getByTestId('pin-bahariye'));
+    expect(h.onOpenOption).toHaveBeenLastCalledWith('bahariye');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Chat' }));
+    await fireEvent.press(screen.getByTestId('option-moda'));
+    expect(h.onOpenOption).toHaveBeenLastCalledWith('moda');
   });
 });

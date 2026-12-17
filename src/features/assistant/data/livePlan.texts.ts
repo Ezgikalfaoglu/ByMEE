@@ -27,10 +27,49 @@ export const livePlanTexts = (t: Translate) => ({
   best: t('livePlan.best'),
   source: (source: string) => t('livePlan.source', { source }),
   mic: t('livePlan.mic'),
+  openHint: t('livePlan.openHint'),
+  walk: (min: number) => t('livePlan.map.walk', { min }),
+  drive: (min: number) => t('livePlan.map.drive', { min }),
+  onMap: t('livePlan.map.onMap'),
+  map: {
+    you: t('livePlan.map.you'),
+    demo: t('livePlan.map.demo'),
+    traffic: {
+      light: t('livePlan.map.trafficLight'),
+      moderate: t('livePlan.map.trafficModerate'),
+      heavy: t('livePlan.map.trafficHeavy'),
+    },
+  },
+  gallery: {
+    photo: (n: number, total: number) => t('livePlan.gallery.photo', { n, total }),
+    prev: t('livePlan.gallery.prev'),
+    next: t('livePlan.gallery.next'),
+  },
   you: t('livePlan.you'),
   typing: (agent: string) => t('livePlan.typing', { agent }),
   timeLeft: (min: number) => t('livePlan.timeLeft', { min }),
   counterA11y: (done: number, total: number, min: number) => t('livePlan.counterA11y', { done, total, min }),
 });
+
+/** Texts of the option details opened from 22 Live plan. i18n keys: livePlan.option.* */
+export const foundOptionTexts = (t: Translate) => ({
+  ...livePlanTexts(t),
+  title: t('livePlan.option.title'),
+  price: t('livePlan.option.price'),
+  foundOn: t('livePlan.option.foundOn'),
+  yourAsk: t('livePlan.option.yourAsk'),
+  whyBest: t('livePlan.option.whyBest'),
+  others: t('livePlan.option.others'),
+  backToPlan: t('livePlan.option.backToPlan'),
+  details: t('livePlan.option.details'),
+  from: (from: string) => t('livePlan.option.from', { from }),
+  directions: t('livePlan.option.directions'),
+  position: (n: number, total: number) => t('livePlan.option.position', { n, total }),
+  prevOption: t('livePlan.option.prev'),
+  nextOption: t('livePlan.option.next'),
+  notFound: t('livePlan.option.notFound'),
+});
+
+export type FoundOptionTexts = ReturnType<typeof foundOptionTexts>;
 
 export type LivePlanTexts = ReturnType<typeof livePlanTexts>;
