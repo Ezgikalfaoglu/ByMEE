@@ -1,6 +1,6 @@
 import { fakeModel } from '../../src/model/transport';
 import type { TokenStore } from './google';
-import { DEFAULT_ORIGINS, MAX_PROMPT_CHARS, MAX_WRONG_CODES, handle, readModelRequest, type Deps, type Env } from './handler';
+import { DEFAULT_ORIGINS, allowedOrigins, MAX_PROMPT_CHARS, MAX_WRONG_CODES, handle, readModelRequest, type Deps, type Env } from './handler';
 
 /** 17 Dec hardening: web demo (CORS for listed origins only), no guessing the access code, cheap calls only. */
 
@@ -49,5 +49,14 @@ describe('one model call stays small', () => {
     const big = 'x'.repeat(MAX_PROMPT_CHARS + 1);
     expect(readModelRequest({ model: 'claude-haiku-5-5', system: 's', messages: [{ role: 'user', content: big }] })).toMatch(/at most/);
     expect(typeof readModelRequest({ model: 'claude-haiku-5-5', system: 's', messages: [{ role: 'user', content: 'hi' }] })).toBe('object');
+  });
+});
+
+describe('the Codespace web demo can reach the server (17 Dec)', () => {
+  it('lists the Codespace address in wrangler.toml', () => {
+    const toml = require('fs').readFileSync(require('path').join(__dirname, '..', 'wrangler.toml'), 'utf8') as string;
+    const line = toml.split('\n').find((l) => l.startsWith('ALLOWED_ORIGINS')) ?? '';
+    const value = line.slice(line.indexOf('"') + 1, line.lastIndexOf('"'));
+    expect(allowedOrigins({ ALLOWED_ORIGINS: value })).toContain('https://urban-space-dollop-x6xpgrwj96wcxjp-8081.app.github.dev');
   });
 });

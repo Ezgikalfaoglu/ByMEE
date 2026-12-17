@@ -16,7 +16,8 @@ enabled = true
 GOOGLE_CLIENT_ID = "167398739013-odlubh01lslh3vqf5o0nrpbr1l58g2mk.apps.googleusercontent.com"
 # Web demo (CORS): the browser origins that may call the server. `npx expo start --web` runs on
 # http://localhost:8081. If the web build is hosted somewhere, add its address here and deploy again.
-ALLOWED_ORIGINS = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006"
+# The team's Codespace web demo (17 Dec: the access code "was not accepted" because the browser blocked the call).
+ALLOWED_ORIGINS = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,https://urban-space-dollop-x6xpgrwj96wcxjp-8081.app.github.dev"
 
 # BM-091: Google refresh tokens, kept only on the server (never in the app). The id is not a secret.
 [[kv_namespaces]]
