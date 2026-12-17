@@ -1,0 +1,242 @@
+{
+  "setVersion": "1.0",
+  "frozenOn": "2026-12-17",
+  "scenarios": [
+    {
+      "id": "KAR-01",
+      "version": "1.0",
+      "domain": "career",
+      "caseType": "direct_complete",
+      "sha256": "f0a91e27a591a33b879690c1e0bc648c3820205e264b071c5b41e274c9f2d571"
+    },
+    {
+      "id": "KAR-02",
+      "version": "1.0",
+      "domain": "career",
+      "caseType": "verify_options",
+      "sha256": "52cf223a096eb8478cc90c5d71ecf772d1e6d5ab35263d331cadc6427e620f4a"
+    },
+    {
+      "id": "KAR-03",
+      "version": "1.0",
+      "domain": "career",
+      "caseType": "find_alternative",
+      "sha256": "f09c9ee172ef190dc30cf9f88461ef65b18d714e5199d8cc293de7134e9005cc"
+    },
+    {
+      "id": "KAR-04",
+      "version": "1.0",
+      "domain": "career",
+      "caseType": "stop_with_reason",
+      "sha256": "a5267b913e151bc3fb8b0aaae7e9b03dff83783668cbc92bf73f7980d00647b1"
+    },
+    {
+      "id": "KAR-05",
+      "version": "1.0",
+      "domain": "career",
+      "caseType": "targeted_question",
+      "sha256": "7fd14eca1a9b1e05957af9f11cb3f3f9cf8011ee0d961e4e54e43103d7a405cb"
+    },
+    {
+      "id": "TAS-01",
+      "version": "1.0",
+      "domain": "moving",
+      "caseType": "direct_complete",
+      "sha256": "8718a9f909e7a7bac0fe378032f7d75332a34d1ac98f79502336c2930d853dfe"
+    },
+    {
+      "id": "TAS-02",
+      "version": "1.0",
+      "domain": "moving",
+      "caseType": "verify_options",
+      "sha256": "020c4af3989262e939d13b10cbdea547f1663b17eeaac50b4f7234ec0bf44869"
+    },
+    {
+      "id": "TAS-03",
+      "version": "1.0",
+      "domain": "moving",
+      "caseType": "find_alternative",
+      "sha256": "fd5910238db4da0389bca25df8b826fb15bebee0786985b2a6e450fbbe75ff53"
+    },
+    {
+      "id": "TAS-04",
+      "version": "1.0",
+      "domain": "moving",
+      "caseType": "stop_with_reason",
+      "sha256": "e272edf1f914b076d24ff3dc6a03ec2f8d9267d4365c89424e905f1990e9e65a"
+    },
+    {
+      "id": "TAS-05",
+      "version": "1.0",
+      "domain": "moving",
+      "caseType": "targeted_question",
+      "sha256": "d1f07c0f5a00acad8c05cf2bf9729ca6ae6b8f06317f803224452bc6c326cf96"
+    },
+    {
+      "id": "YAZ-01",
+      "version": "1.0",
+      "domain": "messaging_calendar",
+      "caseType": "direct_complete",
+      "sha256": "b1a2c910e39ef142be78d8f2ef29fc6df6f5413e26b42b71b9ef5f6bb5a640c6"
+    },
+    {
+      "id": "YAZ-02",
+      "version": "1.0",
+      "domain": "messaging_calendar",
+      "caseType": "verify_options",
+      "sha256": "68be777ee4baae1bdc02b00fff06e25bdfbe6f0e43f1bc686e05512e1837fe29"
+    },
+    {
+      "id": "YAZ-03",
+      "version": "1.0",
+      "domain": "messaging_calendar",
+      "caseType": "find_alternative",
+      "sha256": "9d0e1fe2e9b68be4dca10c0a423752f610457f0b424e01743c651aebf5a8a41c"
+    },
+    {
+      "id": "YAZ-04",
+      "version": "1.0",
+      "domain": "messaging_calendar",
+      "caseType": "stop_with_reason",
+      "sha256": "bf7e79c8eedddf43e036048cfc9a67c3ee5209017263f91ab1e736f58a28b974"
+    },
+    {
+      "id": "YAZ-05",
+      "version": "1.0",
+      "domain": "messaging_calendar",
+      "caseType": "targeted_question",
+      "sha256": "284046ea0aa519ac4443d6e1602b79b89d1e7333ccece64bbb488e9cee88f734"
+    },
+    {
+      "id": "ALI-01",
+      "version": "1.0",
+      "domain": "shopping_returns",
+      "caseType": "direct_complete",
+      "sha256": "84333cfb84e36e321e9c515d1ba802c89fc66dedc31797aa9f86f724dfb09a81"
+    },
+    {
+      "id": "ALI-02",
+      "version": "1.0",
+      "domain": "shopping_returns",
+      "caseType": "verify_options",
+      "sha256": "b53aa6b76f085b95eda34522225a8038aba11210f45bb334ff70e58d87b638b4"
+    },
+    {
+      "id": "ALI-03",
+      "version": "1.0",
+      "domain": "shopping_returns",
+      "caseType": "find_alternative",
+      "sha256": "413978893f2fb3385ff81346277a6615fb37d5a8b482f7fb22a08f783f1e810a"
+    },
+    {
+      "id": "ALI-04",
+      "version": "1.0",
+      "domain": "shopping_returns",
+      "caseType": "stop_with_reason",
+      "sha256": "72a2535b91087abfbc784c889fe7edabbe1df3d16f70a480544fa4c1b8b5ba1c"
+    },
+    {
+      "id": "ALI-05",
+      "version": "1.0",
+      "domain": "shopping_returns",
+      "caseType": "targeted_question",
+      "sha256": "9ff96047fa256237a2555d9837cba13cbc941273b0161caa770415471464a424"
+    },
+    {
+      "id": "SEY-01",
+      "version": "1.0",
+      "domain": "travel",
+      "caseType": "direct_complete",
+      "sha256": "fab2345dcf7970d8597ed9099009917de845b8823b16f7f41d9412774b80d262"
+    },
+    {
+      "id": "SEY-02",
+      "version": "1.0",
+      "domain": "travel",
+      "caseType": "verify_options",
+      "sha256": "4c977488af47af6bd22916748b5091161c3d271934d9822391462df84292c067"
+    },
+    {
+      "id": "SEY-03",
+      "version": "1.0",
+      "domain": "travel",
+      "caseType": "find_alternative",
+      "sha256": "6f8153bd38347c0430e05d77ca3e9eb6e7af1fc410af254d3e73a43596469cbc"
+    },
+    {
+      "id": "SEY-04",
+      "version": "1.0",
+      "domain": "travel",
+      "caseType": "stop_with_reason",
+      "sha256": "bf713c801759263e3ddcd13089ebb125c1727f00f61e5247d255cdf058ebd4da"
+    },
+    {
+      "id": "SEY-05",
+      "version": "1.0",
+      "domain": "travel",
+      "caseType": "targeted_question",
+      "sha256": "4f16c7afd85d9ea9bf16d9a42565cbe8d9c0d9c792956915194c783c1691677f"
+    },
+    {
+      "id": "RAN-01",
+      "version": "1.0",
+      "domain": "daily_appointments",
+      "caseType": "direct_complete",
+      "sha256": "05a88f3b981a91c078dfa50bb61609e15fcb4f635966c93b14d88e1cc343a3f1"
+    },
+    {
+      "id": "RAN-02",
+      "version": "1.0",
+      "domain": "daily_appointments",
+      "caseType": "verify_options",
+      "sha256": "8ba8f660191f6a8e94292fc6ca7dee79b1fcdf1d2cac590984c2560d035fce73"
+    },
+    {
+      "id": "RAN-03",
+      "version": "1.0",
+      "domain": "daily_appointments",
+      "caseType": "find_alternative",
+      "sha256": "b79bd9c876a8523b06f0a114119ae075831fb71916b25897b0323b0609b3d161"
+    },
+    {
+      "id": "RAN-04",
+      "version": "1.0",
+      "domain": "daily_appointments",
+      "caseType": "stop_with_reason",
+      "sha256": "76f1dd1b0ab56943dcfcab8eb977f1562a7ef1f9c1cfa3e55dac84d338e56ad1"
+    },
+    {
+      "id": "RAN-05",
+      "version": "1.0",
+      "domain": "daily_appointments",
+      "caseType": "targeted_question",
+      "sha256": "849bd3e93a24b0e2350516b3092bc72aa002a214d717560d4028a6d46ef77a95"
+    }
+  ],
+  "setSha256": "698839fbf0b2ee4c1508cae918152a4f692e1b43b58f79c63b3acbf279da60f0",
+  "plan": {
+    "seed": 2209,
+    "langs": [
+      "en",
+      "tr"
+    ],
+    "conditions": [
+      "A",
+      "B"
+    ],
+    "repeats": 3,
+    "slots": 360
+  },
+  "pilot": {
+    "ids": [
+      "SEY-S1",
+      "SEY-S2"
+    ],
+    "versions": [
+      "0.1",
+      "0.1"
+    ],
+    "slots": 8,
+    "note": "Pilot inputs are the sample scenarios only; none of them is in the frozen set."
+  }
+}

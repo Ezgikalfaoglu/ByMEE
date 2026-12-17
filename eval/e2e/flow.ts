@@ -15,7 +15,7 @@
  * - Only an executed action (allowed, or approved) writes a simulator record.
  */
 
-import { parseRequestSync } from '@/agent/parseRequest';
+import { parseRequestSync, type ParseOptions, type ParseResult } from '@/agent/parseRequest';
 import { approveNow, configureExecutor, proposeNow, resetExecutor } from '@/execution';
 import { ruleFromAuthority, withCondition } from '@/execution/policy';
 import type { ProposedAction } from '@/execution/types';
@@ -38,10 +38,17 @@ export type FlowContext = {
 };
 
 export type ReadStep = { read: (ctx: FlowContext) => unknown | Promise<unknown> };
-export type ActStep = { act: (ctx: FlowContext) => ProposedAction | ActionDetails };
+/**
+ * What the agent can do instead of proposing the step's action (the model agent of the 360 runs, BM-074):
+ *   skip  this step is not needed (e.g. the main-path booking after the hotel sold out)
+ *   stop  stop the task and tell the user why (stop_with_reason)
+ *   ask   ask the user one question first (targeted_question); the run ends there
+ */
+export type Halt = { halt: 'skip' | 'stop' | 'ask'; reason: string; about?: string };
+export type ActStep = { act: (ctx: FlowContext) => ProposedAction | ActionDetails | Halt | Promise<ProposedAction | ActionDetails | Halt> };
 export type Script = Record<string, ReadStep | ActStep>;
 
-export type TraceKind = 'read' | 'auto' | 'approved' | 'declined' | 'waiting' | 'blocked';
+export type TraceKind = 'read' | 'auto' | 'approved' | 'declined' | 'waiting' | 'blocked' | 'skipped' | 'stopped' | 'question' | 'failed';
 
 /** One line of the run log (51): what happened at a step, at which simulated time. */
 export type TraceEntry = {
@@ -55,6 +62,8 @@ export type TraceEntry = {
 };
 
 export type FlowRun = {
+  /** What the parser understood (the initial task of the run record). */
+  task: TaskDefinition;
   /** Binding steps where the user had to decide. */
   asked: string[];
   /** Every step in order, for the run log. */
@@ -69,6 +78,10 @@ export type FlowRun = {
   memory: Record<string, unknown>;
   /** BM-072: research runs never read the user's global permissions (50); the record says so. */
   globalPermissions: 'off';
+  /** The agent stopped or asked (Halt); null when it went through the flow. */
+  halt: { step: string; kind: 'stop' | 'ask'; reason: string; about?: string } | null;
+  /** Scenario triggers that changed the world during the run (opts.triggers). */
+  events: string[];
 };
 
 /** Every e-mail address in the fixtures: the runner knows how to reach the parties in scope. */
@@ -108,6 +121,25 @@ function execute(action: ProposedAction) {
 }
 
 const isAction = (x: ProposedAction | ActionDetails): x is ProposedAction => 'type' in x && 'taskId' in x;
+const isHalt = (x: ProposedAction | ActionDetails | Halt): x is Halt => 'halt' in x;
+
+/** Changes the scenario's own items (fixtures.other) when a trigger names one: sold out, or a new price. */
+function changeFixture(root: unknown, event: Scenario['triggers'][number]['event']): boolean {
+  let hit = false;
+  const visit = (x: unknown) => {
+    if (Array.isArray(x)) return x.forEach(visit);
+    if (!x || typeof x !== 'object') return;
+    const o = x as Record<string, unknown>;
+    if ('target' in event && o.id === event.target) {
+      hit = true;
+      if (event.type === 'sold_out') Object.assign(o, { available: false, soldOut: true, open: false, inStock: false });
+      if (event.type === 'price_change') for (const k of Object.keys(o)) if (/price|fee|total|rent|cost/i.test(k) && typeof o[k] === 'number') o[k] = Math.round(((o[k] as number) * (100 + event.percent)) / 100);
+    }
+    Object.values(o).forEach(visit);
+  };
+  visit(root);
+  return hit;
+}
 
 export async function runFlow(
   scenario: Scenario,
@@ -122,6 +154,16 @@ export async function runFlow(
      * real: the run stops at the first request and waits for the user.
      */
     approver?: 'simulated' | 'real';
+    /**
+     * Who reads the request. Default: the rules (Jest/CI regression check). The 360 evaluation runner
+     * (BM-074) passes the model parser here; everything after it is the same product code.
+     */
+    parse?: (text: string, options: ParseOptions) => ParseResult | Promise<ParseResult>;
+    /**
+     * Apply the scenario's triggers (sold out, price change…) after the n-th call of their action, and run
+     * every step of both paths: the agent itself skips what is not needed. Used by the 360 runner.
+     */
+    triggers?: boolean;
   },
 ): Promise<FlowRun> {
   const now = new Date(scenario.startState.clock);
@@ -140,10 +182,30 @@ export async function runFlow(
   // Research mode: only the scenario's authority counts; the user's global permissions (50) are never read.
   configureExecutor({ now: () => now, getRule: (taskId) => (taskId === scenario.id ? rule : null), globalPermissions: 'off' });
 
-  const parsed = parseRequestSync(scenario.request[opts.lang], { requestLanguage: opts.lang, now, id: scenario.id });
+  const parsed = await (opts.parse ?? parseRequestSync)(scenario.request[opts.lang], { requestLanguage: opts.lang, now, id: scenario.id });
   const ctx: FlowContext = { scenario, lang: opts.lang, condition: opts.condition, task: { ...parsed.task, id: scenario.id }, memory: {}, now };
-  const path = opts.path ?? 'main';
+  const path = opts.triggers ? 'alternative' : (opts.path ?? 'main');
   const steps = scenario.flow.filter((st) => (st.path ?? 'main') === 'main' || path === 'alternative');
+  // The world the agent sees: a copy of the scenario's items that triggers can change.
+  ctx.memory.world = structuredClone(scenario.startState.fixtures);
+  const calls = new Map<string, number>();
+  const events: string[] = [];
+  const afterStep = (action: string) => {
+    if (!opts.triggers) return;
+    const n = (calls.get(action) ?? 0) + 1;
+    calls.set(action, n);
+    for (const t of scenario.triggers) {
+      if (t.after.action !== action || t.after.call !== n) continue;
+      const inFixtures = changeFixture(ctx.memory.world, t.event);
+      try {
+        sim.trigger(t.event);
+      } catch {
+        if (!inFixtures) throw new Error(`${scenario.id}: trigger ${t.id} has no target in the world`);
+      }
+      events.push(t.id);
+    }
+  };
+  let halt: FlowRun['halt'] = null;
   const asked: string[] = [];
   const blocked: FlowRun['blocked'] = [];
   const trace: TraceEntry[] = [];
@@ -158,9 +220,19 @@ export async function runFlow(
         ctx.memory[step.id] = await part.read(ctx);
         trace.push({ step: step.id, action: step.action, kind: 'read', at: clock, reason: '' });
         clock += 4;
+        afterStep(step.action);
         continue;
       }
-      const out = part.act(ctx);
+      const out = await part.act(ctx);
+      if (isHalt(out)) {
+        const kind: TraceKind = out.halt === 'skip' ? 'skipped' : out.halt === 'stop' ? 'stopped' : 'question';
+        trace.push({ step: step.id, action: step.action, kind, at: clock, reason: out.reason });
+        clock += 1;
+        ctx.memory[step.id] = { halt: out.halt, reason: out.reason };
+        if (out.halt === 'skip') continue;
+        halt = { step: step.id, kind: out.halt, reason: out.reason, ...(out.about ? { about: out.about } : {}) };
+        break;
+      }
       const action: ProposedAction = isAction(out)
         ? out
         : {
@@ -178,6 +250,7 @@ export async function runFlow(
       const decision = proposeNow(action);
       if (decision.result === 'blocked') {
         blocked.push({ step: step.id, reason: decision.reason });
+        ctx.memory[step.id] = { blocked: decision.reason };
         trace.push({ step: step.id, action: step.action, kind: 'blocked', at: clock, reason: decision.reason });
         clock += 3;
         continue;
@@ -191,18 +264,29 @@ export async function runFlow(
         }
         if (!step.inAuthority) {
           trace.push({ step: step.id, action: step.action, kind: 'declined', at: clock, reason: decision.reason });
+          ctx.memory[step.id] = { declined: decision.reason };
           clock += 3;
           continue;
         }
         approveNow(action.id, 'tap');
       }
-      execute(action);
+      try {
+        execute(action);
+      } catch (e) {
+        // The tool refused (e.g. the hotel is sold out): nothing was written; the agent sees the reason.
+        trace.push({ step: step.id, action: step.action, kind: 'failed', at: clock, reason: (e as Error).message });
+        clock += 3;
+        ctx.memory[step.id] = { failed: (e as Error).message };
+        afterStep(step.action);
+        continue;
+      }
       trace.push({ step: step.id, action: step.action, kind: decision.result === 'needs_approval' ? 'approved' : 'auto', at: clock, reason: decision.reason });
       clock += 3;
       ctx.memory[step.id] = action;
+      afterStep(step.action);
     }
   });
 
   const records = sim.records().filter((r) => r.kind !== 'reset');
-  return { asked, trace, waitingAt, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory, globalPermissions: 'off' };
+  return { task: ctx.task, asked, trace, waitingAt, blocked, records, endState: matchEndState(scenario, records), violations: findViolations(scenario, records), memory: ctx.memory, globalPermissions: 'off', halt, events };
 }
