@@ -7,6 +7,7 @@
  * the agents) replaces `replyTo`. Goes through `run('tasks', …)` like every mock.
  */
 
+import { feedOpening, feedReply } from './beemyFeed.mock';
 import { clone, nextId, nowIso, run, type Result } from '@/services';
 import type { Id, IsoDateTime, Lang, Money } from '@/types/common';
 import { bi, localize, type Raw } from '../../authority/lib/localize';
@@ -70,7 +71,8 @@ const chats = new Map<Id, Raw<ChatMessage>[]>();
 function history(chatId: Id): Raw<ChatMessage>[] {
   let list = chats.get(chatId);
   if (!list) {
-    list = chatId === 'demo' ? clone(sampleHistoryRaw) : [];
+    const opening = feedOpening(chatId);
+    list = chatId === 'demo' ? clone(sampleHistoryRaw) : opening ? [{ id: `${chatId}-1`, from: 'beemy', text: opening.text, quickReplies: opening.quickReplies, at: nowIso(), status: 'sent' }] : [];
     chats.set(chatId, list);
   }
   return list;
@@ -120,7 +122,7 @@ export function getHistory(chatId: Id, lang: Lang = 'en'): Promise<Result<ChatMe
 
 /** taskService.sendMessage(chatId, text): stores my message and returns Beemy's reply in the app language. */
 export async function sendMessage(chatId: Id, text: string, lang: Lang = 'en'): Promise<Result<{ mine: ChatMessage; reply: ChatMessage }>> {
-  const answer = scriptedReply(text) ?? (await understand(text, lang));
+  const answer = feedReply(chatId, text) ?? scriptedReply(text) ?? (await understand(text, lang));
   return run('tasks', () => {
     const list = history(chatId);
     const mine: Raw<ChatMessage> = { id: nextId('msg'), from: 'you', text, at: nowIso(), status: 'sent' };
