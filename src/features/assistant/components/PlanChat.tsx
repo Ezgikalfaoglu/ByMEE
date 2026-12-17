@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components';
 import { colors, fonts, spacing } from '@/theme';
 import type { Id } from '@/types/common';
-import type { Plan, Step } from '../data/plan.mock';
+import type { FoundOption, Plan, Step } from '../data/plan.mock';
 import { OptionCard, type FoundOptionsTexts } from './FoundOptions';
 import { FadeIn, TypingDots } from './Motion';
 
@@ -26,11 +26,14 @@ export function PlanChat({
   plan,
   texts,
   onApprove,
+  onOpenOption,
   disabled,
 }: {
   plan: Plan;
   texts: PlanChatTexts;
   onApprove: (actionId: Id, step: Step) => void;
+  /** Tap a found option to open its details. */
+  onOpenOption?: (option: FoundOption) => void;
   disabled?: boolean;
 }) {
   const shown = plan.steps.filter((s) => s.status !== 'next');
@@ -81,7 +84,7 @@ export function PlanChat({
                 </AppText>
                 {plan.found.map((option, i) => (
                   <FadeIn key={option.id} delay={120 + i * 90}>
-                    <OptionCard option={option} texts={texts} />
+                    <OptionCard option={option} texts={texts} onPress={onOpenOption ? () => onOpenOption(option) : undefined} />
                   </FadeIn>
                 ))}
               </View>

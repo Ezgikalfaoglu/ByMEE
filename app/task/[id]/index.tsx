@@ -21,6 +21,7 @@ export default function LivePlanRoute() {
         isVerified={() => isTaskResultVerified(id)}
         onPlanChanged={() => router.push(`/task/${id}/replan`)}
         onVoice={() => router.push('/voice')}
+        onOpenOption={(optionId) => router.push({ pathname: '/task/[id]/found/[optionId]', params: { id, optionId } })}
         onNoValidOption={() => router.replace(`/task/${id}/stopped`)}
       />
     </>

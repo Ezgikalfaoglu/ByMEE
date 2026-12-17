@@ -58,6 +58,8 @@ export type LivePlanScreenProps = {
   isVerified?: (plan: Plan) => boolean;
   /** Mic → 18 Voice assistant, to tell Beemy something about this task. */
   onVoice?: (plan: Plan) => void;
+  /** Tap a found option (a flat, a table, a bus) to see where it was found and its details. */
+  onOpenOption?: (optionId: Id) => void;
   /** A step started waiting for approval: the route sends the push (BM-006). */
   onNeedsApproval?: (step: Step) => void;
   offline?: boolean;
@@ -79,6 +81,7 @@ export function LivePlanScreen({
   isVerified,
   onNeedsApproval,
   onVoice,
+  onOpenOption,
   offline = false,
   pollIntervalMs = 3000,
 }: LivePlanScreenProps) {
@@ -247,10 +250,10 @@ export function LivePlanScreen({
         />
 
         {view === 'chat' ? (
-          <PlanChat plan={plan} texts={t} onApprove={onApprove} disabled={offline} />
+          <PlanChat plan={plan} texts={t} onApprove={onApprove} onOpenOption={onOpenOption ? (o) => onOpenOption(o.id) : undefined} disabled={offline} />
         ) : (
         <>
-        {plan.found?.length ? <FoundOptions options={plan.found} texts={t} /> : null}
+        {plan.found?.length ? <FoundOptions options={plan.found} map={plan.map} texts={t} onOpen={onOpenOption ? (o) => onOpenOption(o.id) : undefined} /> : null}
         {/* The "Plan" tab above names this timeline, as the "Plan" label did on frame 22. */}
         <View testID="timeline">
           {plan.steps.map((step, index) => {

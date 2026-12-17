@@ -255,7 +255,39 @@
     "source": "Bulunduğu yer: {source}",
     "mic": "Beemy ile konuş",
     "you": "Sen",
-    "typing": "{agent} çalışıyor"
+    "typing": "{agent} çalışıyor",
+    "openHint": "Ayrıntıları açar",
+    "option": {
+      "title": "Seçenek",
+      "price": "Fiyat",
+      "foundOn": "Beemy nerede buldu",
+      "yourAsk": "İsteğin",
+      "whyBest": "Beemy önce bunu seçerdi, çünkü isteğine en çok bu uyuyor.",
+      "others": "Diğer seçenekler",
+      "backToPlan": "Plana dön",
+      "notFound": "Bu seçenek artık planda yok.",
+      "details": "Bilgiler",
+      "from": "Uzaklıklar şuraya göre: {from}",
+      "directions": "Yol tarifi",
+      "position": "{n} / {total}",
+      "prev": "Önceki seçenek",
+      "next": "Sonraki seçenek"
+    },
+    "map": {
+      "walk": "yürüyerek {min} dk",
+      "drive": "arabayla {min} dk",
+      "onMap": "Haritada",
+      "you": "Sen",
+      "demo": "demo harita",
+      "trafficLight": "Trafik akıcı",
+      "trafficModerate": "Trafik orta",
+      "trafficHeavy": "Trafik yoğun"
+    },
+    "gallery": {
+      "photo": "{n} / {total}",
+      "prev": "Önceki görsel",
+      "next": "Sonraki görsel"
+    }
   },
   "agents": {
     "back": "Geri",

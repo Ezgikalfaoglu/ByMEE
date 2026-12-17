@@ -64,6 +64,46 @@ export type FoundOption = {
   source: string;
   /** The option Beemy would pick first. */
   best?: boolean;
+  /** Where it is on the drawn map, how far, the traffic and the way there (demo data). */
+  place?: OptionPlace;
+  /** Key facts, e.g. rooms, m², floor for a flat; room and board for a hotel. */
+  facts?: OptionFact[];
+  /** Pictures to swipe through: drawn in the app's colours, each with a caption (no photos from other sites). */
+  photos?: OptionPhoto[];
+};
+
+export type OptionFact = { label: string; value: string };
+
+/** Icon names the drawn pictures use (Feather). */
+export type PhotoIcon = 'home' | 'moon' | 'coffee' | 'droplet' | 'sun' | 'tv' | 'wind' | 'book-open' | 'star' | 'map';
+
+export type OptionPhoto = { icon: PhotoIcon; caption: string };
+
+export type Traffic = 'light' | 'moderate' | 'heavy';
+
+/** A spot on the drawn map: 0 to 100 across (x) and down (y). */
+export type MapPoint = { x: number; y: number };
+
+export type OptionPlace = {
+  at: MapPoint;
+  /** e.g. "1.4 km" / "1,4 km". */
+  distance: string;
+  walkMin?: number;
+  driveMin: number;
+  /** Traffic on the drive there now. */
+  traffic: Traffic;
+  /** The way from you, point by point; each point says the traffic on the stretch that ends there. */
+  route: (MapPoint & { traffic: Traffic })[];
+  directions: string[];
+};
+
+/** The drawn map behind the found options: where you start and where the water is. */
+export type PlanMap = {
+  area: string;
+  /** Where the distances are measured from, e.g. "Kadıköy pier (demo location)". */
+  from: string;
+  you: MapPoint;
+  water?: { x: number; y: number; w: number; h: number }[];
 };
 
 export type Plan = {
@@ -73,6 +113,8 @@ export type Plan = {
   request?: string;
   /** What the agents found so far (22 shows them as cards with a picture and the source). */
   found?: FoundOption[];
+  /** The map the found options sit on (tasks about places). */
+  map?: PlanMap;
   /** 'paused' after 40 Emergency stop; 'stopped' after 42 or a cancelled step. */
   status: 'running' | 'waiting' | 'done' | 'changed' | 'stopped' | 'paused';
   steps: Step[];
@@ -152,10 +194,43 @@ export const samplePlanRaw: Raw<Plan> = {
   noValidOption: false,
   request: bi('Weekend in Antalya, June 12 to 15, 2 adults, up to ₺12.000, sea view', "Antalya'da hafta sonu, 12-15 Haziran, 2 yetişkin, en fazla ₺12.000, deniz manzaralı"),
   found: [
-    { id: 'kervan', kind: 'hotel', name: 'Lara Kervan Otel', summary: bi('Sea view · free cancellation · 4.6 ★', 'Deniz manzarası · ücretsiz iptal · 4.6 ★'), price: 8450, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE, best: true },
-    { id: 'sealife', kind: 'hotel', name: 'Sealife Resort', summary: bi('Pool · 4.4 ★ · 86% match', 'Havuz · 4.4 ★ · %86 uyum'), price: 9120, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE },
-    { id: 'rixos', kind: 'hotel', name: 'Rixos Park', summary: bi('All inclusive · 71% match', 'Her şey dahil · %71 uyum'), price: 9870, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE },
+    {
+      id: 'kervan', kind: 'hotel', name: 'Lara Kervan Otel', summary: bi('Sea view · free cancellation · 4.6 ★', 'Deniz manzarası · ücretsiz iptal · 4.6 ★'), price: 8450, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE, best: true,
+      facts: [{ label: bi('Room', 'Oda'), value: bi('Double, sea view', 'Çift kişilik, deniz manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('Breakfast', 'Kahvaltı dahil') }, { label: bi('Rating', 'Puan'), value: bi('4.6 ★', '4.6 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Own beach', 'Özel plaj') }],
+      photos: [{ icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'sun', caption: bi('Sea view', 'Deniz manzarası') }, { icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'coffee', caption: bi('Breakfast', 'Kahvaltı') }],
+      place: {
+        at: { x: 70, y: 66 }, distance: bi('9 km', '9 km'), driveMin: 15, traffic: 'light',
+        route: [{ x: 84, y: 22, traffic: 'light' }, { x: 80, y: 42, traffic: 'light' }, { x: 74, y: 56, traffic: 'light' }, { x: 70, y: 66, traffic: 'light' }],
+        directions: [bi('Leave the airport on the coast road to Lara', 'Havalimanından Lara yönüne sahil yoluna çık'), bi('Go straight for 7 km', '7 km düz devam et'), bi('The hotel is on your left, by the sea', 'Otel solda, deniz kenarında')],
+      },
+    },
+    {
+      id: 'sealife', kind: 'hotel', name: 'Sealife Resort', summary: bi('Pool · 4.4 ★ · 86% match', 'Havuz · 4.4 ★ · %86 uyum'), price: 9120, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE,
+      facts: [{ label: bi('Room', 'Oda'), value: bi('Double, pool view', 'Çift kişilik, havuz manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('Half board', 'Yarım pansiyon') }, { label: bi('Rating', 'Puan'), value: bi('4.4 ★', '4.4 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Across the road', 'Yolun karşısında') }],
+      photos: [{ icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'sun', caption: bi('Beach', 'Plaj') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran') }],
+      place: {
+        at: { x: 26, y: 66 }, distance: bi('18 km', '18 km'), driveMin: 30, traffic: 'moderate',
+        route: [{ x: 84, y: 22, traffic: 'light' }, { x: 62, y: 30, traffic: 'moderate' }, { x: 40, y: 40, traffic: 'heavy' }, { x: 30, y: 54, traffic: 'moderate' }, { x: 26, y: 66, traffic: 'light' }],
+        directions: [bi('Take the airport road to the city centre', 'Havalimanı yolundan şehir merkezine git'), bi('Cross the centre towards Konyaaltı', 'Merkezden Konyaaltı yönüne geç'), bi('Turn left to the beach, the resort is on the right', 'Sahile sola dön, otel sağda')],
+      },
+    },
+    {
+      id: 'rixos', kind: 'hotel', name: 'Rixos Park', summary: bi('All inclusive · 71% match', 'Her şey dahil · %71 uyum'), price: 9870, priceNote: bi('3 nights', '3 gece'), source: HOTEL_SOURCE,
+      facts: [{ label: bi('Room', 'Oda'), value: bi('Double, garden view', 'Çift kişilik, bahçe manzaralı') }, { label: bi('Board', 'Pansiyon'), value: bi('All inclusive', 'Her şey dahil') }, { label: bi('Rating', 'Puan'), value: bi('4.2 ★', '4.2 ★') }, { label: bi('Beach', 'Plaj'), value: bi('Shuttle', 'Servisle') }],
+      photos: [{ icon: 'moon', caption: bi('Room', 'Oda') }, { icon: 'star', caption: bi('Garden', 'Bahçe') }, { icon: 'droplet', caption: bi('Pool', 'Havuz') }, { icon: 'coffee', caption: bi('Restaurant', 'Restoran') }],
+      place: {
+        at: { x: 50, y: 62 }, distance: bi('12 km', '12 km'), driveMin: 22, traffic: 'heavy',
+        route: [{ x: 84, y: 22, traffic: 'light' }, { x: 66, y: 34, traffic: 'heavy' }, { x: 56, y: 48, traffic: 'heavy' }, { x: 50, y: 62, traffic: 'moderate' }],
+        directions: [bi('Take the airport road to the city centre', 'Havalimanı yolundan şehir merkezine git'), bi('Turn left at the second junction', 'İkinci kavşaktan sola dön'), bi('The hotel is at the end of the road', 'Otel yolun sonunda')],
+      },
+    },
   ],
+  map: {
+    area: 'Antalya',
+    from: bi('Antalya Airport (demo location)', 'Antalya Havalimanı (demo konum)'),
+    you: { x: 84, y: 22 },
+    water: [{ x: 0, y: 76, w: 100, h: 24 }],
+  },
 };
 
 /**
@@ -210,10 +285,43 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     noValidOption: false,
     request: bi('A dinner table in Kadıköy for 4 on Saturday at 20:00, up to ₺3.000', "Kadıköy'de cumartesi 20.00 için 4 kişilik akşam yemeği masası, en fazla ₺3.000"),
     found: [
-      { id: 'moda', kind: 'table', name: 'Moda Teras Mutfak', summary: bi('Indoor table for 4 · 6 min walk from the pier · 4.5 ★', 'İç mekânda 4 kişilik masa · iskeleye 6 dk · 4.5 ★'), price: 2600, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE, best: true },
-      { id: 'yeldegirmeni', kind: 'table', name: 'Yeldeğirmeni Bistro', summary: bi('Quiet corner table · 4.3 ★', 'Sessiz köşe masası · 4.3 ★'), price: 2200, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE },
-      { id: 'bahariye', kind: 'table', name: 'Bahariye Sofrası', summary: bi('Free at 20:30, not 20:00', "20.00'de değil, 20.30'da boş"), price: 2900, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE },
+      {
+        id: 'moda', kind: 'table', name: 'Moda Teras Mutfak', summary: bi('Indoor table for 4 · 4.5 ★', 'İç mekânda 4 kişilik masa · 4.5 ★'), price: 2600, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE, best: true,
+        facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, indoors', '4 kişilik, iç mekân') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:00', 'Cumartesi 20.00') }, { label: bi('Rating', 'Puan'), value: bi('4.5 ★', '4.5 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Turkish, meze', 'Türk, meze') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'sun', caption: bi('Terrace', 'Teras') }],
+        place: {
+          at: { x: 38, y: 82 }, distance: bi('1.4 km', '1,4 km'), walkMin: 18, driveMin: 9, traffic: 'moderate',
+          route: [{ x: 30, y: 38, traffic: 'light' }, { x: 34, y: 52, traffic: 'light' }, { x: 36, y: 68, traffic: 'moderate' }, { x: 38, y: 82, traffic: 'moderate' }],
+          directions: [bi('From the pier, walk to Moda Street', 'İskeleden Moda Caddesi’ne yürü'), bi('Go south along Moda Street for about 1 km', 'Moda Caddesi boyunca güneye 1 km kadar devam et'), bi('The restaurant is on your left, across from the park', 'Restoran solda, parkın karşısında')],
+        },
+      },
+      {
+        id: 'yeldegirmeni', kind: 'table', name: 'Yeldeğirmeni Bistro', summary: bi('Quiet corner table · 4.3 ★', 'Sessiz köşe masası · 4.3 ★'), price: 2200, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE,
+        facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, corner', '4 kişilik, köşe') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:00', 'Cumartesi 20.00') }, { label: bi('Rating', 'Puan'), value: bi('4.3 ★', '4.3 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Bistro', 'Bistro') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'book-open', caption: bi('Menu', 'Menü') }],
+        place: {
+          at: { x: 46, y: 14 }, distance: bi('0.9 km', '0,9 km'), walkMin: 12, driveMin: 7, traffic: 'light',
+          route: [{ x: 30, y: 38, traffic: 'light' }, { x: 36, y: 30, traffic: 'light' }, { x: 42, y: 22, traffic: 'light' }, { x: 46, y: 14, traffic: 'light' }],
+          directions: [bi('From the pier, walk north past the station', 'İskeleden istasyonun önünden kuzeye yürü'), bi('Turn right into the Yeldeğirmeni streets', 'Sağa, Yeldeğirmeni sokaklarına dön'), bi('The bistro is on the corner', 'Bistro köşede')],
+        },
+      },
+      {
+        id: 'bahariye', kind: 'table', name: 'Bahariye Sofrası', summary: bi('Free at 20:30, not 20:00', "20.00'de değil, 20.30'da boş"), price: 2900, priceNote: bi('about, for 4', '4 kişi, yaklaşık'), source: TABLE_SOURCE,
+        facts: [{ label: bi('Table', 'Masa'), value: bi('For 4, by the window', '4 kişilik, cam kenarı') }, { label: bi('Time', 'Saat'), value: bi('Saturday 20:30', 'Cumartesi 20.30') }, { label: bi('Rating', 'Puan'), value: bi('4.1 ★', '4.1 ★') }, { label: bi('Kitchen', 'Mutfak'), value: bi('Home cooking', 'Ev yemekleri') }],
+        photos: [{ icon: 'home', caption: bi('Inside', 'İç mekân') }, { icon: 'coffee', caption: bi('Your table', 'Masanız') }, { icon: 'book-open', caption: bi('Menu', 'Menü') }],
+        place: {
+          at: { x: 72, y: 52 }, distance: bi('1.6 km', '1,6 km'), walkMin: 20, driveMin: 14, traffic: 'heavy',
+          route: [{ x: 30, y: 38, traffic: 'moderate' }, { x: 42, y: 44, traffic: 'heavy' }, { x: 58, y: 48, traffic: 'heavy' }, { x: 72, y: 52, traffic: 'moderate' }],
+          directions: [bi('From the pier, walk up to the bull statue', 'İskeleden boğa heykeline doğru yürü'), bi('Go along Bahariye Street to the east', 'Bahariye Caddesi boyunca doğuya git'), bi('The restaurant is on the right, after the opera house', 'Restoran sağda, operanın biraz ilerisinde')],
+        },
+      },
     ],
+    map: {
+      area: 'Kadıköy',
+      from: bi('Kadıköy pier (demo location)', 'Kadıköy iskelesi (demo konum)'),
+      you: { x: 30, y: 38 },
+      water: [{ x: 0, y: 0, w: 20, h: 100 }, { x: 0, y: 90, w: 30, h: 10 }],
+    },
   },
   'task-izmir-bus': {
     taskId: 'task-izmir-bus',
@@ -249,10 +357,42 @@ export const taskPlansRaw: Record<Id, Raw<Plan>> = {
     noValidOption: false,
     request: bi('A 2+1 flat in Çankaya near the metro, up to ₺22.000 a month, by February', "Çankaya'da metroya yakın 2+1 ev, aylık en fazla ₺22.000, Şubat'a kadar"),
     found: [
-      { id: 'flat-kizilay', kind: 'home', name: bi('2+1 near Kızılay, 90 m²', "Kızılay'a yakın 2+1, 90 m²"), summary: bi('4 min to the metro · 3rd floor · heating included', 'Metroya 4 dk · 3. kat · kombili'), price: 21500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE, best: true },
-      { id: 'flat-bahcelievler', kind: 'home', name: bi('2+1 in Bahçelievler, 85 m²', "Bahçelievler'de 2+1, 85 m²"), summary: bi('8 min to the metro · balcony', 'Metroya 8 dk · balkonlu'), price: 19800, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE },
-      { id: 'flat-ayranci', kind: 'home', name: bi('2+1 in Ayrancı, 100 m²', "Ayrancı'da 2+1, 100 m²"), summary: bi('15 min to the metro · over your budget', 'Metroya 15 dk · bütçenin üstünde'), price: 23500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE },
+      {
+        id: 'flat-kizilay', kind: 'home', name: bi('2+1 near Kızılay, 90 m²', "Kızılay'a yakın 2+1, 90 m²"), summary: bi('3rd floor · heating included', '3. kat · kombili'), price: 21500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE, best: true,
+        facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('90 m²', '90 m²') }, { label: bi('Floor', 'Kat'), value: bi('3rd of 5', '3 / 5') }, { label: bi('Heating', 'Isınma'), value: bi('Gas boiler', 'Kombi') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }, { icon: 'droplet', caption: bi('Bathroom', 'Banyo') }],
+        place: {
+          at: { x: 56, y: 42 }, distance: bi('0.4 km', '0,4 km'), walkMin: 4, driveMin: 3, traffic: 'moderate',
+          route: [{ x: 48, y: 30, traffic: 'moderate' }, { x: 52, y: 36, traffic: 'moderate' }, { x: 56, y: 42, traffic: 'light' }],
+          directions: [bi('Leave Kızılay metro by the Güvenpark exit', 'Kızılay metrosundan Güvenpark çıkışından çık'), bi('Walk 300 m along Atatürk Boulevard', 'Atatürk Bulvarı boyunca 300 m yürü'), bi('The building is on the second street to the left', 'Bina soldaki ikinci sokakta')],
+        },
+      },
+      {
+        id: 'flat-bahcelievler', kind: 'home', name: bi('2+1 in Bahçelievler, 85 m²', "Bahçelievler'de 2+1, 85 m²"), summary: bi('Balcony · near the metro line', 'Balkonlu · metro hattına yakın'), price: 19800, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE,
+        facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('85 m²', '85 m²') }, { label: bi('Floor', 'Kat'), value: bi('2nd of 4', '2 / 4') }, { label: bi('Heating', 'Isınma'), value: bi('Central', 'Merkezi') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'sun', caption: bi('Balcony', 'Balkon') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }],
+        place: {
+          at: { x: 16, y: 36 }, distance: bi('2.8 km', '2,8 km'), walkMin: 35, driveMin: 12, traffic: 'moderate',
+          route: [{ x: 48, y: 30, traffic: 'moderate' }, { x: 36, y: 28, traffic: 'heavy' }, { x: 24, y: 32, traffic: 'moderate' }, { x: 16, y: 36, traffic: 'light' }],
+          directions: [bi('Take the metro two stops west, or drive along Gazi Mustafa Kemal Boulevard', 'Metroyla iki durak batıya git ya da Gazi Mustafa Kemal Bulvarı’ndan sür'), bi('Turn left at the 7th Street junction', '7. Cadde kavşağından sola dön'), bi('The flat is in the third building on the right', 'Ev sağdaki üçüncü binada')],
+        },
+      },
+      {
+        id: 'flat-ayranci', kind: 'home', name: bi('2+1 in Ayrancı, 100 m²', "Ayrancı'da 2+1, 100 m²"), summary: bi('Quiet street · over your budget', 'Sakin sokak · bütçenin üstünde'), price: 23500, priceNote: bi('/ month', '/ ay'), source: FLAT_SOURCE,
+        facts: [{ label: bi('Rooms', 'Oda'), value: bi('2+1', '2+1') }, { label: bi('Size', 'Alan'), value: bi('100 m²', '100 m²') }, { label: bi('Floor', 'Kat'), value: bi('4th of 4', '4 / 4') }, { label: bi('Heating', 'Isınma'), value: bi('Gas boiler', 'Kombi') }],
+        photos: [{ icon: 'tv', caption: bi('Living room', 'Salon') }, { icon: 'map', caption: bi('View', 'Manzara') }, { icon: 'coffee', caption: bi('Kitchen', 'Mutfak') }, { icon: 'moon', caption: bi('Bedroom', 'Yatak odası') }],
+        place: {
+          at: { x: 60, y: 84 }, distance: bi('3.1 km', '3,1 km'), walkMin: 40, driveMin: 15, traffic: 'heavy',
+          route: [{ x: 48, y: 30, traffic: 'heavy' }, { x: 52, y: 48, traffic: 'heavy' }, { x: 56, y: 66, traffic: 'moderate' }, { x: 60, y: 84, traffic: 'light' }],
+          directions: [bi('Drive south on Atatürk Boulevard', 'Atatürk Bulvarı’ndan güneye sür'), bi('Turn right after Kuğulu Park', 'Kuğulu Park’tan sonra sağa dön'), bi('The flat is up the hill, on the left', 'Ev yokuşun üstünde, solda')],
+        },
+      },
     ],
+    map: {
+      area: 'Çankaya',
+      from: bi('Kızılay metro (demo location)', 'Kızılay metrosu (demo konum)'),
+      you: { x: 48, y: 30 },
+    },
   },
 };
 

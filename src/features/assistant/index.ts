@@ -11,6 +11,8 @@ export type { TypeModeScreenProps } from './screens/TypeModeScreen';
 export type { ChatMessage, ResultCard } from './data/chat.mock';
 export { LivePlanScreen } from './screens/LivePlanScreen';
 export type { LivePlanScreenProps } from './screens/LivePlanScreen';
+export { FoundOptionScreen } from './screens/FoundOptionScreen';
+export type { FoundOptionScreenProps } from './screens/FoundOptionScreen';
 export { AgentsScreen } from './screens/AgentsScreen';
 export type { AgentsScreenProps } from './screens/AgentsScreen';
 export { getPlan, getAgents, subscribePlan, progressOf } from './data/plan.mock';

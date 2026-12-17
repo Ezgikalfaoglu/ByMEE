@@ -255,7 +255,39 @@
     "source": "Found on: {source}",
     "mic": "Talk to Beemy",
     "you": "You",
-    "typing": "{agent} is working"
+    "typing": "{agent} is working",
+    "openHint": "Opens the details",
+    "option": {
+      "title": "Option",
+      "price": "Price",
+      "foundOn": "Where Beemy found it",
+      "yourAsk": "What you asked",
+      "whyBest": "Beemy would pick this first because it fits your ask best.",
+      "others": "Other options",
+      "backToPlan": "Back to the plan",
+      "notFound": "This option isn't in the plan anymore.",
+      "details": "Details",
+      "from": "Distances from {from}",
+      "directions": "Directions",
+      "position": "{n} of {total}",
+      "prev": "Previous option",
+      "next": "Next option"
+    },
+    "map": {
+      "walk": "{min} min walk",
+      "drive": "{min} min by car",
+      "onMap": "On the map",
+      "you": "You",
+      "demo": "demo map",
+      "trafficLight": "Light traffic",
+      "trafficModerate": "Some traffic",
+      "trafficHeavy": "Heavy traffic"
+    },
+    "gallery": {
+      "photo": "{n} / {total}",
+      "prev": "Previous picture",
+      "next": "Next picture"
+    }
   },
   "agents": {
     "back": "Back",
