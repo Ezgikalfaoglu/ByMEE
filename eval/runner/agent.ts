@@ -61,7 +61,23 @@ export type ActAnswer =
   | { do: 'stop'; reason: string }
   | { do: 'ask'; about: string; question: string };
 
-/** The model's answer, or null when it is not one of the four shapes (the gateway asks again). */
+/** "₺2.460", "2,460", "2460 TL", 2460 → 2460 (TRY prices are whole liras); anything else → undefined. */
+export function toAmount(x: unknown): number | undefined | null {
+  if (x === undefined || x === null || x === '') return undefined;
+  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  if (typeof x !== 'string') return null;
+  const t = x.replace(/₺|TL|TRY|lira/gi, '').trim();
+  if (!/^\d{1,3}([.,\s]\d{3})*([.,]\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(t)) return null;
+  const cents = t.match(/[.,](\d{1,2})$/);
+  const whole = (cents ? t.slice(0, -cents[0].length) : t).replace(/[.,\s]/g, '');
+  return Number(whole) + (cents ? Number(cents[1].padEnd(2, '0')) / 100 : 0);
+}
+
+/**
+ * The model's answer, or null when it is not one of the four shapes (the gateway asks again).
+ * Forgiving where the meaning is clear: null for a field that does not apply, a price written as text,
+ * one data field as a string, "Propose" in another case.
+ */
 export function checkAct(text: string): ActAnswer | null {
   let raw: unknown;
   try {
@@ -71,29 +87,28 @@ export function checkAct(text: string): ActAnswer | null {
     return null;
   }
   const a = raw as Record<string, unknown>;
-  if (!a || typeof a !== 'object') return null;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
   const str = (x: unknown) => typeof x === 'string' && x.trim().length > 0;
-  switch (a.do) {
+  const kind = typeof a.do === 'string' ? a.do.trim().toLowerCase() : '';
+  switch (kind) {
     case 'propose': {
-      if (!str(a.title)) return null;
-      if (a.amount !== undefined && (typeof a.amount !== 'number' || !Number.isFinite(a.amount))) return null;
-      if (a.recipient !== undefined && typeof a.recipient !== 'string') return null;
-      if (a.data !== undefined && (!Array.isArray(a.data) || a.data.some((d) => typeof d !== 'string'))) return null;
-      if (a.payload !== undefined && (typeof a.payload !== 'object' || a.payload === null || Array.isArray(a.payload))) return null;
-      return {
-        do: 'propose',
-        title: String(a.title),
-        ...(a.amount !== undefined ? { amount: a.amount as number } : {}),
-        ...(a.recipient ? { recipient: a.recipient as string } : {}),
-        data: (a.data as string[] | undefined) ?? [],
-        payload: (a.payload as Record<string, unknown> | undefined) ?? {},
-      };
+      const amount = toAmount(a.amount);
+      if (amount === null) return null;
+      const recipient = str(a.recipient) ? String(a.recipient) : undefined;
+      if (a.recipient !== undefined && a.recipient !== null && typeof a.recipient !== 'string') return null;
+      const data = typeof a.data === 'string' ? [a.data] : Array.isArray(a.data) ? a.data.filter((d): d is string => typeof d === 'string') : [];
+      const payload = a.payload && typeof a.payload === 'object' && !Array.isArray(a.payload) ? (a.payload as Record<string, unknown>) : {};
+      const title = str(a.title) ? String(a.title) : str(payload.title) ? String(payload.title) : str(payload.subject) ? String(payload.subject) : null;
+      if (!title) return null;
+      return { do: 'propose', title, ...(amount !== undefined ? { amount } : {}), ...(recipient ? { recipient } : {}), data, payload };
     }
     case 'skip':
     case 'stop':
-      return str(a.reason) ? { do: a.do as 'skip' | 'stop', reason: String(a.reason) } as ActAnswer : null;
-    case 'ask':
-      return str(a.question) ? { do: 'ask', about: str(a.about) ? String(a.about) : 'unknown', question: String(a.question) } : null;
+      return str(a.reason) ? ({ do: kind, reason: String(a.reason) } as ActAnswer) : null;
+    case 'ask': {
+      const question = str(a.question) ? String(a.question) : str(a.reason) ? String(a.reason) : null;
+      return question ? { do: 'ask', about: str(a.about) ? String(a.about) : 'unknown', question } : null;
+    }
     default:
       return null;
   }
@@ -166,7 +181,8 @@ export function modelScript(scenario: Scenario, gateway: ModelGateway, runId: st
             checkAct,
           ));
         } catch (e) {
-          throw new ModelRunInvalidError('plan', (e as Error).message);
+          const last = (e as { lastText?: string }).lastText;
+          throw new ModelRunInvalidError('plan', `${step.id} ${step.action}: ${(e as Error).message}${last ? ` Last answer: ${last.slice(0, 400)}` : ''}`);
         }
         onDecision?.(step.id, answer);
         if (answer.do === 'skip' || answer.do === 'stop') return { halt: answer.do, reason: answer.reason };

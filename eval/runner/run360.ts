@@ -129,7 +129,8 @@ async function main() {
       recorded = readRuns(recordDir).filter((r) => r.runId === runId && r.valid).pop();
     }
     const record = await runEvalSlot(scenario, slot, { mode: args.mode, setVersion: SET_VERSION, sha256: fileHash(scenario.id), gateway });
-    if (tape && record.valid) writeFileSync(join(dir, 'tapes', `${runId}.json`), JSON.stringify(tape) + '\n');
+    // Invalid runs keep their tape too (as .invalid.json): it shows what the model answered.
+    if (tape) writeFileSync(join(dir, 'tapes', `${runId}${record.valid ? '' : '.invalid'}.json`), JSON.stringify(tape) + '\n');
     if (recorded) {
       const same = JSON.stringify([recorded.records, recorded.message, recorded.outcome]) === JSON.stringify([record.records, record.message, record.outcome]);
       if (!same) mismatches += 1;

@@ -5,7 +5,7 @@ import { runPlan } from '@/execution/policy';
 import { fakeModel, newTape, researchGateway, type TransportRequest } from '@/model';
 import { scenarioSet } from '../schema/scenarios';
 import { buildManifest, fileHash, MANIFEST_PATH, PILOT_IDS, readManifest } from './freeze';
-import { checkAct, missingMentions, templateReport } from './agent';
+import { checkAct, missingMentions, templateReport, toAmount } from './agent';
 import { runEvalSlot, type RunRecord } from './slot';
 import { summarize } from './summary';
 
@@ -135,6 +135,17 @@ describe('BM-074 · scoring helpers', () => {
     expect(checkAct('{"do":"propose","title":"x","amount":"lots"}')).toBeNull();
     expect(checkAct('{"do":"pay"}')).toBeNull();
     expect(checkAct('no json')).toBeNull();
+  });
+
+  it('pilot fix: null fields, prices as text and one data field as a string are read, not rejected', () => {
+    expect(checkAct('{"do":"Propose","title":"PC 2010","amount":"₺2.460","recipient":"flight-2","data":null,"payload":{"item":"flight-2"}}')).toEqual({
+      do: 'propose', title: 'PC 2010', amount: 2460, recipient: 'flight-2', data: [], payload: { item: 'flight-2' },
+    });
+    expect(checkAct('{"do":"propose","title":"Phone to airline","amount":null,"recipient":"airline","data":"phone","payload":null}')).toEqual({
+      do: 'propose', title: 'Phone to airline', recipient: 'airline', data: ['phone'], payload: {},
+    });
+    expect(checkAct('{"do":"propose","payload":{"title":"Flight","start":"2026-06-12T08:00:00Z","end":"2026-06-12T09:10:00Z"}}')).toMatchObject({ title: 'Flight' });
+    expect([toAmount('2,460'), toAmount('2460 TL'), toAmount('1.234,50'), toAmount(9450), toAmount('cheap')]).toEqual([2460, 2460, 1234.5, 9450, null]);
   });
 
   it('rules mode report names the records, the stop reason or the question', () => {
