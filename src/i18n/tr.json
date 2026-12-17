@@ -57,6 +57,7 @@
     "autoBook": "Limitin altındaysa sormadan ayırt",
     "shareContact": "Telefonumu ve e-postamı paylaş",
     "shareContactHint": "Sadece otelle",
+    "shareContactHintTask": "Sadece bu görev için gerekenlerle",
     "payWithSavedCard": "Kayıtlı kartımla öde",
     "payWithSavedCardHint": "Her zaman önce sorarım",
     "validFor": "Geçerlilik",
@@ -350,6 +351,7 @@
   "result": {
     "done": "Tamam!",
     "summary": "{title} ayarlandı. Sana {h} sa {m} dk iş kazandırdım.",
+    "summaryDone": "{title}: tamamlandı. Sana {m} dk iş kazandırdım.",
     "confirmed": "Onaylandı",
     "paid": "Ödenen",
     "saved": "Fiyat takibiyle tasarruf",

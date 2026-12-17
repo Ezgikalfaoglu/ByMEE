@@ -44,6 +44,7 @@ export const newLimitTexts = (t: Translate) => ({
 export const resultTexts = (t: Translate) => ({
   done: t('result.done'),
   summary: (title: string, h: number, m: number) => t('result.summary', { title, h, m }),
+  summaryDone: (title: string, m: number) => t('result.summaryDone', { title, m }),
   confirmed: t('result.confirmed'),
   paid: t('result.paid'),
   saved: t('result.saved'),

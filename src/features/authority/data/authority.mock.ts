@@ -36,12 +36,24 @@ export type AuthorityLogEntry = LogEntry;
 /** Rules are stored with the task (keyed by task id), never in the profile. */
 const rules = new Map<Id, AuthorityRule>();
 
+/**
+ * Each task's own header on 35: its title and who contact details may go to.
+ * The task screens register their tasks here, so a new task ("Kadıköy'de masa")
+ * is not called "Antalya trip" (phone test, 17 Dec). Unknown ids keep the sample.
+ */
+const taskInfo = new Map<Id, Pick<Raw<AuthorityTask>, 'title' | 'shareRecipients'>>();
+
+export function registerAuthorityTask(taskId: Id, title: Raw<string>, shareRecipients: string[] = ['task']) {
+  taskInfo.set(taskId, { title, shareRecipients: [...shareRecipients] });
+}
+
 /** Task info for the header plus the rule saved earlier, if any. */
 export function getAuthoritySetup(taskId: Id, lang: Lang = 'en'): Promise<Result<{ task: AuthorityTask; rule: AuthorityRule | null }>> {
-  return run('execution', () => ({
-    task: { ...localize<AuthorityTask>(sampleTaskRaw, lang), id: taskId },
-    rule: readRule(taskId),
-  }));
+  return run('execution', () => {
+    const own = taskInfo.get(taskId);
+    const raw: Raw<AuthorityTask> = own ? { ...sampleTaskRaw, ...own, id: taskId } : { ...sampleTaskRaw, id: taskId };
+    return { task: localize<AuthorityTask>(raw, lang), rule: readRule(taskId) };
+  });
 }
 
 /** authorityService.getRule(taskId): the saved rule or null. */

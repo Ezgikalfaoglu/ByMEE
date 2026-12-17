@@ -57,6 +57,7 @@
     "autoBook": "Book under the limit without asking",
     "shareContact": "Share my phone and email",
     "shareContactHint": "Only with the hotel",
+    "shareContactHintTask": "Only with who this task needs",
     "payWithSavedCard": "Pay with my saved card",
     "payWithSavedCardHint": "I always ask first",
     "validFor": "Valid for",
@@ -350,6 +351,7 @@
   "result": {
     "done": "Done!",
     "summary": "Your {title} is booked. I saved you {h} h {m} min of work.",
+    "summaryDone": "{title}: done. I saved you {m} min of work.",
     "confirmed": "Confirmed",
     "paid": "Paid",
     "saved": "Saved by price tracking",
