@@ -6,6 +6,7 @@
  *   npm run eval:360 -- --mode replay          (same runs from the tapes, no model call; checks they repeat)
  *   npm run eval:360 -- --mode rules           (no model: the dry run of the pipeline, not data)
  *   npm run eval:360 -- --summary              (only rebuild summary.json / summary.md)
+ *   npm run eval:360 -- --mode record --redo 2,7   (run these slots again; the newest record counts)
  *
  * record needs the Beemy server and the access code: BEEMY_ACCESS_CODE=… (or --code), and optionally
  * BEEMY_SERVER=https://… (default: the team's Worker). The key stays on the server.
@@ -30,16 +31,18 @@ import { summarize, summaryMarkdown } from './summary';
 
 const DEFAULT_SERVER = 'https://beemy-server.selinezgikal.workers.dev';
 
-type Args = { mode: RunMode; pilot: boolean; only: string[]; limit: number; shard: [number, number] | null; code: string | null; server: string; summaryOnly: boolean };
+type Args = { mode: RunMode; pilot: boolean; only: string[]; redo: number[]; limit: number; shard: [number, number] | null; code: string | null; server: string; summaryOnly: boolean };
 
 function parseArgs(argv: string[]): Args {
-  const a: Args = { mode: 'rules', pilot: false, only: [], limit: Infinity, shard: null, code: process.env.BEEMY_ACCESS_CODE ?? null, server: process.env.BEEMY_SERVER ?? DEFAULT_SERVER, summaryOnly: false };
+  const a: Args = { mode: 'rules', pilot: false, only: [], redo: [], limit: Infinity, shard: null, code: process.env.BEEMY_ACCESS_CODE ?? null, server: process.env.BEEMY_SERVER ?? DEFAULT_SERVER, summaryOnly: false };
   for (let i = 0; i < argv.length; i += 1) {
     const k = argv[i];
     const v = () => argv[++i];
     if (k === '--mode') a.mode = v() as RunMode;
     else if (k === '--pilot') a.pilot = true;
     else if (k === '--only') a.only = v().split(',');
+    // Run these slot numbers again even though they have a valid record (the newest record counts).
+    else if (k === '--redo') a.redo = v().split(',').map(Number);
     else if (k === '--limit') a.limit = Number(v());
     else if (k === '--shard') {
       const [x, n] = v().split('/').map(Number);
@@ -97,7 +100,7 @@ async function main() {
   const todo = plan
     .filter((s) => !args.only.length || args.only.includes(s.scenarioId))
     .filter((s) => !args.shard || (s.n - 1) % args.shard[1] === args.shard[0] - 1)
-    .filter((s) => !done.has(s.n))
+    .filter((s) => !done.has(s.n) || args.redo.includes(s.n))
     .slice(0, args.limit);
   const out = join(dir, args.shard ? `runs.shard-${args.shard[0]}.jsonl` : 'runs.jsonl');
 

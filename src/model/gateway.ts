@@ -67,6 +67,8 @@ export type ModelCall = {
   promptVersion: string | null;
   /** True when the answer came from a recording, not from the model. */
   replayed: boolean;
+  /** Why the model stopped ('end_turn', 'max_tokens'…): a cut-off answer is not a whole answer. */
+  stopReason?: string;
 };
 
 /** What a run record gets from the gateway: model ids and versions, token counts and cost. */
@@ -162,6 +164,7 @@ export function createModelGateway(config: GatewayConfig) {
       hardReason,
       usage: response.usage,
       costUsd,
+      stopReason: response.stopReason,
       mode: modeNow(),
       promptVersion: request.promptVersion ?? null,
       replayed,

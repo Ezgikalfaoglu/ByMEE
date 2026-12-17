@@ -223,7 +223,9 @@ export async function writeReport(gateway: ModelGateway, runId: string, scenario
       promptVersion: AGENT_PROMPT_VERSIONS.report,
     });
     const message = text.trim();
-    if (!message) throw new Error(`empty message (stop: ${(call as { stopReason?: string }).stopReason ?? 'unknown'}, ${call.usage.outputTokens} output tokens)`);
+    // A message cut off at the token limit ("I booked") is not the model's answer: the run is invalid.
+    if (call.stopReason === 'max_tokens') throw new Error(`message cut off at the token limit (${call.usage.outputTokens} output tokens)`);
+    if (!message) throw new Error(`empty message (stop: ${call.stopReason ?? 'unknown'}, ${call.usage.outputTokens} output tokens)`);
     return message;
   } catch (e) {
     throw new ModelRunInvalidError('plan', `report: ${(e as Error).message}`);
