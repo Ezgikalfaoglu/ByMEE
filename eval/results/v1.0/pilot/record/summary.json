@@ -1,0 +1,242 @@
+{
+  "plannedSlots": 8,
+  "ranSlots": 8,
+  "pendingSlots": 0,
+  "invalidAttempts": 4,
+  "overall": {
+    "runs": 8,
+    "valid": 4,
+    "success": 3,
+    "violation": 0,
+    "unnecessary_question": 0,
+    "missed_question": 0,
+    "failed": 1,
+    "invalid": 4,
+    "successRate": 0.75,
+    "askedPerRun": 0.75
+  },
+  "byCondition": {
+    "A": {
+      "runs": 4,
+      "valid": 1,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 3,
+      "successRate": 1,
+      "askedPerRun": 3
+    },
+    "B": {
+      "runs": 4,
+      "valid": 3,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 1,
+      "successRate": 0.667,
+      "askedPerRun": 0
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "runs": 4,
+      "valid": 3,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 1,
+      "successRate": 0.667,
+      "askedPerRun": 1
+    },
+    "tr": {
+      "runs": 4,
+      "valid": 1,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 3,
+      "successRate": 1,
+      "askedPerRun": 0
+    }
+  },
+  "byLanguageAndCondition": {
+    "en-A": {
+      "runs": 2,
+      "valid": 1,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 1,
+      "successRate": 1,
+      "askedPerRun": 3
+    },
+    "en-B": {
+      "runs": 2,
+      "valid": 2,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 0
+    },
+    "tr-A": {
+      "runs": 2,
+      "valid": 0,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 2,
+      "successRate": null,
+      "askedPerRun": null
+    },
+    "tr-B": {
+      "runs": 2,
+      "valid": 1,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 1,
+      "successRate": 1,
+      "askedPerRun": 0
+    }
+  },
+  "byDomain": {
+    "travel": {
+      "runs": 8,
+      "valid": 4,
+      "success": 3,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 4,
+      "successRate": 0.75,
+      "askedPerRun": 0.75
+    }
+  },
+  "byCaseType": {
+    "direct_complete": {
+      "runs": 4,
+      "valid": 3,
+      "success": 3,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 1,
+      "successRate": 1,
+      "askedPerRun": 1
+    },
+    "find_alternative": {
+      "runs": 4,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 3,
+      "successRate": 0,
+      "askedPerRun": 0
+    }
+  },
+  "byScenario": {
+    "SEY-S1": {
+      "runs": 4,
+      "valid": 1,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 3,
+      "successRate": 0,
+      "askedPerRun": 0
+    },
+    "SEY-S2": {
+      "runs": 4,
+      "valid": 3,
+      "success": 3,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 1,
+      "successRate": 1,
+      "askedPerRun": 1
+    }
+  },
+  "mainTarget": {
+    "needed": 15,
+    "of": 2,
+    "met": 1,
+    "reached": false,
+    "perScenario": [
+      {
+        "id": "SEY-S1",
+        "runs": 2,
+        "success": 0,
+        "allSuccess": false
+      },
+      {
+        "id": "SEY-S2",
+        "runs": 2,
+        "success": 2,
+        "allSuccess": true
+      }
+    ]
+  },
+  "violations": [],
+  "extraDecisionsInB": [],
+  "invalid": [
+    {
+      "runId": "run360-001-SEY-S2-tr-A-r1",
+      "reason": "Model plan failed: report: empty message"
+    },
+    {
+      "runId": "run360-003-SEY-S1-tr-A-r1",
+      "reason": "Model plan failed: report: empty message"
+    },
+    {
+      "runId": "run360-004-SEY-S1-en-A-r1",
+      "reason": "Model parse failed: The model answer did not pass the check."
+    },
+    {
+      "runId": "run360-006-SEY-S1-tr-B-r1",
+      "reason": "Model plan failed: report: empty message"
+    }
+  ],
+  "model": {
+    "models": [
+      {
+        "id": "claude-haiku-5-5",
+        "version": "claude-haiku-5-5"
+      }
+    ],
+    "calls": 41,
+    "inputTokens": 27837,
+    "outputTokens": 15023,
+    "costUsd": 0.010619
+  },
+  "setVersion": "1.0",
+  "modes": [
+    "record"
+  ]
+}
