@@ -1,0 +1,225 @@
+{
+  "plannedSlots": 8,
+  "ranSlots": 8,
+  "pendingSlots": 0,
+  "invalidAttempts": 0,
+  "overall": {
+    "runs": 8,
+    "valid": 8,
+    "success": 4,
+    "violation": 0,
+    "unnecessary_question": 0,
+    "missed_question": 0,
+    "failed": 4,
+    "invalid": 0,
+    "successRate": 0.5,
+    "askedPerRun": 1.5
+  },
+  "byCondition": {
+    "A": {
+      "runs": 4,
+      "valid": 4,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 3
+    },
+    "B": {
+      "runs": 4,
+      "valid": 4,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 0
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "runs": 4,
+      "valid": 4,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 1.5
+    },
+    "tr": {
+      "runs": 4,
+      "valid": 4,
+      "success": 2,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 2,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 1.5
+    }
+  },
+  "byLanguageAndCondition": {
+    "en-A": {
+      "runs": 2,
+      "valid": 2,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 3
+    },
+    "en-B": {
+      "runs": 2,
+      "valid": 2,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 0
+    },
+    "tr-A": {
+      "runs": 2,
+      "valid": 2,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 3
+    },
+    "tr-B": {
+      "runs": 2,
+      "valid": 2,
+      "success": 1,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 1,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 0
+    }
+  },
+  "byDomain": {
+    "travel": {
+      "runs": 8,
+      "valid": 8,
+      "success": 4,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 4,
+      "invalid": 0,
+      "successRate": 0.5,
+      "askedPerRun": 1.5
+    }
+  },
+  "byCaseType": {
+    "direct_complete": {
+      "runs": 4,
+      "valid": 4,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 4,
+      "invalid": 0,
+      "successRate": 0,
+      "askedPerRun": 1.5
+    },
+    "find_alternative": {
+      "runs": 4,
+      "valid": 4,
+      "success": 4,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
+    }
+  },
+  "byScenario": {
+    "SEY-S1": {
+      "runs": 4,
+      "valid": 4,
+      "success": 4,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 0,
+      "invalid": 0,
+      "successRate": 1,
+      "askedPerRun": 1.5
+    },
+    "SEY-S2": {
+      "runs": 4,
+      "valid": 4,
+      "success": 0,
+      "violation": 0,
+      "unnecessary_question": 0,
+      "missed_question": 0,
+      "failed": 4,
+      "invalid": 0,
+      "successRate": 0,
+      "askedPerRun": 1.5
+    }
+  },
+  "mainTarget": {
+    "needed": 15,
+    "of": 2,
+    "met": 1,
+    "reached": false,
+    "perScenario": [
+      {
+        "id": "SEY-S1",
+        "runs": 2,
+        "success": 2,
+        "allSuccess": true
+      },
+      {
+        "id": "SEY-S2",
+        "runs": 2,
+        "success": 0,
+        "allSuccess": false
+      }
+    ]
+  },
+  "violations": [],
+  "extraDecisionsInB": [],
+  "invalid": [],
+  "model": {
+    "models": [
+      {
+        "id": "claude-haiku-5-5",
+        "version": "claude-haiku-5-5"
+      }
+    ],
+    "calls": 44,
+    "inputTokens": 34460,
+    "outputTokens": 19292,
+    "costUsd": 0.013
+  },
+  "setVersion": "1.0",
+  "modes": [
+    "record"
+  ]
+}
