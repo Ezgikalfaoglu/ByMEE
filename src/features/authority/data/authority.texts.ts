@@ -16,6 +16,7 @@ export const authorityTexts = (t: Translate) => ({
   autoBook: t('authority.autoBook'),
   shareContact: t('authority.shareContact'),
   shareContactHint: t('authority.shareContactHint'),
+  shareContactHintTask: t('authority.shareContactHintTask'),
   payWithSavedCard: t('authority.payWithSavedCard'),
   payWithSavedCardHint: t('authority.payWithSavedCardHint'),
   validFor: t('authority.validFor'),

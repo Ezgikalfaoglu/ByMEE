@@ -9,9 +9,10 @@
 
 import { clone, run, type Result } from '@/services';
 import type { Id, Lang } from '@/types/common';
-import { appendAuthorityLog } from '../../authority/data/authority.mock';
+import { appendAuthorityLog, registerAuthorityTask } from '../../authority/data/authority.mock';
 import { bi, localize, textIn, type Raw } from '../../authority/lib/localize';
 import { DONE_TASKS } from '../../task-tools/data/doneTasks';
+import { registerTaskPlan } from './plan.mock';
 import type { TaskDraft } from '../lib/understoodFacts';
 import { REQUIRED_FIELDS, type TaskDefinition, type TaskField, type TaskPatch } from '../types';
 
@@ -91,7 +92,14 @@ for (const task of DONE_TASKS) {
   taskDefinitionsRaw[task.id] = definition(task.id, task.title, { goal: task.title, when: task.ending, budget: bi('No cost', 'Ücretsiz') });
 }
 
+// 35 Authority setup shows each task's own title (the Antalya sample shares with the hotel).
+for (const [id, task] of Object.entries(taskDefinitionsRaw)) {
+  registerAuthorityTask(id, task.title, id === 'task-antalya' ? ['hotel'] : ['task']);
+}
+
 const tasks = new Map<Id, Raw<TaskDefinition>>();
+/** Tasks made on 18 or in the chat; their plan follows the rows edited on 21. */
+const createdIds = new Set<Id>();
 let created = 0;
 
 function stored(id: Id): Raw<TaskDefinition> {
@@ -125,9 +133,23 @@ export function startTask(id: Id, lang: Lang = 'en'): Promise<Result<TaskDefinit
   return run('tasks', () => {
     const task = stored(id);
     task.status = 'running';
+    if (createdIds.has(id)) {
+      const t = localize<TaskDefinition>(task, 'en');
+      registerTaskPlan({ id, title: t.title, when: t.when, who: t.who, budget: t.budget });
+    }
     appendAuthorityLog(id, `Task started: ${textIn(task.title, 'en')}`);
     return localize<TaskDefinition>(task, lang);
   });
+}
+
+/** A short title from the goal: up to the first ", " or ". " (not the dot in "20.00"), at most 40 characters, cut at a word. */
+export function titleFrom(goal: string | null): string {
+  if (!goal) return 'New task';
+  const first = goal.split(/[,.;](?:\s|$)/)[0].trim();
+  if (first.length <= 40) return first;
+  const cut = first.slice(0, 40);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 20 ? cut.slice(0, space) : cut.slice(0, 39)).trimEnd()}…`;
 }
 
 /** taskService.createFromText: 18 Done → a draft task for 21. Synchronous, no delay. */
@@ -135,7 +157,7 @@ export function createTaskFromDraft(draft: TaskDraft): TaskDefinition {
   created += 1;
   const task: TaskDefinition = {
     id: `task-${created}`,
-    title: draft.goal ? draft.goal.split(/[,.]/)[0].slice(0, 40) : 'New task',
+    title: titleFrom(draft.goal),
     goal: draft.goal,
     when: draft.when,
     who: draft.who,
@@ -148,6 +170,10 @@ export function createTaskFromDraft(draft: TaskDraft): TaskDefinition {
     transcript: draft.transcript,
   };
   tasks.set(task.id, clone(task));
+  createdIds.add(task.id);
+  // Its own header on 35 and its own plan on 22, never the Antalya sample.
+  registerAuthorityTask(task.id, task.title);
+  registerTaskPlan({ id: task.id, title: task.title, when: task.when, who: task.who, budget: task.budget });
   return task;
 }
 
@@ -165,5 +191,6 @@ export function readTask(id: Id, lang: Lang = 'en'): TaskDefinition | null {
 /** Tests call this in beforeEach. */
 export function resetTaskMock() {
   tasks.clear();
+  createdIds.clear();
   created = 0;
 }

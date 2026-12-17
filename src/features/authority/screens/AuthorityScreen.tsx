@@ -154,7 +154,7 @@ export function AuthorityScreen({ taskId, onSaved, onBack }: AuthorityScreenProp
           />
           <PermissionSwitchRow
             title={t.shareContact}
-            hint={t.shareContactHint}
+            hint={task.shareRecipients.includes('hotel') ? t.shareContactHint : t.shareContactHintTask}
             value={rule.shareContact}
             onChange={(value) => update((current) => setSwitch(current, 'shareContact', value))}
             divider

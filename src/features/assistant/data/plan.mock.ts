@@ -213,6 +213,47 @@ for (const task of DONE_TASKS) {
   };
 }
 
+/**
+ * A task made on 18 or in the chat ("Kadıköy'de cumartesi 4 kişilik masa") gets its own
+ * plan built from what Beemy understood, so it never opens the Antalya trip
+ * (phone test, 17 Dec). It waits at "looking for options" until the planner (BM-033) runs it.
+ */
+export type NewTaskFacts = { id: Id; title: string; when: string | null; who: string | null; budget: string | null };
+
+const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+export function registerTaskPlan(task: NewTaskFacts, now: Date = new Date()): void {
+  const facts = [task.when, task.who, task.budget].filter((f): f is string => !!f).join(' · ');
+  taskPlansRaw[task.id] = {
+    taskId: task.id,
+    title: task.title,
+    status: 'running',
+    steps: [
+      {
+        id: `${task.id}-1`,
+        order: 1,
+        title: bi('Understood what you asked', 'Ne istediğin anlaşıldı'),
+        agent: 'calendar',
+        status: 'done',
+        detail: atTime(STEP_AGENT_LABELS.calendar, clock(now)),
+        at: now.toISOString(),
+        estimateMin: 1,
+      },
+      planStep(`${task.id}-2`, 2, 'prices', 'running', bi('Looking for options that fit', 'Uygun seçenekler aranıyor'), '', 3),
+      planStep(`${task.id}-3`, 3, 'booking', 'next', bi('Ask you before anything is booked', 'Bir şey ayırtılmadan önce sana sorulacak')),
+    ],
+    now: {
+      agentLabel: STEP_AGENT_LABELS.prices,
+      title: facts ? bi(`Looking for: ${task.title} · ${facts}`, `Aranıyor: ${task.title} · ${facts}`) : bi(`Looking for: ${task.title}`, `Aranıyor: ${task.title}`),
+      prices: [],
+    },
+    recheckFailed: false,
+    noValidOption: false,
+  };
+  plans.delete(task.id);
+  lastChange.delete(task.id);
+}
+
 /** The task's own plan, or the Antalya sample for any other id. */
 const isSample = (taskId: Id): boolean => !Object.prototype.hasOwnProperty.call(taskPlansRaw, taskId);
 const baseFor = (taskId: Id): Raw<Plan> => (isSample(taskId) ? samplePlanRaw : taskPlansRaw[taskId]);
