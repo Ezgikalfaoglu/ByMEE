@@ -1,0 +1,5 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Beemy</title></head><body><script>
+// GitHub Pages has one 404 page: open the right app (demo, or the working app under /live/) for any deep link.
+var live = location.pathname.indexOf('/ByMEE/live') === 0;
+fetch(live ? '/ByMEE/live/index.html' : '/ByMEE/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) { document.open(); document.write(html); document.close(); });
+</script></body></html>
