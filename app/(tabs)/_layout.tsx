@@ -32,7 +32,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.nightSoft,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 62 + bottom, paddingTop: 6, paddingBottom: 8 + bottom },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 66 + bottom, paddingTop: 4, paddingBottom: 4 + bottom },
+        tabBarItemStyle: { paddingVertical: 2 },
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, paddingBottom: 2 },
       }}
     >

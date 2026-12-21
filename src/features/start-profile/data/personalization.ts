@@ -89,7 +89,9 @@ export const readSourceItems = () => sources.map((x) => ({ ...x }));
 export function displaySourceItem(item: SourceItem, tr: boolean): SourceItem {
   if (!tr) return item;
   const details: Record<string, string> = { gmail: 'Salt okunur · 2 dk önce eşitlendi', calendar: 'Oku ve etkinlik ekle', drive: 'Başvurular için belgeler', orders: 'Fiyatlar ve sipariş geçmişi', outlook: 'Okul e-postası', bank: 'Harcama analizleri' };
-  return { ...item, detail: details[item.id] ?? item.detail, lastSync: item.lastSync ? '2 dk önce' : undefined };
+  // 22 Dec audit: the names were left in English on the Turkish screen.
+  const names: Record<string, string> = { orders: 'Trendyol siparişleri', bank: 'Banka (salt okunur)' };
+  return { ...item, name: names[item.id] ?? item.name, detail: details[item.id] ?? item.detail, lastSync: item.lastSync ? '2 dk önce' : undefined };
 }
 export function setSourceConnection(id: string, connected: boolean) {
   const item = sources.find((x) => x.id === id);

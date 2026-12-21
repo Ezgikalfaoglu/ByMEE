@@ -11,6 +11,7 @@ import { connectLiveMode, disconnectLiveMode, useLiveSession } from '../lib/live
 import { TransportError } from '@/model/transport';
 import { readLearnedItems, readRules, readSourceItems, readVoicePreference, saveVoicePreference } from '../data/personalization';
 import { currentVoice, setVoiceChoice, voiceChoices, voiceLabel } from '@/voice/beemyVoice';
+import { serverVoiceOn } from '@/voice/serverVoice';
 import { setMuted, useTalk } from '@/voice/conversation';
 import { say } from '@/features/proactive/speech';
 import { C } from '../components/ScreenParts';
@@ -29,7 +30,13 @@ export function SettingsAndAccountScreen() {
     void currentVoice(lang).then((v) => { if (live) setVoiceName(voiceLabel(v)); });
     return () => { live = false; };
   }, [lang]);
+  // BM-107: with the natural voice from the server there is one Beemy voice; a tap plays a sample.
+  const natural = serverVoiceOn();
   const nextVoice = async () => {
+    if (natural) {
+      void say(tr ? 'Merhaba, ben Beemy. Sesim böyle.' : "Hi, I'm Beemy. This is my voice.", tr);
+      return;
+    }
     const list = await voiceChoices(lang);
     const next = list.length ? (readVoicePreference() + 1) % list.length : 0;
     saveVoicePreference(next);
@@ -63,7 +70,7 @@ export function SettingsAndAccountScreen() {
       {failed ? <StateView state="error" message={tr ? 'Dil tercihi bu cihaza kaydedilemedi.' : 'The language preference could not be saved on this device.'} actionLabel={tr ? 'Tekrar dene' : 'Try again'} onAction={() => void retry()} /> : null}
       <SectionLabel>{tr ? 'Ses' : 'Voice'}</SectionLabel>
       <View style={s.group}>
-        {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{voiceName || (tr ? 'Telefonun sesi' : 'Phone voice')}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => void nextVoice(), tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
+        {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{natural ? (tr ? 'Doğal ses' : 'Natural voice') : voiceName || (tr ? 'Telefonun sesi' : 'Phone voice')}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => void nextVoice(), tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
         <View style={ds.divider} />
         {/* 22 Dec: "Hey Beemy" could not work (no listening in the background), so the row is gone; this one works. */}
         <View style={s.settingRow}><View style={ds.icon}><Ionicons name="chatbubble-ellipses-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? 'Sesli konuşsun' : 'Speak out loud'}</AppText><Switch value={!talk.muted} onValueChange={(on) => setMuted(!on)} accessibilityLabel={tr ? 'Beemy sesli konuşsun' : 'Beemy speaks out loud'} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} /></View>
