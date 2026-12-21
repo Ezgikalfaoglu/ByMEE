@@ -118,7 +118,7 @@ export function PaymentApprovalScreen({ actionId, onPaid, onCancelled, onReasonP
           <View style={styles.headerTexts}>
             {/* One line however long the amount is (Eda's test: "₺3.950" broke into "₺3.95 / 0"). */}
             <AppText
-              style={[styles.amount, amountText.length > 7 ? styles.amountLong : amountText.length > 5 ? styles.amountMid : null]}
+              style={[styles.amount, amountText.length >= 7 ? styles.amountLong : amountText.length >= 6 ? styles.amountMid : null]}
               accessibilityRole="header"
               numberOfLines={1}
               adjustsFontSizeToFit

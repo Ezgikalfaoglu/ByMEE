@@ -41,20 +41,20 @@ afterEach(async () => {
   }
 });
 
-describe('Home "Next step" follows My tasks (phone test, 17 Dec)', () => {
+describe('Home "Other tasks" follows My tasks (phone test 17 Dec; Beemy\'s own work comes first since 21 Dec)', () => {
   it('shows the first task that needs you and opens it like My tasks does', async () => {
     await renderHome();
-    expect(await screen.findByText('Approve: Antalya hotel')).toBeTruthy();
-    expect(screen.getByText('Lara Kervan · 3 nights · ₺8.450')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next task details' }));
+    expect(await screen.findByText('Other tasks · Approve: Antalya hotel')).toBeTruthy();
+    expect(screen.getByText("I'm planning your holiday.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Other tasks' }));
     expect(mockPush).toHaveBeenCalledWith('/task/task-antalya/approve?actionId=book-antalya');
   });
 
   it('moves on to the internship question once the hotel is approved', async () => {
     await approveAction('book-antalya', 'tap');
     await renderHome();
-    expect(await screen.findByText('Answer: Internship application')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next task details' }));
+    expect(await screen.findByText('Other tasks · Answer: Internship application')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Other tasks' }));
     expect(mockPush).toHaveBeenCalledWith('/task/task-internship/question');
   });
 });
