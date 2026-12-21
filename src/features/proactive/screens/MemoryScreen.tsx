@@ -26,7 +26,7 @@ const FACE: Record<Rainbow, number> = {
   indigo: require('../assets/rainbow-indigo.png'),
 };
 
-type Sheet = { kind: 'fact'; id: string } | { kind: 'region'; region: Region } | { kind: 'teach'; region: Region } | null;
+type Sheet = { kind: 'fact'; id: string } | { kind: 'region'; region: Region } | null;
 type P = { x: number; y: number };
 
 const HUB = 50;
@@ -78,7 +78,7 @@ export function MemoryScreen() {
   useEffect(() => { void loadMemory(); }, []);
 
   const W = Math.min(width - 16, 440);
-  const H = Math.max(440, Math.min(height - insets.top - insets.bottom - 200, 620));
+  const H = Math.max(440, Math.min(height - insets.top - insets.bottom - 170, 620));
   const { c, hubs, nodes } = useMemo(() => layout(W, H, facts), [W, H, facts]);
 
   // Everything floats a little, like thoughts.
@@ -94,15 +94,15 @@ export function MemoryScreen() {
   const fact = sheet?.kind === 'fact' ? facts.find((f) => f.id === sheet.id) : undefined;
   const close = () => { setSheet(null); setFocus(null); setEditing(false); setDraft(''); };
   const openFact = (f: Fact) => { setSheet({ kind: 'fact', id: f.id }); setFocus(f.region); setEditing(false); };
-  const teach = (region: Region) => {
-    const f = teachFact(region, draft);
+  const teach = () => {
+    const f = teachFact(draft);
     if (!f) return;
     setDraft('');
     setFresh(f.id);
     pop.setValue(0);
     Animated.spring(pop, { toValue: 1, friction: 4, tension: 90, useNativeDriver: false }).start();
     setSheet(null);
-    setFocus(region);
+    setFocus(f.region);
     toast(tr ? 'Öğrendim, hafızama ekledim.' : 'Learned it. It’s in my memory.');
   };
 
@@ -111,14 +111,7 @@ export function MemoryScreen() {
   return (
     <View style={[st.root, { paddingTop: insets.top + 16 }]} testID="memory">
       <View style={st.head}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T f="bold" size={23} lh={1.15} color={SIDE.night}>{tr ? 'Senin hakkında bildiklerim' : 'What I know about you'}</T>
-          <T f="medium" size={13} color={SIDE.sub}>{tr ? `${facts.length} şey biliyorum · dokun, düzelt ya da unuttur` : `${facts.length} things · tap to fix or forget`}</T>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Bana bir şey öğret' : 'Teach me something'} onPress={() => { setSheet({ kind: 'teach', region: focus ?? 'habits' }); setDraft(''); }} style={st.teachBtn} testID="memory-teach">
-          <Ionicons name="add" size={18} color="#FFFFFF" />
-          <T f="bold" size={14} color="#FFFFFF">{tr ? 'Öğret' : 'Teach'}</T>
-        </Pressable>
+        <T f="bold" size={23} lh={1.15} color={SIDE.night}>{tr ? 'Senin hakkında bildiklerim' : 'What I know about you'}</T>
       </View>
 
       <Pressable accessibilityLabel={tr ? 'Hafıza' : 'Memory'} onPress={close} style={[st.canvas, { width: W, height: H }]} testID="memory-brain">
@@ -212,25 +205,16 @@ export function MemoryScreen() {
                   </Pressable>
                 ))}
               </ScrollView>
-              <Pressable accessibilityRole="button" onPress={() => { setSheet({ kind: 'teach', region: sheet.region }); setDraft(''); }} style={[st.btn, { backgroundColor: REGIONS[sheet.region].main, flex: 0 }]} testID="memory-teach-here"><T f="bold" size={15} color="#FFFFFF">{tr ? 'Buraya bir şey öğret' : 'Teach me something here'}</T></Pressable>
-            </>
-          ) : sheet.kind === 'teach' ? (
-            <>
-              <T f="bold" size={18} color={SIDE.night}>{tr ? 'Bana bir şey öğret' : 'Teach me something'}</T>
-              <TextInput value={draft} onChangeText={setDraft} autoFocus style={st.input} placeholder={tr ? 'ör. Kahveyi şekersiz içerim' : 'e.g. I take my coffee without sugar'} placeholderTextColor="#77728F" accessibilityLabel={tr ? 'Bana bir şey öğret' : 'Teach me something'} onSubmitEditing={() => teach(sheet.region)} testID="memory-teach-input" />
-              <View style={st.chips}>
-                {REGION_ORDER.map((r) => (
-                  <Pressable key={r} accessibilityRole="radio" accessibilityState={{ selected: sheet.region === r }} onPress={() => setSheet({ kind: 'teach', region: r })} style={[st.pick, { borderColor: REGIONS[r].main }, sheet.region === r && { backgroundColor: REGIONS[r].main }]} testID={`memory-pick-${r}`}>
-                    <T f="bold" size={12} lh={1.2} color={sheet.region === r ? '#FFFFFF' : REGIONS[r].main}>{L(REGIONS[r].name)}</T>
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable accessibilityRole="button" disabled={!draft.trim()} onPress={() => teach(sheet.region)} style={[st.btn, { backgroundColor: SIDE.night, flex: 0, opacity: draft.trim() ? 1 : 0.5 }]} testID="memory-teach-save"><T f="bold" size={15} color="#FFFFFF">{tr ? 'Hafızana ekle' : 'Add to your memory'}</T></Pressable>
             </>
           ) : null}
         </View>
       ) : (
-        <T f="medium" size={13} color={SIDE.sub} style={{ textAlign: 'center', marginTop: 8 }}>{tr ? 'Bir Beemy’ye dokun: ne bildiğimi ve nereden öğrendiğimi gör.' : 'Tap a Beemy: see what I know and where I learned it.'}</T>
+        <View style={[st.teachBar, { bottom: 14 }]}>
+          <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={teach} returnKeyType="send" style={st.teachInput} placeholder={tr ? 'Bana bir şey öğret…' : 'Teach me something…'} placeholderTextColor="#77728F" accessibilityLabel={tr ? 'Bana bir şey öğret' : 'Teach me something'} testID="memory-teach-input" />
+          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Ekle' : 'Add'} disabled={!draft.trim()} onPress={teach} style={[st.teachSend, !draft.trim() && { opacity: 0.4 }]} testID="memory-teach-save">
+            <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
       )}
     </View>
   );
@@ -238,8 +222,10 @@ export function MemoryScreen() {
 
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FBFAFF', alignItems: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch', paddingHorizontal: 18 },
-  teachBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: SIDE.violet, borderRadius: 22, paddingHorizontal: 14, height: 44 },
+  head: { alignSelf: 'stretch', paddingHorizontal: 18 },
+  teachBar: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 30, paddingLeft: 18, paddingRight: 6, height: 60, elevation: 6, shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 2 } },
+  teachInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: SIDE.ink },
+  teachSend: { width: 48, height: 48, borderRadius: 24, backgroundColor: SIDE.violet, alignItems: 'center', justifyContent: 'center' },
   canvas: { marginTop: 8 },
   lobe: { position: 'absolute', backgroundColor: '#F1ECFF' },
   center: { position: 'absolute', width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#FFFFFF', elevation: 5, shadowColor: '#2A2470', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
@@ -256,6 +242,4 @@ const st = StyleSheet.create({
   btn: { flex: 1, minHeight: 50, flexShrink: 0, borderRadius: 25, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   input: { height: 52, borderRadius: 16, backgroundColor: '#F5F3FC', paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 16, color: SIDE.ink },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pick: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 7, minHeight: 34, justifyContent: 'center' },
 });

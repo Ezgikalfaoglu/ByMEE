@@ -91,8 +91,22 @@ export function forgetFact(id: string) {
   store.facts = store.facts.filter((f) => f.id !== id);
   emit();
 }
-/** Teach Beemy something new: one sentence, in the region you pick. The node's name is its first words. */
-export function teachFact(region: Region, text: string): Fact | null {
+/** Guesses where a new thing belongs from its words, so teaching Beemy is just typing a sentence. */
+const HINTS: Array<[Region, RegExp]> = [
+  ['body', /\b(yaş|yaşında|boy|kilo|cm|kg|alerji|age|height|weight|tall)/i],
+  ['people', /(annem|babam|kardeş|sevgilim|eşim|arkadaş|teyze|dayı|amca|mom|mum|dad|sister|brother|friend|partner)/i],
+  ['money', /(₺|\btl\b|lira|bütçe|para|maaş|abonelik|budget|money|salary|\$|€)/i],
+  ['travel', /(tatil|uçuş|uçak|otel|seyahat|gezi|deniz|holiday|flight|hotel|travel|trip)/i],
+  ['work', /(okul|ders|toplantı|proje|sınav|staj|\biş\b|school|class|meeting|exam|work|job)/i],
+  ['habits', /(her sabah|her gün|sabahları|akşamları|uyu|kalk|spor|koş|kahve|çay|içerim|yaparım|every day|morning|sleep|coffee|tea|run|gym)/i],
+  ['likes', /(sever|seviyorum|bayılırım|favori|en sevdiğim|dizi|film|müzik|yemek|kitap|love|like|favourite|favorite|music|movie|book|food)/i],
+];
+export function guessRegion(text: string): Region {
+  return HINTS.find(([, re]) => re.test(text))?.[0] ?? 'likes';
+}
+
+/** Teach Beemy something new: one sentence. It goes to the region its words suggest; the node's name is its first words. */
+export function teachFact(text: string, region: Region = guessRegion(text)): Fact | null {
   const t = text.trim();
   if (!t) return null;
   const words = t.split(/\s+/);
