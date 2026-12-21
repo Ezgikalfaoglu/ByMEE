@@ -7,11 +7,12 @@
  *   teach it and what your connected accounts hold.
  *
  * A build can choose with EXPO_PUBLIC_BEEMY_EDITION=demo|live. Tests always run the demo unless they set it.
+ * This is main, the working app.
  * Merging ezgi into main keeps main's own default below, because only main changes that line.
  */
 export type Edition = 'demo' | 'live';
 
-const BRANCH_DEFAULT: Edition = 'demo';
+const BRANCH_DEFAULT: Edition = 'live';
 
 const asked = process.env.EXPO_PUBLIC_BEEMY_EDITION;
 export const EDITION: Edition = asked === 'live' || asked === 'demo' ? asked : process.env.NODE_ENV === 'test' ? 'demo' : BRANCH_DEFAULT;
