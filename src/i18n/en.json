@@ -2,6 +2,7 @@
   "tabs": {
     "home": "Home",
     "tasks": "Tasks",
+    "memory": "Memory",
     "log": "Log",
     "profile": "Profile"
   },

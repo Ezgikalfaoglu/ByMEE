@@ -148,3 +148,19 @@ export async function setStoredLiveSession(value: StoredLiveSession | null): Pro
     // The session still works until the app closes.
   }
 }
+
+/** A small saved value for features that keep their own data (e.g. what Beemy knows about you). */
+export async function loadSetting(key: string): Promise<string | null> {
+  try {
+    return await backend.getItem(key);
+  } catch {
+    return null;
+  }
+}
+export async function saveSetting(key: string, value: string): Promise<void> {
+  try {
+    await backend.setItem(key, value);
+  } catch {
+    // Saving is best effort; the app keeps working with what is in memory.
+  }
+}
