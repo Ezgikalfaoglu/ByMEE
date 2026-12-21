@@ -40,7 +40,7 @@ it('v4 · Home: one headline, one card; inside the limits it says it booked, wit
   await render(wrap(<StageHome />));
   expect(screen.getByText('Otelini ayırdım.')).toBeTruthy();
   expect(screen.getByText('Mavi Koy, Kaş')).toBeTruthy();
-  expect(screen.getByText('4 iş bitti')).toBeTruthy();
+  expect(screen.getByText('5 iş bitti')).toBeTruthy();
   expect(screen.getByText('7 Haziran tarihine kadar ücretsiz geri alabilirsin.')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('stage-undo')); });
   expect(readAgent().phase).toBe('ready');
@@ -87,24 +87,24 @@ it('v3 · messages: what Beemy did with undo, the trip, and "Why this hotel?" an
   expect(screen.getAllByTestId('msg-me')).toHaveLength(2);
 });
 
-it('v5 · on opening, what waits for you comes as cards: yes and no buttons answer them one by one', async () => {
+it('v5.2 · on opening, what waits for you comes as cards from Beemy’s helpers; yes and no answer them one by one', async () => {
   await render(wrap(<StageHome deck />));
-  expect(screen.getByTestId('deck-card-meeting')).toBeTruthy();
+  expect(screen.getByTestId('deck-card-love')).toBeTruthy();
+  expect(screen.getAllByText('Aşk Beemy’n').length).toBeGreaterThan(0);
   await act(async () => { fireEvent.press(screen.getByTestId('deck-no')); await new Promise((r) => setTimeout(r, 300)); });
-  expect(screen.getByTestId('deck-card-subscription')).toBeTruthy();
+  expect(screen.getByTestId('deck-card-meeting')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('deck-close')); });
   expect(screen.queryByTestId('deck')).toBeNull();
   // the first card was answered "Undo"
-  expect(screen.getByTestId('home-job-meeting-undone')).toBeTruthy();
+  expect(screen.getByTestId('home-job-love-undone')).toBeTruthy();
 });
 
-it('v5 · a new job makes the helper Beemys slide in, and each job has its own coloured tab', async () => {
+it('v5.2 · Home shows what Beemy did today as three helper cards, each with Undo', async () => {
   await render(wrap(<StageHome />));
-  expect(screen.getByTestId('strip-hotels')).toBeTruthy(); // the holiday helpers while Beemy works
-  await act(async () => { fireEvent.changeText(screen.getByTestId('home-give'), 'Hediye bak'); });
-  await act(async () => { fireEvent(screen.getByTestId('home-give'), 'submitEditing'); });
-  expect(screen.getByText('Araştırıyorum: Hediye bak')).toBeTruthy();
-  expect(screen.getByTestId('home-tab-subscription')).toBeTruthy();
+  expect(screen.getByText('Sevgiline günaydın yazdım')).toBeTruthy();
+  expect(screen.getByText('İş Beemy’n')).toBeTruthy();
+  expect(screen.getByText('Kişisel Beemy’n')).toBeTruthy();
+  expect(screen.queryByTestId('home-job-delivery-done')).toBeNull(); // the fourth is on the done list
   await fireEvent.press(screen.getByTestId('home-undo-subscription'));
   expect(screen.getByTestId('home-job-subscription-undone')).toBeTruthy();
 });

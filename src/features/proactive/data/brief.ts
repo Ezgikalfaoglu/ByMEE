@@ -15,7 +15,7 @@ import { readMandate, setMandate, subscribeAgent } from './vacation';
 type Bi = { en: string; tr: string };
 const B = (en: string, tr: string): Bi => ({ en, tr });
 
-export type PermId = 'holiday' | 'meetings' | 'subscriptions' | 'deliveries';
+export type PermId = 'holiday' | 'meetings' | 'subscriptions' | 'deliveries' | 'messages';
 export type Perm = { id: PermId; icon: keyof typeof Ionicons.glyphMap; title: Bi; limit: Bi };
 
 export const PERMS: Perm[] = [
@@ -23,6 +23,7 @@ export const PERMS: Perm[] = [
   { id: 'meetings', icon: 'calendar-outline', title: B('Move clashing meetings', 'Çakışan toplantıyı kaydırmak'), limit: B('Work meetings only; I tell everyone', 'Yalnızca iş toplantıları; herkese haber veririm') },
   { id: 'subscriptions', icon: 'card-outline', title: B('Cancel unused subscriptions', 'Kullanılmayan aboneliği iptal'), limit: B('Unused for 3 months, ends at the period end', '3 aydır kullanılmayan; dönem sonunda biter') },
   { id: 'deliveries', icon: 'cube-outline', title: B('Chase late deliveries', 'Geciken kargoyu takip'), limit: B('Write to the seller; no refunds or returns', 'Satıcıya yazarım; iade ya da para işi yok') },
+  { id: 'messages', icon: 'heart-outline', title: B('Small notes to your people', 'Sevdiklerine küçük mesajlar'), limit: B('Only the kinds of notes you OK’d, like good morning', 'Yalnızca onayladığın türden; günaydın gibi') },
 ];
 
 /** What Beemy never does on its own, whatever the limits say. */
@@ -33,8 +34,19 @@ export const ALWAYS_ASKS: Bi[] = [
   B('Sharing your details with someone new', 'Bilgilerini yeni biriyle paylaşmak'),
 ];
 
+/** Which of Beemy's helpers did it (22 Dec, Ezgi): each part of your life has its own little Beemy and colour. */
+export type Helper = 'love' | 'work' | 'personal' | 'shopping' | 'travel';
+export const HELPERS: Record<Helper, { name: Bi; color: 'pink' | 'coral' | 'green' | 'violet' | 'blue' }> = {
+  love: { name: B('Love Beemy', 'Aşk Beemy’n'), color: 'pink' },
+  work: { name: B('Work Beemy', 'İş Beemy’n'), color: 'coral' },
+  personal: { name: B('Personal Beemy', 'Kişisel Beemy’n'), color: 'green' },
+  shopping: { name: B('Shopping Beemy', 'Alışveriş Beemy’n'), color: 'violet' },
+  travel: { name: B('Travel Beemy', 'Tatil Beemy’n'), color: 'blue' },
+};
+
 export type BriefItem = {
   id: string;
+  helper: Helper;
   perm: Exclude<PermId, 'holiday'>;
   icon: keyof typeof Ionicons.glyphMap;
   /** One short line on Home once it is done. */
@@ -50,7 +62,19 @@ export type BriefItem = {
 
 export const ITEMS: BriefItem[] = [
   {
+    id: 'love',
+    helper: 'love',
+    perm: 'messages',
+    icon: 'heart-outline',
+    done: B('Sent your love a good morning', 'Sevgiline günaydın yazdım'),
+    chip: B('Good morning sent', 'Günaydın gitti'),
+    ask: B('Send your love a good morning?', 'Sevgiline günaydın yazayım mı?'),
+    said: B('sent your love a good morning, the way you usually do', 'sevgiline her sabahki gibi günaydın yazdım'),
+    minutes: 2,
+  },
+  {
     id: 'meeting',
+    helper: 'work',
     perm: 'meetings',
     icon: 'calendar-outline',
     done: B('Moved Tuesday’s team meeting to 11:30', 'Salı toplantını 11:30’a aldım'),
@@ -61,6 +85,7 @@ export const ITEMS: BriefItem[] = [
   },
   {
     id: 'subscription',
+    helper: 'personal',
     perm: 'subscriptions',
     icon: 'card-outline',
     done: B('Cancelled a music plan you have not used in 3 months', '3 aydır açmadığın müzik aboneliğini iptal ettim'),
@@ -71,6 +96,7 @@ export const ITEMS: BriefItem[] = [
   },
   {
     id: 'delivery',
+    helper: 'shopping',
     perm: 'deliveries',
     icon: 'cube-outline',
     done: B('Your parcel was late; it comes on Thursday now', 'Kargon gecikmişti; satıcıya yazdım, Perşembe geliyor'),
@@ -83,7 +109,7 @@ export const ITEMS: BriefItem[] = [
 
 export type ItemStatus = 'done' | 'asks' | 'undone' | 'skipped';
 type Store = { perms: Record<Exclude<PermId, 'holiday'>, boolean>; undone: string[]; approved: string[]; skipped: string[]; tasks: string[] };
-const fresh = (): Store => ({ perms: { meetings: true, subscriptions: true, deliveries: true }, undone: [], approved: [], skipped: [], tasks: [] });
+const fresh = (): Store => ({ perms: { meetings: true, subscriptions: true, deliveries: true, messages: true }, undone: [], approved: [], skipped: [], tasks: [] });
 let store: Store = fresh();
 let snapshot = { ...store, holiday: readMandate().on };
 const listeners = new Set<() => void>();

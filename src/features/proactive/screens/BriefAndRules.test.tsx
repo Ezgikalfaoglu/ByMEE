@@ -40,10 +40,10 @@ it('v2 · Home brief: what Beemy did while you were away, one line each, and eac
   await restartVacationAgent({ instant: true });
   await render(wrap(<BriefCard agent={readAgent()} tr />));
   expect(screen.getByText('Salı toplantını 11:30’a aldım')).toBeTruthy();
-  expect(screen.getByText('~2 sa 15 dk kazandın')).toBeTruthy(); // 15 + 10 + 20 + 90 for the holiday
+  expect(screen.getByText('~2 sa 17 dk kazandın')).toBeTruthy(); // 2 + 15 + 10 + 20 + 90 for the holiday
   await fireEvent.press(screen.getByTestId('brief-undo-subscription'));
   expect(screen.getByTestId('brief-subscription-undone')).toBeTruthy();
-  expect(doneItems().map((i) => i.id)).toEqual(['meeting', 'delivery']);
+  expect(doneItems().map((i) => i.id)).toEqual(['love', 'meeting', 'delivery']);
   await fireEvent.press(screen.getByTestId('brief-rules'));
   expect(mockPush).toHaveBeenCalledWith('/plan/rules');
 });
@@ -78,7 +78,7 @@ it('v2 · Home card after an auto booking: says it was inside your limits, with 
 it('v2 · Beemy tells the brief the way a person would', async () => {
   await restartVacationAgent({ instant: true });
   const line = briefLine(readAgent(), true, 'Günaydın Elif');
-  expect(line.startsWith('Günaydın Elif. Sen yokken üç iş hallettim: Salı toplantın dersinle çakışıyordu')).toBe(true);
+  expect(line.startsWith('Günaydın Elif. Sen yokken dört iş hallettim: sevgiline her sabahki gibi günaydın yazdım, Salı toplantın dersinle çakışıyordu')).toBe(true);
   expect(line).toContain('Haziran tatilini senin sınırlarının içinde rezerve ettim: Mavi Koy Butik Otel, Kaş, toplam 12.200 lira.');
   expect(line).toContain('İstemezsen');
 });
