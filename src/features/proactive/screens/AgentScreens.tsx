@@ -1,32 +1,36 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useToast } from '@/components';
 import { PhotoGallery } from '@/features/assistant/components/PhotoGallery';
 import { useApp } from '@/features/start-profile/app-context';
-import { C, Label, Page } from '@/features/start-profile/components/ScreenParts';
+import { C, Label } from '@/features/start-profile/components/ScreenParts';
 import { formatMoney } from '@/utils/formatMoney';
 import { ListenButton, LiveDot, StepRow, UndoBooking, s as parts } from '../components/AgentParts';
-import { ALWAYS_ASKS, PERMS, permOn, resetBrief, setPerm, useBrief } from '../data/brief';
-import { TalkingBeemy } from '../components/TalkingBeemy';
-import { agentLine } from '../speech';
+import { addTask, ALWAYS_ASKS, PERMS, permOn, resetBrief, setPerm, useBrief } from '../data/brief';
+import { GiveBar, SIDE, SideStage, T as ST, type Pose } from '../components/SideStage';
+import { agentLine, say } from '../speech';
 import { bookHoliday, cancelDay, checksFor, hotelById, LEAVE, priceNow, ranking, restartVacationAgent, syncBooking, VACATION_TASK_ID, type Hotel } from '../data/vacation';
 import { useAgent } from '../useAgent';
 
-function Hero({ title, heading, sub, listen }: { title: string; heading: string; sub: string; listen?: string }) {
+/**
+ * v5 (21 Dec): the holiday screens use the same left-to-right layout as Home, with a narrower Beemy
+ * so the hotel has room. The heading Beemy says sits at the top of the right side; where it makes
+ * sense you can type a change for Beemy right there.
+ */
+function Shell({ title, heading, sub, listen, pose = 'home', give, children }: { title: string; heading: string; sub?: string; listen?: string; pose?: Pose; give?: { placeholder: string; onGive: (t: string) => void }; children: React.ReactNode }) {
   const { language } = useApp();
+  const tr = language === 'tr';
   return (
-    <View style={st.hero}>
-      <Pressable accessibilityRole="button" accessibilityLabel={language === 'tr' ? 'Geri' : 'Back'} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home' as Href))} style={st.back}>
-        <Ionicons name="chevron-back" size={20} color={C.white} />
-      </Pressable>
-      <Label color={C.soft} size={14}>{title}</Label>
-      <Label color={C.white} size={27} weight="700" style={{ maxWidth: 230 }}>{heading}</Label>
-      <Label color={C.soft} size={14} style={{ maxWidth: 220 }}>{sub}</Label>
-      <TalkingBeemy mood="home" width={140} style={st.mascot} />
-      {listen ? <View style={{ marginTop: 10 }}><ListenButton text={listen} tr={language === 'tr'} light /></View> : null}
-    </View>
+    <SideStage side={112} back label={title} pose={pose} onBeemy={listen ? () => void say(listen, tr) : undefined} bottom={give ? <GiveBar placeholder={give.placeholder} onGive={give.onGive} testID="agent-give" /> : undefined}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={st.content}>
+        <ST f="bold" size={22} lh={1.2} color={SIDE.night}>{heading}</ST>
+        {sub ? <ST f="medium" size={13} color={SIDE.sub}>{sub}</ST> : null}
+        {listen ? <View><ListenButton text={listen} tr={tr} /></View> : null}
+        {children}
+      </ScrollView>
+    </SideStage>
   );
 }
 
@@ -34,16 +38,17 @@ function Hero({ title, heading, sub, listen }: { title: string; heading: string;
 export function AgentActivityScreen() {
   const { language } = useApp();
   const tr = language === 'tr';
+  const toast = useToast();
   const agent = useAgent();
   const steps = [...agent.steps].reverse();
   return (
-    <Page>
-      <Hero
-        title={tr ? 'Haziran tatilin' : 'Your June holiday'}
-        heading={agent.phase === 'working' ? (tr ? 'Arka planda çalışıyorum' : 'Working in the background') : tr ? 'Gerisini ben hallettim' : 'I did the groundwork'}
-        sub={tr ? 'Sana sormadan yaptıklarım. Sınırlarının dışındaki her şey sana gelir.' : 'What I did without asking you. Anything outside your limits comes to you.'}
-      />
-      <View style={st.content}>
+    <Shell
+      title={tr ? 'Haziran tatilin' : 'Your June holiday'}
+      heading={agent.phase === 'working' ? (tr ? 'Arka planda çalışıyorum' : 'Working in the background') : tr ? 'Gerisini ben hallettim' : 'I did the groundwork'}
+      sub={tr ? 'Sana sormadan yaptıklarım. Sınırlarının dışındaki her şey sana gelir.' : 'What I did without asking you. Anything outside your limits comes to you.'}
+      pose={agent.phase === 'working' ? 'research' : 'home'}
+      give={{ placeholder: tr ? 'Eklemek istediğin bir şey var mı?' : 'Anything to add?', onGive: (t) => { addTask(tr ? `Tatil: ${t}` : `Holiday: ${t}`); toast(tr ? 'Tamam, bunu da hesaba katıyorum.' : 'OK, I’ll take that into account.'); } }}
+    >
         {agent.phase === 'working' ? (
           <View style={[parts.card, { backgroundColor: C.lavender }]} testID="agent-now">
             <View style={parts.pill}><LiveDot /><Label color={C.night} size={12} weight="700">{tr ? 'Şu an' : 'Now'}</Label></View>
@@ -60,8 +65,7 @@ export function AgentActivityScreen() {
         <Pressable accessibilityRole="button" onPress={() => { resetBrief(); void restartVacationAgent(); }} style={st.link}>
           <Label color={C.muted} size={13} center>{tr ? 'Demoyu baştan başlat' : 'Start the demo again'}</Label>
         </Pressable>
-      </View>
-    </Page>
+    </Shell>
   );
 }
 
@@ -133,10 +137,9 @@ export function AgentDecisionScreen() {
 
   if (agent.phase === 'working') {
     return (
-      <Page>
-        <Hero title={tr ? 'Haziran tatilin' : 'Your June holiday'} heading={tr ? 'Henüz hazır değil' : 'Not ready yet'} sub={tr ? 'Araştırmayı bitirince tek kararla geleceğim.' : 'I will come back with one choice when I am done.'} />
-        <View style={st.content}><ActivityIndicator color={C.night} /></View>
-      </Page>
+      <Shell title={tr ? 'Haziran tatilin' : 'Your June holiday'} heading={tr ? 'Henüz hazır değil' : 'Not ready yet'} sub={tr ? 'Araştırmayı bitirince tek kararla geleceğim.' : 'I will come back with one choice when I am done.'} pose="research">
+        <ActivityIndicator color={C.night} />
+      </Shell>
     );
   }
 
@@ -152,14 +155,13 @@ export function AgentDecisionScreen() {
   };
 
   return (
-    <Page>
-      <Hero
-        title={tr ? 'Senden tek bir karar' : 'One decision for you'}
-        heading={booked ? (tr ? 'Tatilin hazır' : 'Your holiday is set') : tr ? 'Bunu sana uygun buldum' : 'I found this for you'}
-        sub={booked ? (tr ? 'Rezerve ettim, takvimine ekledim.' : 'Booked and added to your calendar.') : tr ? 'Neden uygun olduğunu dinle.' : 'Listen to why it fits you.'}
-        listen={agentLine(agent, tr)}
-      />
-      <View style={st.content}>
+    <Shell
+      title={tr ? 'Senden tek bir karar' : 'One decision for you'}
+      heading={booked ? (tr ? 'Tatilin hazır' : 'Your holiday is set') : tr ? 'Bunu sana uygun buldum' : 'I found this for you'}
+      sub={booked ? (tr ? 'Rezerve ettim, takvimine ekledim.' : 'Booked and added to your calendar.') : tr ? 'Neden uygun olduğunu dinle.' : 'Listen to why it fits you.'}
+      listen={agentLine(agent, tr)}
+      give={booked ? undefined : { placeholder: tr ? 'Başka bir isteğin varsa yaz…' : 'Want something else? Type it…', onGive: (t) => { addTask(tr ? `Tatil: ${t}` : `Holiday: ${t}`); toast(tr ? 'Tamam, buna göre yeniden bakıyorum.' : 'OK, I’ll look again with that in mind.'); } }}
+    >
         <HotelCard h={booked ?? pick} tr={tr} primary detailed={details} />
         {booked ? (
           <View style={[parts.card, { backgroundColor: '#E4F6EF' }]} testID="decision-booked">
@@ -196,8 +198,7 @@ export function AgentDecisionScreen() {
             </Pressable>
           </>
         ) : null}
-      </View>
-    </Page>
+    </Shell>
   );
 }
 
@@ -211,13 +212,11 @@ export function RulesScreen() {
   useBrief();
   const toast = useToast();
   return (
-    <Page>
-      <Hero
-        title={tr ? 'Yetkilerin' : 'Your limits'}
-        heading={tr ? 'Bunları sana sormadan yaparım' : 'I do these without asking'}
-        sub={tr ? 'Her birini bir kez ayarlarsın. Yaptığım her şeyi geri alabilirsin.' : 'You set each one once. You can undo anything I do.'}
-      />
-      <View style={st.content}>
+    <Shell
+      title={tr ? 'Yetkilerin' : 'Your limits'}
+      heading={tr ? 'Bunları sana sormadan yaparım' : 'I do these without asking'}
+      sub={tr ? 'Her birini bir kez ayarlarsın. Yaptığım her şeyi geri alabilirsin.' : 'You set each one once. You can undo anything I do.'}
+    >
         <View style={st.card}>
           {PERMS.map((p, i) => (
             <View key={p.id} style={[st.permRow, i > 0 && st.permLine]} testID={`perm-${p.id}`}>
@@ -249,8 +248,7 @@ export function RulesScreen() {
           ))}
         </View>
         <Label color={C.muted} size={12} center>{tr ? 'Tatil yetkisini değiştirirsen bir sonraki planda geçerli olur.' : 'A change to the holiday limit applies from the next plan.'}</Label>
-      </View>
-    </Page>
+    </Shell>
   );
 }
 
@@ -260,8 +258,8 @@ const st = StyleSheet.create({
   hero: { minHeight: 300, backgroundColor: C.night, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingTop: 64, paddingHorizontal: 24, paddingBottom: 28, gap: 6 },
   back: { position: 'absolute', top: 16, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   mascot: { position: 'absolute', right: 4, bottom: 12 },
-  content: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32, gap: 12 },
-  card: { backgroundColor: C.white, borderRadius: 26, padding: 18, gap: 10 },
+  content: { paddingBottom: 24, gap: 12 },
+  card: { backgroundColor: SIDE.soft, borderRadius: 22, padding: 14, gap: 10 },
   checks: { gap: 8, marginTop: 4 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },

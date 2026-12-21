@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components';
 import { useApp } from '@/features/start-profile/app-context';
@@ -9,8 +9,9 @@ import { C } from '@/features/start-profile/components/ScreenParts';
 import { firstName, greeting, useProfile } from '@/features/start-profile/lib/greeting';
 import { fonts } from '@/theme/typography';
 import { formatMoney } from '@/utils/formatMoney';
+import { Btn, Check, GiveBar, SIDE, SideStage, T as ST } from '../components/SideStage';
 import { TalkingBeemy } from '../components/TalkingBeemy';
-import { addTask, approveItem, askingItems, doneItems, ITEMS, itemStatus, skipItem, undoItem, useBrief } from '../data/brief';
+import { addTask, approveItem, askingItems, doneItems, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
 import { bookHoliday, BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, VACATION_TASK_ID, type AgentState } from '../data/vacation';
 import { briefLine, inPlace, say } from '../speech';
 import { useAgent } from '../useAgent';
@@ -74,26 +75,10 @@ export function homeHeadline(agent: AgentState, tr: boolean): string {
 const LAV = '#EEEBFF';
 const VIOLET = '#7C5CFA';
 
-/** A chunky, pressable "toy" button (the companion style the team picked on 21 Dec). */
-function Toy({ label, onPress, kind = 'main', id }: { label: string; onPress: () => void; kind?: 'main' | 'soft'; id?: string }) {
-  const main = kind === 'main';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      testID={id}
-      style={({ pressed }) => [st.toy, main ? st.toyMain : st.toySoft, pressed && { borderBottomWidth: 2, transform: [{ translateY: 3 }] }]}
-    >
-      <T f="display" size={18} color={main ? C.white : VIOLET} lh={1.2}>{label}</T>
-    </Pressable>
-  );
-}
-
 /**
- * 09 · Home, v4 (21 Dec, the "companion" style the team picked from the Figma AI tries): one calm
- * colour, Beemy in the middle, one headline, one card with the one thing that needs you, chunky
- * buttons. Tap Beemy and it tells you the rest. "4 done" opens what it did. No chat: the box at the
- * bottom hands Beemy a new job.
+ * 09 · Home, v5 (21 Dec, Ezgi's sketch, approved): Beemy big on the left, cut off by the screen edge,
+ * saying one sentence; slide the handle to show more or less of it. On the right: what it did, then
+ * the one thing that needs you. The box at the bottom hands Beemy a new job (not a chat).
  */
 export function StageHome({ footer }: { footer?: React.ReactNode }) {
   const { language } = useApp();
@@ -101,10 +86,7 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
   const toast = useToast();
   const agent = useAgent();
   const brief = useBrief();
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const hello = useHello(tr);
-  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const spoken = useRef<string | null>(null);
   useEffect(() => {
@@ -115,11 +97,10 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
   }, [agent, tr, hello]);
 
   const h = hotelById(agent.bookedId) ?? hotelById(agent.pickId) ?? ranking().pick;
-  const done = doneItems().length + (agent.phase === 'booked' ? 1 : 0);
-  const mascot = Math.max(180, Math.min(width * 0.62, height * 0.29, 270));
+  const did = doneItems();
+  const done = did.length + (agent.phase === 'booked' ? 1 : 0);
   const until = cancelDay(h, tr ? 'tr' : 'en');
   const short = `${h.name.split(' ').slice(0, 2).join(' ')}, ${tr ? h.place.tr : h.place.en}`;
-  const photoUri = h.photos.find((p) => p.uri)?.uri;
 
   const book = async () => {
     setBusy(true);
@@ -131,95 +112,71 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
       setBusy(false);
     }
   };
-  const give = () => {
-    const t = draft.trim();
-    if (!t) return;
+  const give = (t: string) => {
     addTask(t);
-    setDraft('');
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
   };
   const lastTask = brief.tasks[brief.tasks.length - 1];
 
   return (
-    <View style={[st.home, { paddingTop: insets.top + 26 }]} testID="stage">
-      <T f="display" size={34} color={NIGHT} lh={1.1} style={{ textAlign: 'center', paddingHorizontal: 24 }}>{homeHeadline(agent, tr)}</T>
-
-      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Beemy’yi dinle' : 'Listen to Beemy'} onPress={() => void say(briefLine(agent, tr, hello), tr)} style={{ alignItems: 'center', marginTop: 8 }} testID="stage-beemy">
-        <View style={[st.ring, { width: mascot, height: mascot, borderRadius: mascot / 2 }]}>
-          <TalkingBeemy mood="home" width={mascot * 0.84} style={{ marginTop: mascot * 0.06 }} />
-        </View>
-      </Pressable>
-
-      <View style={st.card} testID={`home-card-${agent.phase}`}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/done' as Href)} style={st.badge} testID="home-done">
-          <T f="roundHeavy" size={13} color={C.white} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</T>
+    <SideStage
+      testID="stage"
+      drag
+      pose={agent.phase === 'working' ? 'research' : 'home'}
+      label={tr ? 'Beemy' : 'Beemy'}
+      line={homeHeadline(agent, tr)}
+      onBeemy={() => void say(briefLine(agent, tr, hello), tr)}
+      bottom={<GiveBar placeholder={tr ? 'Beemy’ye bir iş ver…' : 'Give Beemy a job…'} onGive={give} testID="home-give" />}
+    >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/done' as Href)} style={st.doneHead} testID="home-done">
+          <ST f="bold" size={13} color={SIDE.sub}>{tr ? 'Yaptıklarım' : 'What I did'}</ST>
+          <View style={st.count}><ST f="bold" size={12} color={SIDE.night} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</ST></View>
         </Pressable>
-        {agent.phase === 'working' ? (
-          <>
-            <View style={st.cardRow}>
-              <View style={st.thumb}><Ionicons name="airplane" size={30} color={C.white} /></View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <T f="display" size={21} lh={1.1}>{tr ? 'Haziran tatili' : 'June holiday'}</T>
-                <T f="round" size={14} color={SUB}>{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</T>
-                <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
-              </View>
-            </View>
-            <View style={st.toys}><Toy kind="soft" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" /></View>
-          </>
-        ) : (
-          <>
-            <View style={st.cardRow}>
-              <View style={st.thumb}>{photoUri ? <Image source={{ uri: photoUri }} style={st.thumbImg} accessibilityIgnoresInvertColors /> : <Ionicons name="image" size={30} color={C.white} />}</View>
-              <View style={{ flex: 1, gap: 6 }}>
-                <T f="display" size={21} lh={1.1}>{short}</T>
-                <View style={st.meta}><Ionicons name="calendar-outline" size={17} color={VIOLET} /><T f="round" size={15} color={SUB}>{tr ? '14–18 Haziran' : '14–18 June'}</T></View>
-                <View style={st.meta}><View style={st.lira}><T f="roundHeavy" size={11} color={C.white} lh={1}>₺</T></View><T f="round" size={15} color={SUB}>{formatMoney(priceNow(h))}</T></View>
-              </View>
-            </View>
-            {agent.phase === 'booked' && agent.auto && until ? <T f="round" size={13} color={SUB}>{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</T> : null}
-            <View style={st.toys}>
+        {did.slice(0, 3).map((i) => (
+          <View key={i.id} style={st.didRow}>
+            <Check />
+            <ST f="bold" size={14} style={{ flex: 1 }}>{tr ? i.done.tr : i.done.en}</ST>
+          </View>
+        ))}
+
+        <ST f="bold" size={13} color={SIDE.sub} style={{ marginTop: 10 }}>{agent.phase === 'working' ? (tr ? 'Şu an' : 'Right now') : agent.phase === 'booked' ? (tr ? 'Tatilin' : 'Your holiday') : tr ? 'Senin sıran' : 'Your turn'}</ST>
+        <View style={st.turn} testID={`home-card-${agent.phase}`}>
+          {agent.phase === 'working' ? (
+            <>
+              <ST f="bold" size={16} color={C.white}>{tr ? 'Haziran tatili' : 'June holiday'}</ST>
+              <ST f="medium" size={13} color="#C9C3F5">{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</ST>
+              <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
+              <Btn kind="white" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" />
+            </>
+          ) : (
+            <>
+              <ST f="bold" size={16} color={C.white}>{short}</ST>
+              <ST f="medium" size={13} color="#C9C3F5">{`${tr ? '14–18 Haz' : '14–18 Jun'} · ${formatMoney(priceNow(h))}`}</ST>
+              {agent.phase === 'booked' && agent.auto && until ? <ST f="medium" size={13} color="#E4DEFF">{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</ST> : null}
               {agent.phase === 'ready' ? (
                 <>
-                  <Toy label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" />
-                  <Toy kind="soft" label={tr ? 'Başka' : 'Other'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
+                  <Btn kind="white" label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" disabled={busy} />
+                  <Btn kind="ghost" label={tr ? 'Başka seçenek' : 'Other option'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
                 </>
               ) : agent.phase === 'waiting_payment' ? (
-                <Toy label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
+                <Btn kind="white" label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
               ) : agent.auto ? (
                 <>
-                  <Toy label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
-                  <Toy kind="soft" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
+                  <Btn kind="white" label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
+                  <Btn kind="ghost" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
                 </>
               ) : (
-                <Toy kind="soft" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
+                <Btn kind="white" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
               )}
-            </View>
-          </>
-        )}
-      </View>
-
-      <View style={{ marginTop: 'auto', paddingHorizontal: 20, paddingBottom: 14, gap: 10 }}>
-        {lastTask ? <T f="round" size={14} color={SUB} style={{ textAlign: 'center' }}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</T> : null}
-        <View style={st.give}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            onSubmitEditing={give}
-            returnKeyType="send"
-            placeholder={tr ? 'Beemy’ye bir iş ver' : 'Give Beemy a job'}
-            placeholderTextColor="#9C95CF"
-            accessibilityLabel={tr ? 'Beemy’ye bir iş ver' : 'Give Beemy a job'}
-            style={st.giveInput}
-            testID="home-give"
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel={draft.trim() ? (tr ? 'Gönder' : 'Send') : tr ? 'Sesli söyle' : 'Say it'} onPress={() => (draft.trim() ? give() : router.push('/voice' as Href))} style={st.giveMic}>
-            <Ionicons name={draft.trim() ? 'arrow-up' : 'mic'} size={22} color={C.white} />
-          </Pressable>
+            </>
+          )}
         </View>
+        {lastTask ? <ST f="medium" size={13} color={SIDE.sub}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</ST> : null}
         {footer}
-      </View>
-    </View>
+      </ScrollView>
+    </SideStage>
   );
 }
 
@@ -360,14 +317,15 @@ const st = StyleSheet.create({
   lira: { width: 18, height: 18, borderRadius: 9, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 8, borderRadius: 4, backgroundColor: LAV, overflow: 'hidden', marginTop: 4 },
   barFill: { height: 8, borderRadius: 4, backgroundColor: VIOLET },
-  toys: { flexDirection: 'row', gap: 10 },
-  toy: { flex: 1, height: 54, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5 },
-  toyMain: { backgroundColor: NIGHT, borderBottomColor: '#17134A' },
-  toySoft: { backgroundColor: C.white, borderWidth: 2, borderColor: VIOLET, borderBottomColor: VIOLET },
   give: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: LAV, borderRadius: 30, paddingLeft: 20, paddingRight: 6, height: 60 },
   giveInput: { flex: 1, fontFamily: fonts.round, fontSize: 16, color: INK },
   giveMic: { width: 48, height: 48, borderRadius: 24, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' },
   stage: { flex: 1, backgroundColor: NIGHT },
+  doneHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  count: { backgroundColor: SIDE.soft, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  didRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  turn: { backgroundColor: SIDE.night, borderRadius: 20, padding: 14, gap: 6 },
+  tile: { flex: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24 },
   pill: { backgroundColor: '#ffffff1f', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   bubble: { marginTop: 18, marginHorizontal: 24, alignSelf: 'flex-start', maxWidth: 320, backgroundColor: C.white, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 16 },
@@ -395,49 +353,48 @@ const st = StyleSheet.create({
   input: { flex: 1, height: 52, borderRadius: 26, backgroundColor: C.white, borderWidth: 2, borderColor: '#EEEBFF', paddingHorizontal: 18, fontFamily: fonts.roundText, fontSize: 16, color: INK },
 });
 
-/** "4 done" on Home: what Beemy did on its own, each with Undo, and your limits. Same calm colour. */
+/** "4 done" on Home (v5): Beemy on the left says how many; on the right what it did, each with Undo. */
 export function DoneScreen() {
   const { language } = useApp();
   const tr = language === 'tr';
   const toast = useToast();
   const agent = useAgent();
   useBrief();
-  const insets = useSafeAreaInsets();
   const h = hotelById(agent.bookedId);
   const rows = ITEMS.filter((i) => itemStatus(i) !== 'skipped');
+  const n = doneItems().length + (agent.phase === 'booked' ? 1 : 0);
+  const mins = minutesSaved(agent.phase === 'booked');
   return (
-    <View style={[st.home, { paddingTop: insets.top + 12, paddingHorizontal: 20 }]} testID="done">
-      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri' : 'Back'} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home' as Href))} style={[st.back, { backgroundColor: C.white }]}>
-        <Ionicons name="chevron-back" size={22} color={NIGHT} />
-      </Pressable>
-      <T f="display" size={32} color={NIGHT} lh={1.1} style={{ marginTop: 14 }}>{tr ? 'Yaptıklarım' : 'What I did'}</T>
-      <View style={[st.card, { marginHorizontal: 0, marginTop: 16, gap: 0, paddingVertical: 6 }]}>
+    <SideStage testID="done" side={140} back label={tr ? 'Bu hafta' : 'This week'} line={tr ? `${n} iş bitti.` : `${n} done.`}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={[st.tile, { backgroundColor: SIDE.night }]}><ST f="semibold" size={12} color="#C9C3F5">{tr ? 'Kazandığın' : 'You saved'}</ST><ST f="bold" size={19} color={C.white}>{`${mins} ${tr ? 'dk' : 'min'}`}</ST></View>
+          <View style={[st.tile, { backgroundColor: SIDE.soft }]}><ST f="semibold" size={12} color={SIDE.sub}>{tr ? 'Biten' : 'Done'}</ST><ST f="bold" size={19}>{tr ? `${n} iş` : `${n}`}</ST></View>
+        </View>
         {agent.phase === 'booked' && h ? (
-          <View style={st.item}>
-            <Ionicons name="airplane" size={18} color={VIOLET} />
-            <T f="round" size={15} style={{ flex: 1 }}>{tr ? `${h.name} ayrıldı` : `${h.name} booked`}</T>
+          <View style={st.didRow}>
+            <Check />
+            <ST f="bold" size={14} style={{ flex: 1 }}>{tr ? `${h.name} ayrıldı` : `${h.name} booked`}</ST>
           </View>
         ) : null}
         {rows.map((i) => {
           const s = itemStatus(i);
           return (
-            <View key={i.id} style={[st.item, { borderTopWidth: 1, borderTopColor: LAV }]} testID={`done-${i.id}-${s}`}>
-              <Ionicons name={s === 'done' ? 'checkmark' : s === 'undone' ? 'arrow-undo-outline' : 'help'} size={18} color={s === 'done' ? '#067647' : s === 'undone' ? C.muted : C.amber} />
-              <T f="round" size={15} color={s === 'undone' ? C.muted : INK} style={{ flex: 1 }}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</T>
+            <View key={i.id} style={st.didRow} testID={`done-${i.id}-${s}`}>
+              {s === 'done' ? <Check /> : <Ionicons name={s === 'undone' ? 'arrow-undo-outline' : 'help-circle-outline'} size={20} color={s === 'undone' ? C.muted : C.amber} />}
+              <ST f="bold" size={14} color={s === 'undone' ? C.muted : SIDE.ink} style={{ flex: 1 }}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</ST>
               {s === 'done' ? (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} testID={`done-undo-${i.id}`}>
-                  <T f="roundHeavy" size={13} color={VIOLET}>{tr ? 'Geri al' : 'Undo'}</T>
+                  <ST f="bold" size={12} color={SIDE.violet}>{tr ? 'Geri al' : 'Undo'}</ST>
                 </Pressable>
               ) : s === 'asks' ? (
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => approveItem(i.id)}><T f="roundHeavy" size={13} color={VIOLET}>{tr ? 'Yap' : 'Do it'}</T></Pressable>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => approveItem(i.id)}><ST f="bold" size={12} color={SIDE.violet}>{tr ? 'Yap' : 'Do it'}</ST></Pressable>
               ) : null}
             </View>
           );
         })}
-      </View>
-      <View style={[st.toys, { marginTop: 18 }]}>
-        <Toy kind="soft" label={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} id="done-limits" />
-      </View>
-    </View>
+        <View style={{ marginTop: 8 }}><Btn kind="soft" label={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} id="done-limits" /></View>
+      </ScrollView>
+    </SideStage>
   );
 }
