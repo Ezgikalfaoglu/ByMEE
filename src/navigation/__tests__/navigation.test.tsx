@@ -19,6 +19,7 @@ const routes = {
   '(tabs)/_layout': TabsLayout,
   '(tabs)/home/index': Placeholder('Home'),
   '(tabs)/tasks/index': Placeholder('My tasks'),
+  '(tabs)/memory/index': Placeholder('Memory'),
   '(tabs)/log/index': Placeholder('Activity log'),
   '(tabs)/profile/index': Placeholder('Profile'),
 };
@@ -53,9 +54,11 @@ describe('Navigation shell (BM-006)', () => {
     await markSetupCompleted();
     await renderApp('en');
     await waitFor(() => expect(screen.getByText('Home screen')).toBeTruthy());
-    for (const label of ['Home', 'Tasks', 'Log', 'Profile']) {
+    for (const label of ['Home', 'Tasks', 'Memory']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
+    // v5.4: Log and Profile are no longer tabs (their content lives on the Tasks cards and in Memory).
+    for (const label of ['Log', 'Profile']) expect(screen.queryByText(label)).toBeNull();
   });
 
   it('Given the app is in Turkish, when the tabs show, then the tab labels are in Turkish', async () => {
@@ -63,8 +66,9 @@ describe('Navigation shell (BM-006)', () => {
     await setAppLanguage('tr');
     await renderApp('tr');
     await waitFor(() => expect(screen.getByText('Home screen')).toBeTruthy());
-    for (const label of ['Ana sayfa', 'Görevler', 'Kayıtlar', 'Profil']) {
+    for (const label of ['Ana sayfa', 'Görevler', 'Hafıza']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
+    for (const label of ['Kayıtlar', 'Profil']) expect(screen.queryByText(label)).toBeNull();
   });
 });

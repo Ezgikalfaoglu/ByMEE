@@ -158,6 +158,18 @@ export function addTask(text: string) {
 }
 export const readTasks = () => store.tasks;
 
+const HELPER_HINTS: [Helper, RegExp][] = [
+  ['travel', /^(tatil|holiday):|tatil|otel|uçak|uçuş|bilet|seyahat|holiday|hotel|flight|trip|travel/i],
+  ['love', /sevgil|aşk|can'?[ıa]|günaydın|iyi geceler|yıldönüm|hediye|çiçek|love|partner|boyfriend|girlfriend|anniversary|flowers?/i],
+  ['work', /toplantı|(^|\s)işe?(\s|$)|rapor|sunum|e-?posta|mail|ders|ödev|proje|hoca|meeting|report|slides|email|class|project|deadline/i],
+  ['shopping', /al\b|satın|sipariş|kargo|market|indirim|iade|buy|order|parcel|delivery|shop|return/i],
+];
+/** Which helper Beemy gives a new job to (by its words; anything else is personal). */
+export function guessHelper(text: string): Helper {
+  for (const [h, re] of HELPER_HINTS) if (re.test(text)) return h;
+  return 'personal';
+}
+
 export function resetBrief() {
   store = fresh();
   emit();

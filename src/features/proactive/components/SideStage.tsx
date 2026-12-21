@@ -16,8 +16,8 @@ import { TalkingBeemy } from './TalkingBeemy';
 
 export const SIDE = { bg: '#ECE8FF', ink: '#1B1530', sub: '#5F5A78', night: '#2A2470', violet: '#6A4BF0', line: '#D9D3F5', soft: '#F5F3FC', green: '#11845B', greenBg: '#DDF5EA' } as const;
 
-export function T({ children, style, f = 'semibold', size = 15, color = SIDE.ink, lh = 1.3 }: { children: React.ReactNode; style?: TextStyle; f?: keyof typeof fonts; size?: number; color?: string; lh?: number }) {
-  return <Text style={[{ fontFamily: fonts[f], fontSize: size, lineHeight: Math.round(size * lh), color }, style]}>{children}</Text>;
+export function T({ children, style, f = 'semibold', size = 15, color = SIDE.ink, lh = 1.3, lines }: { children: React.ReactNode; style?: TextStyle; f?: keyof typeof fonts; size?: number; color?: string; lh?: number; lines?: number }) {
+  return <Text numberOfLines={lines} style={[{ fontFamily: fonts[f], fontSize: size, lineHeight: Math.round(size * lh), color }, style]}>{children}</Text>;
 }
 
 export type Pose = 'home' | 'research';
@@ -196,9 +196,19 @@ export function Check() {
   );
 }
 
-export function Btn({ label, onPress, kind = 'dark', id, disabled }: { label: string; onPress: () => void; kind?: 'dark' | 'soft' | 'white' | 'ghost'; id?: string; disabled?: boolean }) {
+/**
+ * A button. With an icon it is just the icon in a circle (22 Dec: words like "Ekle" or "Öğret" on
+ * buttons felt silly); the label is still read out by screen readers.
+ */
+export function Btn({ label, onPress, kind = 'dark', id, disabled, icon, color }: { label: string; onPress: () => void; kind?: 'dark' | 'soft' | 'white' | 'ghost'; id?: string; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; color?: string }) {
   const bg = kind === 'dark' ? SIDE.night : kind === 'white' ? '#FFFFFF' : kind === 'ghost' ? '#FFFFFF1F' : '#F1EEFB';
-  const fg = kind === 'dark' || kind === 'ghost' ? '#FFFFFF' : SIDE.night;
+  const fg = color ?? (kind === 'dark' || kind === 'ghost' ? '#FFFFFF' : SIDE.night);
+  if (icon)
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} testID={id} hitSlop={6} style={({ pressed }) => [st.iconBtn, { backgroundColor: bg }, kind === 'ghost' && st.ghostRing, (pressed || disabled) && { opacity: 0.7, transform: [{ scale: 0.94 }] }]}>
+        <Ionicons name={icon} size={22} color={fg} />
+      </Pressable>
+    );
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} testID={id} style={({ pressed }) => [st.btn, { backgroundColor: bg }, (pressed || disabled) && { opacity: 0.8 }]}>
       <T f="bold" size={15} color={fg} lh={1.2} style={{ textAlign: 'center' }}>{label}</T>
@@ -222,6 +232,8 @@ const st = StyleSheet.create({
   giveInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: SIDE.ink },
   giveMic: { width: 48, height: 48, borderRadius: 24, backgroundColor: SIDE.violet, alignItems: 'center', justifyContent: 'center' },
   check: { width: 20, height: 20, borderRadius: 10, backgroundColor: SIDE.greenBg, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  iconBtn: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  ghostRing: { borderWidth: 1.5, borderColor: '#FFFFFF59' },
   btn: { minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
 });
 

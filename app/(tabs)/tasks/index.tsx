@@ -1,6 +1,6 @@
-import { MyTasksScreen } from '@/features/task-tools';
+import { HelpersScreen } from '@/features/proactive/screens/HelpersScreen';
 
-/** 20 · My tasks (BM-028, Eda). Figma frame: 20 · BM-028 · My tasks · Eda */
+/** 20 · Tasks, v5.4 (22 Dec): one coloured card per helper Beemy. The older list (BM-028, Eda) stays in task-tools. */
 export default function MyTasksRoute() {
-  return <MyTasksScreen />;
+  return <HelpersScreen />;
 }

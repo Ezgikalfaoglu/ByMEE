@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { speak, stopSpeaking } from '@/voice/speak';
+import { BEEMY_TONE, beemyVoice, forSpeech, sentences } from '@/voice/beemyVoice';
 import { askingItems, doneItems } from './data/brief';
 import { cancelDay, hotelById, LEAVE, priceNow, ranking, type AgentState } from './data/vacation';
 
@@ -109,20 +110,31 @@ export function useTalking() {
   );
 }
 
-/** Says it; never throws (a browser may refuse sound until the user taps once). */
+let turn = 0;
+/**
+ * Says it in Beemy's voice, a sentence at a time; never throws (a browser may refuse sound until the
+ * user taps once). A newer say() or quiet() ends the old one between sentences.
+ */
 export async function say(text: string, tr: boolean) {
+  const me = ++turn;
+  const language = tr ? 'tr' : 'en';
   try {
     await stopSpeaking();
     set(true, text);
-    await speak(text, { language: tr ? 'tr' : 'en', rate: 1.02 });
+    const voice = await beemyVoice(language);
+    for (const s of sentences(forSpeech(text, language))) {
+      if (me !== turn) return;
+      await speak(s, { language, voice, ...BEEMY_TONE[language] });
+    }
   } catch {
     // No sound: the caption is on screen anyway.
   } finally {
-    set(false);
+    if (me === turn) set(false);
   }
 }
 
 export async function quiet() {
+  turn++;
   try {
     await stopSpeaking();
   } finally {

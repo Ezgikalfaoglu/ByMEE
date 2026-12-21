@@ -94,12 +94,12 @@ function DidCard({ item, tr, toast }: { item: (typeof ITEMS)[number]; tr: boolea
       <ST f="bold" size={14} lh={1.3} color={s === 'undone' ? C.muted : SIDE.ink}>{s === 'asks' ? (tr ? item.ask.tr : item.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? item.done.tr : item.done.en}</ST>
       {s === 'done' ? (
         <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri al' : 'Undo'} hitSlop={10} onPress={() => { undoItem(item.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} style={st.didLink} testID={`home-undo-${item.id}`}>
-          <ST f="bold" size={12} color={c.ink}>{tr ? 'Geri al' : 'Undo'}</ST>
+          <Ionicons name="arrow-undo" size={18} color={c.ink} />
         </Pressable>
       ) : s === 'asks' ? (
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => approveItem(item.id)} style={st.didLink} testID={`home-yes-${item.id}`}><ST f="bold" size={12} color={c.ink}>{tr ? 'Yap' : 'Do it'}</ST></Pressable>
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => skipItem(item.id)} style={st.didLink} testID={`home-skip-${item.id}`}><ST f="bold" size={12} color={C.muted}>{tr ? 'Geç' : 'Skip'}</ST></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Yap' : 'Do it'} hitSlop={10} onPress={() => approveItem(item.id)} style={[st.didLink, { backgroundColor: c.main }]} testID={`home-yes-${item.id}`}><Ionicons name="checkmark" size={18} color="#FFFFFF" /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geç' : 'Skip'} hitSlop={10} onPress={() => skipItem(item.id)} style={st.didLink} testID={`home-skip-${item.id}`}><Ionicons name="close" size={18} color={C.muted} /></Pressable>
         </View>
       ) : null}
     </View>
@@ -202,7 +202,7 @@ export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; 
                 <ST f="bold" size={17} color={C.white}>{tr ? 'Haziran tatili' : 'June holiday'}</ST>
                 <ST f="medium" size={13} color="#FFFFFFD9">{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</ST>
                 <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
-                <Btn kind="white" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" />
+                <View style={st.icons}><Btn kind="white" icon="eye" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" /></View>
               </>
             ) : (
               <>
@@ -210,19 +210,19 @@ export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; 
                 <ST f="medium" size={13} color="#C9C3F5">{`${tr ? '14–18 Haz' : '14–18 Jun'} · ${formatMoney(priceNow(h))}`}</ST>
                 {agent.phase === 'booked' && agent.auto && until ? <ST f="medium" size={13} color="#E4DEFF">{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</ST> : null}
                 {agent.phase === 'ready' ? (
-                  <>
-                    <Btn kind="white" label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" disabled={busy} />
-                    <Btn kind="ghost" label={tr ? 'Başka seçenek' : 'Other option'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
-                  </>
+                  <View style={st.icons}>
+                    <Btn kind="white" icon="checkmark" label={tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" disabled={busy} />
+                    <Btn kind="ghost" icon="swap-horizontal" label={tr ? 'Başka seçenek' : 'Other option'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
+                  </View>
                 ) : agent.phase === 'waiting_payment' ? (
-                  <Btn kind="white" label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
+                  <View style={st.icons}><Btn kind="white" icon="lock-open" label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" /></View>
                 ) : agent.auto ? (
-                  <>
-                    <Btn kind="white" label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
-                    <Btn kind="ghost" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
-                  </>
+                  <View style={st.icons}>
+                    <Btn kind="white" icon="heart" color="#E0457B" label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
+                    <Btn kind="ghost" icon="arrow-undo" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
+                  </View>
                 ) : (
-                  <Btn kind="white" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
+                  <View style={st.icons}><Btn kind="white" icon="eye" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" /></View>
                 )}
               </>
             )}
@@ -390,7 +390,8 @@ const st = StyleSheet.create({
   did: { borderRadius: 18, padding: 12, gap: 6 },
   didTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   didFace: { width: 24, height: 24, borderRadius: 12 },
-  didLink: { alignSelf: 'flex-start', paddingVertical: 2 },
+  didLink: { alignSelf: 'flex-start', width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFFB3', alignItems: 'center', justifyContent: 'center' },
+  icons: { flexDirection: 'row', gap: 10, marginTop: 2 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10, marginBottom: 12 },
   tab: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
   jobIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
@@ -456,16 +457,16 @@ export function DoneScreen() {
               <Image source={MINI[HELPERS[i.helper].color].src} style={[st.didFace, s === 'undone' && { opacity: 0.4 }]} accessibilityIgnoresInvertColors />
               <ST f="bold" size={14} color={s === 'undone' ? C.muted : SIDE.ink} style={{ flex: 1 }}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</ST>
               {s === 'done' ? (
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} testID={`done-undo-${i.id}`}>
-                  <ST f="bold" size={12} color={SIDE.violet}>{tr ? 'Geri al' : 'Undo'}</ST>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri al' : 'Undo'} hitSlop={8} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} style={[st.didLink, { backgroundColor: SIDE.soft }]} testID={`done-undo-${i.id}`}>
+                  <Ionicons name="arrow-undo" size={17} color={SIDE.violet} />
                 </Pressable>
               ) : s === 'asks' ? (
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => approveItem(i.id)}><ST f="bold" size={12} color={SIDE.violet}>{tr ? 'Yap' : 'Do it'}</ST></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Yap' : 'Do it'} hitSlop={8} onPress={() => approveItem(i.id)} style={[st.didLink, { backgroundColor: SIDE.violet }]}><Ionicons name="checkmark" size={17} color="#FFFFFF" /></Pressable>
               ) : null}
             </View>
           );
         })}
-        <View style={{ marginTop: 8 }}><Btn kind="soft" label={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} id="done-limits" /></View>
+        <View style={{ marginTop: 8 }}><Btn kind="soft" icon="shield-checkmark-outline" label={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} id="done-limits" /></View>
       </ScrollView>
     </SideStage>
   );

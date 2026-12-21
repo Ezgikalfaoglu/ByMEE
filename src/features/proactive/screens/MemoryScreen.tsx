@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +8,8 @@ import { useApp } from '@/features/start-profile/app-context';
 import { firstName, useProfile } from '@/features/start-profile/lib/greeting';
 import { fonts } from '@/theme/typography';
 import { SIDE, T } from '../components/SideStage';
+import { doneItems, minutesSaved, useBrief } from '../data/brief';
+import { useAgent } from '../useAgent';
 import { editFact, forgetFact, loadMemory, REGION_ORDER, REGIONS, teachFact, useMemory, type Fact, type Rainbow, type Region } from '../data/memory';
 
 /**
@@ -26,10 +29,15 @@ const FACE: Record<Rainbow, number> = {
   indigo: require('../assets/rainbow-indigo.png'),
 };
 
-type Sheet = { kind: 'fact'; id: string } | { kind: 'region'; region: Region } | null;
+type Sheet = { kind: 'fact'; id: string } | { kind: 'region'; region: Region } | { kind: 'you' } | null;
 type P = { x: number; y: number };
 
 const HUB = 50;
+const hm = (min: number, tr: boolean) => {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? (tr ? `${h} sa${m ? ` ${m} dk` : ''}` : `${h} h${m ? ` ${m} min` : ''}`) : tr ? `${m} dk` : `${m} min`;
+};
 const NODE = 36;
 
 /** Where everything sits: regions on an oval around you, each thing fanned out on the outside of its region. */
@@ -70,6 +78,8 @@ export function MemoryScreen() {
   const { width, height } = useWindowDimensions();
   const profile = useProfile();
   const { facts } = useMemory();
+  useBrief();
+  const agent = useAgent();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [focus, setFocus] = useState<Region | null>(null);
   const [draft, setDraft] = useState('');
@@ -124,9 +134,9 @@ export function MemoryScreen() {
         {REGION_ORDER.map((r) => <Line key={`l-${r}`} a={c} b={hubs[r]} color={REGIONS[r].main + (focus === r ? 'AA' : '44')} w={focus === r ? 3 : 2} />)}
         {facts.map((f) => (nodes[f.id] ? <Line key={`lf-${f.id}`} a={hubs[f.region]} b={nodes[f.id]} color={REGIONS[f.region].main + (focus === f.region ? '99' : '33')} /> : null))}
 
-        <View style={[st.center, { left: c.x - 38, top: c.y - 38 }]} pointerEvents="none">
-          <Image source={FACE.violet} style={{ width: 76, height: 76, borderRadius: 38 }} accessibilityIgnoresInvertColors />
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={firstName(profile.name) || (tr ? 'Sen' : 'You')} onPress={() => { setSheet({ kind: 'you' }); setFocus(null); }} style={[st.center, { left: c.x - 38, top: c.y - 38 }]} testID="memory-you">
+          <Image source={FACE.violet} style={{ width: 68, height: 68, borderRadius: 34 }} accessibilityIgnoresInvertColors />
+        </Pressable>
         <View style={[st.centerTag, { left: c.x - 50, top: c.y + 40 }]} pointerEvents="none">
           <T f="bold" size={12} color={REGIONS.self.main} style={{ textAlign: 'center' }}>{firstName(profile.name) || (tr ? 'Sen' : 'You')}</T>
         </View>
@@ -186,11 +196,26 @@ export function MemoryScreen() {
               <T f="medium" size={13} color={SIDE.sub}>{tr ? `Nereden: ${L(fact.source)}` : `From: ${L(fact.source)}`}</T>
               <View style={st.row}>
                 {editing ? (
-                  <Pressable accessibilityRole="button" onPress={() => { editFact(fact.id, draft); setEditing(false); toast(tr ? 'Düzelttim.' : 'Fixed.'); }} style={[st.btn, { backgroundColor: SIDE.night }]} testID="memory-save"><T f="bold" size={15} color="#FFFFFF">{tr ? 'Kaydet' : 'Save'}</T></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Kaydet' : 'Save'} onPress={() => { editFact(fact.id, draft); setEditing(false); toast(tr ? 'Düzelttim.' : 'Fixed.'); }} style={[st.btn, { backgroundColor: SIDE.night }]} testID="memory-save"><Ionicons name="checkmark" size={24} color="#FFFFFF" /></Pressable>
                 ) : (
-                  <Pressable accessibilityRole="button" onPress={() => { setDraft(L(fact.value)); setEditing(true); }} style={[st.btn, { backgroundColor: SIDE.night }]} testID="memory-fix"><T f="bold" size={15} color="#FFFFFF">{tr ? 'Düzelt' : 'Fix it'}</T></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Düzelt' : 'Fix it'} onPress={() => { setDraft(L(fact.value)); setEditing(true); }} style={[st.btn, { backgroundColor: SIDE.night }]} testID="memory-fix"><Ionicons name="pencil" size={21} color="#FFFFFF" /></Pressable>
                 )}
-                <Pressable accessibilityRole="button" onPress={() => { forgetFact(fact.id); close(); toast(tr ? 'Unuttum.' : 'Forgotten.'); }} style={[st.btn, { backgroundColor: '#FCE6E8' }]} testID="memory-forget"><T f="bold" size={15} color="#B4303B">{tr ? 'Unut' : 'Forget'}</T></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Unut' : 'Forget'} onPress={() => { forgetFact(fact.id); close(); toast(tr ? 'Unuttum.' : 'Forgotten.'); }} style={[st.btn, { backgroundColor: '#FCE6E8' }]} testID="memory-forget"><Ionicons name="trash-outline" size={21} color="#B4303B" /></Pressable>
+              </View>
+            </>
+          ) : sheet.kind === 'you' ? (
+            <>
+              <View style={st.youRow}>
+                <Image source={FACE.violet} style={{ width: 52, height: 52, borderRadius: 26 }} accessibilityIgnoresInvertColors />
+                <View style={{ flex: 1 }}>
+                  <T f="bold" size={20} color={SIDE.ink}>{profile.name || (tr ? 'Sen' : 'You')}</T>
+                  <T f="medium" size={13} color={SIDE.sub}>{tr ? `Bugün ${doneItems().length + (agent.phase === 'booked' ? 1 : 0)} iş · ~${hm(minutesSaved(agent.phase === 'booked'), tr)} kazandın` : `${doneItems().length + (agent.phase === 'booked' ? 1 : 0)} jobs today · ~${hm(minutesSaved(agent.phase === 'booked'), tr)} saved`}</T>
+                </View>
+              </View>
+              <View style={st.row}>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geçmiş' : 'History'} onPress={() => router.push('/done' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-history"><Ionicons name="time-outline" size={22} color={SIDE.night} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-limits"><Ionicons name="shield-checkmark-outline" size={22} color={SIDE.night} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Ayarlar' : 'Settings'} onPress={() => router.push('/profile/settings' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-settings"><Ionicons name="options-outline" size={22} color={SIDE.night} /></Pressable>
               </View>
             </>
           ) : sheet.kind === 'region' ? (
@@ -228,7 +253,7 @@ const st = StyleSheet.create({
   teachSend: { width: 48, height: 48, borderRadius: 24, backgroundColor: SIDE.violet, alignItems: 'center', justifyContent: 'center' },
   canvas: { marginTop: 8 },
   lobe: { position: 'absolute', backgroundColor: '#F1ECFF' },
-  center: { position: 'absolute', width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#FFFFFF', elevation: 5, shadowColor: '#2A2470', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
+  center: { position: 'absolute', width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 4, borderColor: '#FFFFFF', elevation: 5, shadowColor: '#2A2470', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   centerTag: { position: 'absolute', width: 100, backgroundColor: '#FFFFFF', borderRadius: 10, paddingVertical: 2 },
   hub: { width: HUB, height: HUB, borderRadius: HUB / 2, borderWidth: 3, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   hubTag: { marginTop: -8, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 },
@@ -241,5 +266,6 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   btn: { flex: 1, minHeight: 50, flexShrink: 0, borderRadius: 25, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   input: { height: 52, borderRadius: 16, backgroundColor: '#F5F3FC', paddingHorizontal: 16, fontFamily: fonts.semibold, fontSize: 16, color: SIDE.ink },
+  youRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
 });
