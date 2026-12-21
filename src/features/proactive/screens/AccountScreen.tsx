@@ -150,7 +150,7 @@ export function AccountScreen() {
           <View style={st.heroBlob} />
           <View style={st.faceRing}><Image source={MINI.violet.src} style={st.face} accessibilityIgnoresInvertColors /></View>
           <View style={{ flex: 1 }}>
-            <T f="bold" size={20} color="#FFFFFF">{me.name}</T>
+            <T f="bold" size={20} color="#FFFFFF">{me.name || (tr ? 'Adını ekle' : 'Add your name')}</T>
             <T f="medium" size={13} color="#FFFFFFCC">{me.email}</T>
           </View>
           <Round icon="pencil" label={tr ? 'Adını düzenle' : 'Edit name'} onPress={() => open({ kind: 'name' })} bg="#FFFFFF33" id="account-edit-name" />
@@ -175,7 +175,7 @@ export function AccountScreen() {
         <View style={st.box}>
           <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'E-postayı değiştir' : 'Change email'} onPress={() => open({ kind: 'email' })} style={st.row} testID="account-email">
             <Ionicons name="mail-outline" size={19} color={SIDE.violet} />
-            <T f="semibold" size={15} style={{ flex: 1 }} lines={1}>{me.email}</T>
+            <T f="semibold" size={15} style={{ flex: 1 }} lines={1}>{me.email || (tr ? 'E-posta ekle' : 'Add your email')}</T>
             <Ionicons name="pencil" size={16} color={SIDE.sub} />
           </Pressable>
           <View style={st.line} />

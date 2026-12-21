@@ -1,3 +1,5 @@
+import { isDemo } from '@/edition';
+import { useLiveSession } from '@/features/start-profile/lib/liveMode';
 import { giveJob } from '../data/giveJob';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
@@ -14,7 +16,7 @@ import { Btn, Check, GiveBar, SIDE, SideStage, T as ST } from '../components/Sid
 import { SwipeDeck, type DeckCard } from '../components/SwipeDeck';
 import { MINI } from '../components/minis';
 import { TalkingBeemy } from '../components/TalkingBeemy';
-import { approveItem, askingItems, doneItems, HELPERS, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
+import { approveItem, askingItems, doneItems, guessHelper, HELPERS, taskIdFor, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
 import { bookHoliday, BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, VACATION_TASK_ID, type AgentState } from '../data/vacation';
 import { briefLine, inPlace, say } from '../speech';
 import { useAgent } from '../useAgent';
@@ -63,7 +65,8 @@ export function whyLine(agent: AgentState, tr: boolean): string {
 
 function useHello(tr: boolean) {
   const profile = useProfile();
-  return `${greeting(new Date().getHours(), tr)}, ${firstName(profile.name)}`;
+  const name = firstName(profile.name);
+  return name ? `${greeting(new Date().getHours(), tr)}, ${name}` : greeting(new Date().getHours(), tr);
 }
 
 /** The headline on Home: what Beemy wants you to know, in a few words. */
@@ -114,7 +117,97 @@ function DidCard({ item, tr, toast }: { item: (typeof ITEMS)[number]; tr: boolea
  * hold it (or pull the handle all the way right) to talk. The box at the bottom hands Beemy a job.
  * When the app opens, what waits for you comes first as cards to swipe.
  */
-export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: boolean }) {
+export function StageHome(props: { footer?: React.ReactNode; deck?: boolean }) {
+  return isDemo ? <DemoHome {...props} /> : <LiveHome />;
+}
+
+/**
+ * 09 · Home in the working app (main, 22 Dec, Ezgi: "mainde çalışan versiyon"). The same stage, with no
+ * sample world: Beemy greets you by name, shows the jobs you gave it (each opens its own task), your
+ * inbox when a Google account is connected, and one card to turn live mode on when it is off.
+ */
+function LiveHome() {
+  const { language } = useApp();
+  const tr = language === 'tr';
+  const toast = useToast();
+  const brief = useBrief();
+  const session = useLiveSession();
+  const hello = useHello(tr);
+  const jobs = brief.tasks;
+  const line = jobs.length
+    ? tr ? `${jobs.length} iş üzerinde çalışıyorum.` : `I'm on ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}.`
+    : tr ? 'Bugün ne yapalım?' : 'What shall we do today?';
+  useEffect(() => {
+    if (greeted) return;
+    greeted = true;
+    void say(`${hello}. ${line}`, tr);
+    // Only once when the app opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const give = (t: string) => {
+    giveJob(t, tr ? 'tr' : 'en');
+    void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
+    toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
+  };
+  return (
+    <SideStage
+      testID="stage"
+      drag
+      pose="home"
+      label="Beemy"
+      line={line}
+      onBeemy={() => void say(`${hello}. ${line}`, tr)}
+      onLongBeemy={() => router.push('/voice' as Href)}
+      onSlideFull={() => router.push('/voice' as Href)}
+      bottom={<GiveBar placeholder={tr ? 'Beemy’ye bir iş ver…' : 'Give Beemy a job…'} onGive={give} testID="home-give" />}
+    >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
+        {!session ? (
+          <View style={[st.turn, { backgroundColor: SIDE.night }]} testID="home-live-off">
+            <ST f="bold" size={17} color={C.white}>{tr ? 'Canlı mod kapalı' : 'Live mode is off'}</ST>
+            <ST f="medium" size={13} color="#E4DEFF">{tr ? 'Google ile gir ya da erişim kodunu yaz; Beemy gerçek e-postan ve takviminle çalışsın.' : 'Sign in with Google or type the access code, so Beemy works with your real mail and calendar.'}</ST>
+            <View style={st.icons}><Btn kind="white" icon="flash" label={tr ? 'Canlı modu aç' : 'Turn on live mode'} onPress={() => router.push('/profile/settings' as Href)} id="home-live-on" /></View>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/inbox' as Href)} style={[st.turn, { backgroundColor: MINI.blue.main }]} testID="home-inbox">
+            <View style={st.didTop}>
+              <Image source={MINI.blue.src} style={st.didFace} accessibilityIgnoresInvertColors />
+              <ST f="bold" size={12} color="#FFFFFFD9" style={{ flex: 1 }}>{tr ? 'İş Beemy’n' : 'Work Beemy'}</ST>
+            </View>
+            <ST f="bold" size={17} color={C.white}>{tr ? 'Gelen kutun' : 'Your inbox'}</ST>
+            <ST f="medium" size={13} color="#FFFFFFD9">{tr ? 'Son e-postalarını özetleyeyim, gerekirse cevabını hazırlarım.' : "I'll sum up your latest mail and draft replies when you need them."}</ST>
+          </Pressable>
+        )}
+
+        <View style={[st.doneHead, { marginTop: 6 }]}>
+          <ST f="bold" size={13} color={SIDE.sub}>{tr ? 'Senin işlerin' : 'Your jobs'}</ST>
+          <View style={st.count}><ST f="bold" size={12} color={SIDE.night} lh={1.2}>{String(jobs.length)}</ST></View>
+        </View>
+        {jobs.length ? (
+          jobs.slice(-5).reverse().map((j) => {
+            const hp = HELPERS[guessHelper(j)];
+            const c = MINI[hp.color];
+            const id = taskIdFor(j);
+            return (
+              <Pressable key={j} accessibilityRole="button" disabled={!id} onPress={() => id && router.push(`/task/${id}/summary` as Href)} style={[st.did, { backgroundColor: c.bg }]} testID="home-job">
+                <View style={st.didTop}>
+                  <Image source={c.src} style={st.didFace} accessibilityIgnoresInvertColors />
+                  <ST f="bold" size={12} color={c.ink} style={{ flex: 1 }}>{tr ? hp.name.tr : hp.name.en}</ST>
+                  {id ? <Ionicons name="chevron-forward" size={16} color={c.ink} /> : null}
+                </View>
+                <ST f="semibold" size={15} color={SIDE.ink}>{j}</ST>
+              </Pressable>
+            );
+          })
+        ) : (
+          <ST f="medium" size={14} color={SIDE.sub}>{tr ? 'Henüz bir iş vermedin. Alttaki kutuya yaz ya da Beemy’ye dokunup söyle.' : 'No jobs yet. Type one below, or touch Beemy and say it.'}</ST>
+        )}
+      </ScrollView>
+    </SideStage>
+  );
+}
+
+function DemoHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: boolean }) {
   const { language } = useApp();
   const tr = language === 'tr';
   const toast = useToast();

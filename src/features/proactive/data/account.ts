@@ -1,3 +1,4 @@
+import { isDemo } from '@/edition';
 import { useSyncExternalStore } from 'react';
 import { loadSetting, saveSetting } from '@/storage/settings';
 
@@ -12,7 +13,7 @@ export type Notify = { done: boolean; asks: boolean; morning: boolean };
 type Account = { cards: Card[]; notify: Notify };
 
 const KEY = 'beemy.account.v1';
-const fresh = (): Account => ({ cards: [{ id: 'c1', brand: 'visa', last4: '4417', exp: '08/28' }], notify: { done: true, asks: true, morning: true } });
+const fresh = (): Account => ({ cards: isDemo ? [{ id: 'c1', brand: 'visa', last4: '4417', exp: '08/28' }] : [], notify: { done: true, asks: true, morning: true } });
 let state: Account = fresh();
 const listeners = new Set<() => void>();
 const emit = () => {

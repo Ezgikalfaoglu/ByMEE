@@ -7,6 +7,7 @@ import { useToast } from '@/components';
 import { useApp } from '@/features/start-profile/app-context';
 import { MINI } from '../components/minis';
 import { GiveBar, SIDE, T } from '../components/SideStage';
+import { isDemo } from '@/edition';
 import { giveJob } from '../data/giveJob';
 import { approveItem, guessHelper, taskIdFor, HELPERS, itemStatus, ITEMS, skipItem, undoItem, useBrief, type Helper } from '../data/brief';
 import { cancelBooking, hotelById, ranking } from '../data/vacation';
@@ -56,7 +57,7 @@ export function HelpersScreen() {
   const toast = useToast();
   const brief = useBrief();
   const agent = useAgent();
-  const [open, setOpen] = useState<Helper | null>('travel');
+  const [open, setOpen] = useState<Helper | null>(isDemo ? 'travel' : null);
   const L = (b: { en: string; tr: string }) => (tr ? b.tr : b.en);
 
   const toggle = (h: Helper) => {
@@ -66,7 +67,8 @@ export function HelpersScreen() {
 
   const rows = (h: Helper): Row[] => {
     const out: Row[] = [];
-    if (h === 'travel') {
+    // The June holiday is part of the demo only (branch ezgi).
+    if (h === 'travel' && isDemo) {
       const hotel = hotelById(agent.bookedId) ?? hotelById(agent.pickId) ?? ranking().pick;
       const name = hotel.name.split(' ').slice(0, 2).join(' ');
       if (agent.phase === 'working') out.push({ id: 'holiday', kind: 'busy', text: L(agent.current ?? { en: 'Planning your June holiday', tr: 'Haziran tatilini planlıyorum' }), open: () => router.push('/plan' as Href) });
@@ -123,18 +125,19 @@ export function HelpersScreen() {
                 <View style={st.faceRing}><Image source={c.src} style={st.face} accessibilityIgnoresInvertColors /></View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T f="bold" size={16} color="#FFFFFF">{L(helper.name)}</T>
-                  {!isOpen && head ? <T f="medium" size={13} color="#FFFFFFD9" lh={1.25} lines={1}>{head.text}</T> : null}
+                  {!isOpen ? <T f="medium" size={13} color="#FFFFFFD9" lh={1.25} lines={1}>{head ? head.text : tr ? 'Henüz bir iş yok' : 'Nothing yet'}</T> : null}
                 </View>
                 {waiting ? (
                   <View style={st.badge}><T f="bold" size={12} color={c.ink} lh={1.2}>{waiting}</T></View>
                 ) : busy ? (
                   <Busy color="#FFFFFF" />
-                ) : (
+                ) : head ? (
                   <Ionicons name="checkmark-circle" size={22} color="#FFFFFFCC" />
-                )}
+                ) : null}
               </Pressable>
               {isOpen ? (
                 <View style={st.body}>
+                  {!list.length ? <T f="medium" size={14} color="#FFFFFFD9">{tr ? 'Bu Beemy’ye henüz bir iş vermedin. Alttaki kutuya yazman yeterli.' : 'You haven’t given this Beemy a job yet. Type one in the box below.'}</T> : null}
                   {list.map((r) => (
                     <Pressable key={r.id} disabled={!r.open} onPress={r.open} style={[st.row, r.kind === 'off' && { opacity: 0.55 }]} testID={`helper-row-${r.id}-${r.kind}`}>
                       <View style={[st.mark, { backgroundColor: r.kind === 'asks' ? c.bg : '#FFFFFF33' }]}>

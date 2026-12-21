@@ -1,10 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { isDemo } from '@/edition';
 import { readAgent, startVacationAgent, subscribeAgent, type AgentState } from './data/vacation';
 
 /** Beemy's holiday work as it happens; starts it the first time a screen asks. */
 export function useAgent(): AgentState {
   useEffect(() => {
-    startVacationAgent();
+    // The June holiday is part of the demo only.
+    if (isDemo) startVacationAgent();
   }, []);
   return useSyncExternalStore(subscribeAgent, readAgent, readAgent);
 }

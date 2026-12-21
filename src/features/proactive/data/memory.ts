@@ -1,3 +1,4 @@
+import { isDemo } from '@/edition';
 import { useSyncExternalStore } from 'react';
 import { loadSetting, saveSetting } from '@/storage/settings';
 
@@ -48,7 +49,8 @@ const SEED: Fact[] = [
 
 type Store = { facts: Fact[] };
 const KEY = 'beemy.memory.v1';
-let store: Store = { facts: SEED };
+// The live app (main) knows nothing until you teach it or it learns from your accounts.
+let store: Store = { facts: isDemo ? SEED : [] };
 const listeners = new Set<() => void>();
 const emit = (persist = true) => {
   store = { ...store };
@@ -119,7 +121,7 @@ export function teachFact(text: string, region: Region = guessRegion(text)): Fac
 }
 
 export function resetMemory() {
-  store = { facts: SEED };
+  store = { facts: isDemo ? SEED : [] };
   loaded = false;
   emit(false);
 }

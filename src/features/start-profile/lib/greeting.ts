@@ -1,8 +1,10 @@
+import { isDemo } from '@/edition';
 import { useEffect, useState } from 'react';
 import { getStoredProfile, type StoredProfile } from '@/storage/settings';
 
 /** The example user of the sample data (Figma frames), used until someone signs up on this device. */
-export const SAMPLE_PROFILE: StoredProfile = { name: 'Elif Yılmaz', email: 'elif.y@mail.com' };
+// The demo's sample user (branch ezgi). The working app (main) shows only who really signed in.
+export const SAMPLE_PROFILE: StoredProfile = isDemo ? { name: 'Elif Yılmaz', email: 'elif.y@mail.com' } : { name: '', email: '' };
 
 /** 09 Home greeting by the time of day: morning 05–12, afternoon 12–18, evening after that. */
 export function greeting(hour: number, tr: boolean): string {

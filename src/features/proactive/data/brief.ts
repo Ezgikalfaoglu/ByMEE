@@ -1,3 +1,4 @@
+import { isDemo } from '@/edition';
 import { useSyncExternalStore } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 import { readMandate, setMandate, subscribeAgent } from './vacation';
@@ -60,7 +61,7 @@ export type BriefItem = {
   minutes: number;
 };
 
-export const ITEMS: BriefItem[] = [
+const SAMPLE_ITEMS: BriefItem[] = [
   {
     id: 'love',
     helper: 'love',
@@ -106,6 +107,8 @@ export const ITEMS: BriefItem[] = [
     minutes: 20,
   },
 ];
+/** What the helpers did or ask about. The live app (main) starts with none: only real work shows. */
+export const ITEMS: BriefItem[] = isDemo ? SAMPLE_ITEMS : [];
 
 export type ItemStatus = 'done' | 'asks' | 'undone' | 'skipped';
 type Store = { perms: Record<Exclude<PermId, 'holiday'>, boolean>; undone: string[]; approved: string[]; skipped: string[]; tasks: string[] };
