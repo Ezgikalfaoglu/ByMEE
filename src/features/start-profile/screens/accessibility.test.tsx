@@ -9,7 +9,7 @@ import { LanguageScreen } from './LanguageScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), router: { push: jest.fn(), back: jest.fn() } }));
 
 function App({ children }: { children: React.ReactNode }) {
   return <I18nProvider><AppProvider>{children}</AppProvider></I18nProvider>;

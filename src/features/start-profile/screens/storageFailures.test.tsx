@@ -10,7 +10,7 @@ import SettingsAndAccountScreen from './SettingsAndAccountScreen';
 import VoiceIntroductionScreen from './VoiceIntroductionScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('@/components', () => ({ ...jest.requireActual('@/components'), useToast: () => jest.fn() }));
 
 function failingStorage() {

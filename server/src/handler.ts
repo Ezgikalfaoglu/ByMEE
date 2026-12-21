@@ -13,6 +13,8 @@
  *   POST   /google/send      send an approved e-mail, allow-list only        · needs a session
  *   POST   /google/calendar  add an approved event                           · needs a session
  *   /search                  live search (BM-094)                            · needs a session
+ *   POST /auth/google/start, /auth/apple/start, /auth/apple/callback, /auth/ticket
+ *                            signing in with Google or Apple (22 Dec, see signin.ts)  · open
  *
  * Every endpoint except /health, /session and the Google callback answers 401 without a valid
  * session token. Keys live only in the Worker's secrets (env). The logs never
@@ -37,6 +39,7 @@ import {
   type TokenStore,
 } from './google';
 import { createSessionToken, createState, readState, sameText, sessionIdOf, verifySessionToken } from './session';
+import { appleReady, backTo, googleReady, issueTicket, mayEnter, readLoginState, redeemTicket, safeReturn, startUrl, whoIs, type Provider, type SignInEnv } from './signin';
 
 export type Env = {
   /** Claude API key of this environment (dev or demo), a Worker secret. */
@@ -54,7 +57,7 @@ export type Env = {
   GOOGLE_TOKENS?: TokenStore;
   /** Comma-separated web origins that may call the server from a browser (wrangler.toml [vars]). */
   ALLOWED_ORIGINS?: string;
-};
+} & Omit<SignInEnv, 'SESSION_SECRET' | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_TOKENS' | 'ALLOWED_ORIGINS'>;
 
 /** Web origins allowed when ALLOWED_ORIGINS is not set: the Expo web dev server on this computer. */
 export const DEFAULT_ORIGINS = ['http://localhost:8081', 'http://127.0.0.1:8081', 'http://localhost:19006'];
@@ -209,6 +212,27 @@ async function route(request: Request, path: string, env: Env, deps: Deps, extra
   // Open, but only with the signed one-time state that a signed-in app asked for (BM-091).
   if (path === '/auth/google/callback' && request.method === 'GET') return googleCallback(request, env, deps);
 
+  // Open: signing in with Google or Apple (22 Dec).
+  if ((path === '/auth/google/start' || path === '/auth/apple/start') && request.method === 'POST') {
+    const provider: Provider = path.includes('google') ? 'google' : 'apple';
+    if (provider === 'google' ? !googleReady(env) : !appleReady(env) || !env.GOOGLE_TOKENS) return json(503, { error: `${provider}_not_set_up` });
+    const body = (await request.json().catch(() => null)) as { returnTo?: unknown } | null;
+    const returnTo = safeReturn(body?.returnTo, allowedOrigins(env));
+    if (!returnTo) return json(400, { error: 'bad_return_address' });
+    return json(200, { authUrl: await startUrl(env, provider, new URL(request.url).origin, returnTo, deps.now()) });
+  }
+  if (path === '/auth/apple/callback' && request.method === 'POST') {
+    // Apple posts an ordinary form (application/x-www-form-urlencoded).
+    const form = new URLSearchParams(await request.text().catch(() => ''));
+    return loginCallback(request, env, deps, form.get('state') ?? '', form.get('code'), form.get('user') ?? undefined, 303);
+  }
+  if (path === '/auth/ticket' && request.method === 'POST') {
+    if (!env.GOOGLE_TOKENS) return json(503, { error: 'not_set_up' });
+    const body = (await request.json().catch(() => null)) as { ticket?: unknown } | null;
+    const signedIn = await redeemTicket(env.GOOGLE_TOKENS, body?.ticket);
+    return signedIn ? json(200, signedIn) : json(404, { error: 'ticket_not_found' });
+  }
+
   // Open, but needs the access code: hands out a session token.
   if (path === '/session' && request.method === 'POST') {
     if (await tooManyWrongCodes(request, env, false)) return json(429, { error: 'too_many_attempts', retryAfterSeconds: WRONG_CODE_WINDOW });
@@ -278,7 +302,30 @@ const page = (status: number, en: string, tr: string) =>
     { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
   );
 
+/** Google or Apple sent the person back after signing in: a session, under a one-time ticket, for the app. */
+async function loginCallback(request: Request, env: Env, deps: Deps, state: string, code: string | null, appleUser?: string, status = 302): Promise<Response> {
+  const login = state ? await readLoginState(state, env.SESSION_SECRET, deps.now()) : null;
+  const store = env.GOOGLE_TOKENS;
+  if (!login || !store) return page(400, 'This sign-in link has expired. Start again from the app.', 'Bu giriş bağlantısının süresi doldu. Uygulamadan yeniden başlayın.');
+  if (await store.get(`state:${state}`)) return backTo(login.returnTo, 'beemy_signin_error', 'expired', status);
+  await store.put(`state:${state}`, 'used', { expirationTtl: STATE_TTL });
+  if (!code) return backTo(login.returnTo, 'beemy_signin_error', 'cancelled', status);
+  const origin = new URL(request.url).origin;
+  const fetchFn = deps.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
+  let who: Awaited<ReturnType<typeof whoIs>>;
+  try {
+    who = await whoIs(env, login.provider, origin, code, fetchFn, deps.now(), appleUser);
+  } catch {
+    who = 'provider_unreachable';
+  }
+  if (typeof who === 'string') return backTo(login.returnTo, 'beemy_signin_error', who, status);
+  if (!mayEnter(env, who.email)) return backTo(login.returnTo, 'beemy_signin_error', 'not_allowed', status);
+  return backTo(login.returnTo, 'beemy_ticket', await issueTicket(env, store, who, deps.now()), status);
+}
+
 async function googleCallback(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const loginState = new URL(request.url).searchParams.get('state') ?? '';
+  if (await readLoginState(loginState, env.SESSION_SECRET, deps.now())) return loginCallback(request, env, deps, loginState, new URL(request.url).searchParams.get('code'));
   const g = googleSetup(request, env, deps);
   if (!g) return page(503, 'Google is not set up on the server.', 'Sunucuda Google ayarlı değil.');
   const url = new URL(request.url);

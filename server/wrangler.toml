@@ -9,6 +9,9 @@ enabled = true
 
 # Secrets set in Cloudflare (never here): ANTHROPIC_API_KEY, SESSION_SECRET, ACCESS_CODE,
 # GOOGLE_CLIENT_SECRET, ALLOWED_RECIPIENTS (comma-separated addresses Beemy may e-mail in the demo).
+# Sign-in (22 Dec, optional): ALLOWED_SIGNIN (comma-separated addresses that may sign in with Google or
+# Apple; empty = anyone Google or Apple lets in), and for Apple: APPLE_SERVICES_ID, APPLE_TEAM_ID,
+# APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 key). Apple sign-in answers "not set up" until all four exist.
 # A deploy replaces plain-text variables set in the dashboard with [vars] below, so non-secret values belong here.
 [vars]
 # Google OAuth client (Google Cloud project beemy-demo, Web application). Not a secret.

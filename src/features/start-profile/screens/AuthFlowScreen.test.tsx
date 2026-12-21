@@ -11,7 +11,7 @@ import { VoiceIntroductionScreen } from './VoiceIntroductionScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('@/components', () => {
   const actual = jest.requireActual('@/components');
   return { ...actual, useToast: () => jest.fn() };

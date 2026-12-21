@@ -76,3 +76,33 @@ CLOUDFLARE_API_TOKEN=<the Workers-only token from Ezgi> npx wrangler deploy
 ## Tests
 
 `server/src/handler.test.ts`, `server/src/google.test.ts`, `src/model/live.test.ts` and `src/live/google.test.ts` run with the app's `npm test`. They use the BM-087 fake model and a fake Google; nothing calls the real Claude API or Google.
+
+## Signing in with Google or Apple (22 Dec)
+
+The app's "Continue with Google" and "Apple" buttons sign in through this server (`src/signin.ts`).
+The session is the same as the access code's, so live mode, Gmail and the calendar work right after.
+
+**Google** uses the same OAuth client and the same callback address as the Gmail connect
+(`/auth/google/callback`), so nothing new is needed in the Google Cloud console. While the app is in
+Testing mode, only the people listed under *OAuth consent screen → Test users* can sign in: add the
+team's and the advisor's Google addresses there. To let only some of them in, set
+`npx wrangler secret put ALLOWED_SIGNIN` (comma-separated addresses).
+
+**Apple** needs a paid Apple Developer account. In *Certificates, Identifiers & Profiles*:
+1. An App ID with *Sign in with Apple* turned on.
+2. A *Services ID* (for example `com.beemy.web`) with *Sign in with Apple* configured: domain
+   `beemy-server.selinezgikal.workers.dev`, return URL
+   `https://beemy-server.selinezgikal.workers.dev/auth/apple/callback`.
+3. A *Key* with *Sign in with Apple*: download the `.p8` file (once) and note its Key ID.
+
+Then, in `server`:
+
+```
+npx wrangler secret put APPLE_SERVICES_ID   # the Services ID
+npx wrangler secret put APPLE_TEAM_ID       # 10 characters, top right in the Apple Developer site
+npx wrangler secret put APPLE_KEY_ID        # 10 characters, from the key
+npx wrangler secret put APPLE_PRIVATE_KEY   # paste the whole .p8 file
+```
+
+Until all four are set, the Apple button says that Apple sign-in is not set up on the server.
+The web demo's address must be in `ALLOWED_ORIGINS`: the browser can only be sent back there or to the app.

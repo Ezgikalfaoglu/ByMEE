@@ -1,7 +1,8 @@
+import { startSocialSignIn } from './socialSignIn';
 import { getPendingVerificationEmail } from './auth-flow-state';
 import { emailIsValid } from './validation';
 
-export type AuthResult = { ok: true } | { ok: false; reason: 'unavailable' | 'rejected' };
+export type AuthResult = { ok: true } | { ok: false; reason: 'unavailable' | 'rejected' | 'redirecting' | 'not_set_up' };
 export type SocialAuthProvider = 'google' | 'apple';
 export type AuthService = {
   signUp(input: { name: string; email: string; password: string }): Promise<AuthResult>;
@@ -73,5 +74,11 @@ export const unconfiguredAuthService: AuthService = {
   async requestPasswordReset() { return { ok: false, reason: 'unavailable' }; },
   async signInWithProvider() { return { ok: false, reason: 'unavailable' }; },
 };
+
+/**
+ * 22 Dec: e-mail and password stay the local demo accounts; Google and Apple are real, through the
+ * Beemy server (socialSignIn.ts).
+ */
+simulatedAuthService.signInWithProvider = (provider) => startSocialSignIn(provider);
 
 export const authService: AuthService = simulatedAuthService;

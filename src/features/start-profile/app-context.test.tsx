@@ -5,7 +5,7 @@ import { AuthScreen } from '@/features/start-profile/screens/AuthFlowScreen';
 import { LanguageScreen } from '@/features/start-profile/screens/LanguageScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), router: { push: jest.fn() } }));
 
 describe('application localization', () => {
   it('applies the selected language immediately in the language flow', async () => {

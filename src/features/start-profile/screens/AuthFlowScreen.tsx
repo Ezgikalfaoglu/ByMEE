@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Switch, TextInput, View, useWindowDimensions } from 'react-native';
 import { StateView, Tag, useToast } from '@/components';
@@ -8,6 +8,7 @@ import { markSetupCompleted, setStoredProfile } from '@/storage/settings';
 import { useApp } from '../app-context';
 import { clearPendingVerificationEmail, decrementResendCountdown, getPendingVerificationEmail, loadPendingVerificationEmail, setPendingVerificationEmail } from '../auth/auth-flow-state';
 import { authService, SIMULATED_VERIFICATION_CODE, simulatedAuthService } from '../auth/auth-service';
+import { finishSocialSignIn, signInErrorText } from '../auth/socialSignIn';
 import { emailIsValid, validateCode, validateCredentials, validateSignUp, type FormErrors } from '../auth/validation';
 import { BackTitle, C, Field, go, Label, Mascot, Page, Primary, Social, styles, TextLink, translateErrors, type AuthKind, type MascotMood } from '../components/ScreenParts';
 
@@ -34,6 +35,25 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
+  // 22 Dec: back from Google or Apple. The server sent a one-time ticket (or a short reason) in the address.
+  const params = useLocalSearchParams<{ beemy_ticket?: string; beemy_signin_error?: string }>();
+  const returned = useRef(false);
+  useEffect(() => {
+    if (kind !== 'login' || returned.current) return;
+    const ticket = typeof params.beemy_ticket === 'string' ? params.beemy_ticket : '';
+    const problem = typeof params.beemy_signin_error === 'string' ? params.beemy_signin_error : '';
+    if (!ticket && !problem) return;
+    returned.current = true;
+    void (async () => {
+      if (problem) { setSocialError(signInErrorText(problem, tr)); return; }
+      setBusy(true);
+      const who = await finishSocialSignIn(ticket);
+      setBusy(false);
+      if (who) await finishLogin(true);
+      else setSocialError(signInErrorText('failed', tr));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, params.beemy_ticket, params.beemy_signin_error]);
   const setFieldError = (field: string, message: string) => {
     const nextMessage = message ? translateErrors({ [field]: message }, tr, kind)[field] : '';
     setErrors(previous => { const next = { ...previous }; if (nextMessage) next[field] = nextMessage; else delete next[field]; return next; });
@@ -109,8 +129,12 @@ export function AuthScreen({ kind }: { kind: AuthKind }) {
         else { await finishLogin(true); }
         return;
       }
+      // The provider's page is opening; the person comes back to 05 Log in with a ticket.
+      if (result.reason === 'redirecting') return;
       const providerName = provider === 'google' ? 'Google' : 'Apple';
-      setSocialError(tr
+      setSocialError(result.reason === 'not_set_up'
+        ? (tr ? `${providerName} ile giriş sunucuda henüz ayarlanmadı. Hesabınız oluşturulmadı.` : `${providerName} sign-in is not set up on the server yet. No account was created.`)
+        : tr
         ? `${providerName} ile giriş henüz yapılandırılmadı. Hesabınız oluşturulmadı.`
         : `${providerName} sign-in is not configured yet. No account was created.`);
     } finally {
