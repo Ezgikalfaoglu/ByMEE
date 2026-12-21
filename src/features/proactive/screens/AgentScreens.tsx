@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useToast } from '@/components';
 import { PhotoGallery } from '@/features/assistant/components/PhotoGallery';
 import { useApp } from '@/features/start-profile/app-context';
 import { C, Label, Page } from '@/features/start-profile/components/ScreenParts';
 import { formatMoney } from '@/utils/formatMoney';
-import { ListenButton, LiveDot, StepRow, s as parts } from '../components/AgentParts';
+import { ListenButton, LiveDot, StepRow, UndoBooking, s as parts } from '../components/AgentParts';
+import { ALWAYS_ASKS, PERMS, permOn, resetBrief, setPerm, useBrief } from '../data/brief';
 import { TalkingBeemy } from '../components/TalkingBeemy';
 import { agentLine } from '../speech';
-import { bookHoliday, checksFor, hotelById, LEAVE, priceNow, ranking, restartVacationAgent, syncBooking, VACATION_TASK_ID, type Hotel } from '../data/vacation';
+import { bookHoliday, cancelDay, checksFor, hotelById, LEAVE, priceNow, ranking, restartVacationAgent, syncBooking, VACATION_TASK_ID, type Hotel } from '../data/vacation';
 import { useAgent } from '../useAgent';
 
 function Hero({ title, heading, sub, listen }: { title: string; heading: string; sub: string; listen?: string }) {
@@ -40,7 +41,7 @@ export function AgentActivityScreen() {
       <Hero
         title={tr ? 'Haziran tatilin' : 'Your June holiday'}
         heading={agent.phase === 'working' ? (tr ? 'Arka planda çalışıyorum' : 'Working in the background') : tr ? 'Gerisini ben hallettim' : 'I did the groundwork'}
-        sub={tr ? 'Sana soru sormadan yaptıklarım. Para ve rezervasyon için her zaman sana gelirim.' : 'What I did without asking you. Money and bookings always come to you.'}
+        sub={tr ? 'Sana sormadan yaptıklarım. Sınırlarının dışındaki her şey sana gelir.' : 'What I did without asking you. Anything outside your limits comes to you.'}
       />
       <View style={st.content}>
         {agent.phase === 'working' ? (
@@ -56,7 +57,7 @@ export function AgentActivityScreen() {
         <View style={st.card}>
           {steps.map((step, i) => <StepRow key={step.id} step={step} tr={tr} last={i === steps.length - 1} />)}
         </View>
-        <Pressable accessibilityRole="button" onPress={() => void restartVacationAgent()} style={st.link}>
+        <Pressable accessibilityRole="button" onPress={() => { resetBrief(); void restartVacationAgent(); }} style={st.link}>
           <Label color={C.muted} size={13} center>{tr ? 'Demoyu baştan başlat' : 'Start the demo again'}</Label>
         </Pressable>
       </View>
@@ -164,6 +165,7 @@ export function AgentDecisionScreen() {
           <View style={[parts.card, { backgroundColor: '#E4F6EF' }]} testID="decision-booked">
             <View style={parts.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{tr ? 'Rezerve edildi' : 'Booked'}</Label></View>
             <Label color={C.muted} size={14}>{tr ? `${LEAVE.text.tr}. Takvimine ekledim.` : `${LEAVE.text.en}. In your calendar.`}</Label>
+            {agent.auto && cancelDay(booked, language) ? <UndoBooking until={cancelDay(booked, language)!} tr={tr} /> : null}
           </View>
         ) : (
           <>
@@ -199,7 +201,62 @@ export function AgentDecisionScreen() {
   );
 }
 
+/**
+ * v2 · Your limits: what Beemy may do without asking (an "intent mandate", as AP2 calls it), set once.
+ * Turning one off makes Beemy ask instead. A short fixed list says what it never does alone.
+ */
+export function RulesScreen() {
+  const { language } = useApp();
+  const tr = language === 'tr';
+  useBrief();
+  const toast = useToast();
+  return (
+    <Page>
+      <Hero
+        title={tr ? 'Yetkilerin' : 'Your limits'}
+        heading={tr ? 'Bunları sana sormadan yaparım' : 'I do these without asking'}
+        sub={tr ? 'Her birini bir kez ayarlarsın. Yaptığım her şeyi geri alabilirsin.' : 'You set each one once. You can undo anything I do.'}
+      />
+      <View style={st.content}>
+        <View style={st.card}>
+          {PERMS.map((p, i) => (
+            <View key={p.id} style={[st.permRow, i > 0 && st.permLine]} testID={`perm-${p.id}`}>
+              <View style={parts.icon}><Ionicons name={p.icon} size={17} color={C.night} /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Label size={15} weight="700">{tr ? p.title.tr : p.title.en}</Label>
+                <Label color={C.muted} size={12}>{tr ? p.limit.tr : p.limit.en}</Label>
+              </View>
+              <Switch
+                accessibilityLabel={tr ? p.title.tr : p.title.en}
+                value={permOn(p.id)}
+                onValueChange={(on) => {
+                  setPerm(p.id, on);
+                  toast(on ? (tr ? 'Tamam, bunu sormadan yaparım.' : 'OK, I will do this without asking.') : tr ? 'Tamam, bundan sonra önce sana sorarım.' : 'OK, I will ask you first from now on.');
+                }}
+                trackColor={{ true: C.violet, false: C.line }}
+                testID={`perm-switch-${p.id}`}
+              />
+            </View>
+          ))}
+        </View>
+        <Label color={C.muted} size={13}>{tr ? 'Bunlar için her zaman sana sorarım' : 'I always ask you first for'}</Label>
+        <View style={st.card}>
+          {ALWAYS_ASKS.map((a, i) => (
+            <View key={i} style={[st.permRow, i > 0 && st.permLine]}>
+              <Ionicons name="hand-left-outline" size={18} color={C.amber} />
+              <Label size={14} style={{ flex: 1 }}>{tr ? a.tr : a.en}</Label>
+            </View>
+          ))}
+        </View>
+        <Label color={C.muted} size={12} center>{tr ? 'Tatil yetkisini değiştirirsen bir sonraki planda geçerli olur.' : 'A change to the holiday limit applies from the next plan.'}</Label>
+      </View>
+    </Page>
+  );
+}
+
 const st = StyleSheet.create({
+  permRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  permLine: { borderTopWidth: 1, borderTopColor: C.line },
   hero: { minHeight: 300, backgroundColor: C.night, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingTop: 64, paddingHorizontal: 24, paddingBottom: 28, gap: 6 },
   back: { position: 'absolute', top: 16, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   mascot: { position: 'absolute', right: 4, bottom: 12 },

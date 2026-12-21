@@ -1,0 +1,140 @@
+import { useSyncExternalStore } from 'react';
+import type { Ionicons } from '@expo/vector-icons';
+import { readMandate, setMandate, subscribeAgent } from './vacation';
+
+/**
+ * v2 (21 Dec): Beemy's daily brief and the limits Elif gave it.
+ *
+ * Why: the proactive agents of 2025–26 (ChatGPT Pulse, Gemini Daily Brief and Gemini agent, Meta Muse,
+ * Claude Duet) start from something that happened, do the small things inside limits the person set,
+ * and come back with a short brief plus the few decisions that are really theirs. Anything Beemy did on
+ * its own can be undone with one tap (the "human on the loop" idea from LangChain's ambient agents).
+ *
+ * The items are sample data for the demo (the advisor asked for realistic sample data for now).
+ */
+type Bi = { en: string; tr: string };
+const B = (en: string, tr: string): Bi => ({ en, tr });
+
+export type PermId = 'holiday' | 'meetings' | 'subscriptions' | 'deliveries';
+export type Perm = { id: PermId; icon: keyof typeof Ionicons.glyphMap; title: Bi; limit: Bi };
+
+export const PERMS: Perm[] = [
+  { id: 'holiday', icon: 'airplane-outline', title: B('Book holidays', 'Tatil rezervasyonu'), limit: B('Up to ₺15.000, only with free cancellation', '₺15.000’e kadar, yalnızca ücretsiz iptalliyse') },
+  { id: 'meetings', icon: 'calendar-outline', title: B('Move clashing meetings', 'Çakışan toplantıyı kaydırmak'), limit: B('Work meetings only; I tell everyone', 'Yalnızca iş toplantıları; herkese haber veririm') },
+  { id: 'subscriptions', icon: 'card-outline', title: B('Cancel unused subscriptions', 'Kullanılmayan aboneliği iptal'), limit: B('Unused for 3 months, ends at the period end', '3 aydır kullanılmayan; dönem sonunda biter') },
+  { id: 'deliveries', icon: 'cube-outline', title: B('Chase late deliveries', 'Geciken kargoyu takip'), limit: B('Write to the seller; no refunds or returns', 'Satıcıya yazarım; iade ya da para işi yok') },
+];
+
+/** What Beemy never does on its own, whatever the limits say. */
+export const ALWAYS_ASKS: Bi[] = [
+  B('Paying over your limit', 'Sınırını aşan ödemeler'),
+  B('Signing anything', 'Bir şey imzalamak'),
+  B('Deleting your files or mail', 'Dosya ya da e-posta silmek'),
+  B('Sharing your details with someone new', 'Bilgilerini yeni biriyle paylaşmak'),
+];
+
+export type BriefItem = {
+  id: string;
+  perm: Exclude<PermId, 'holiday'>;
+  icon: keyof typeof Ionicons.glyphMap;
+  /** One short line on Home once it is done. */
+  done: Bi;
+  /** The same thing as a question, when the limit is off. */
+  ask: Bi;
+  /** What Beemy says about it. */
+  said: Bi;
+  minutes: number;
+};
+
+export const ITEMS: BriefItem[] = [
+  {
+    id: 'meeting',
+    perm: 'meetings',
+    icon: 'calendar-outline',
+    done: B('Moved Tuesday’s team meeting to 11:30', 'Salı toplantını 11:30’a aldım'),
+    ask: B('Move Tuesday’s team meeting to 11:30? It clashes with your class.', 'Salı toplantısı dersinle çakışıyor. 11:30’a alayım mı?'),
+    said: B('moved Tuesday’s team meeting to half past eleven, because it clashed with your class', 'Salı toplantın dersinle çakışıyordu, on bir buçuğa aldım ve ekibe haber verdim'),
+    minutes: 15,
+  },
+  {
+    id: 'subscription',
+    perm: 'subscriptions',
+    icon: 'card-outline',
+    done: B('Cancelled a music plan you have not used in 3 months', '3 aydır açmadığın müzik aboneliğini iptal ettim'),
+    ask: B('Cancel the music plan you have not used in 3 months? ₺59,99 a month.', '3 aydır açmadığın müzik aboneliğini iptal edeyim mi? Ayda ₺59,99.'),
+    said: B('cancelled the music plan you had not opened in three months', 'üç aydır açmadığın müzik aboneliğini iptal ettim'),
+    minutes: 10,
+  },
+  {
+    id: 'delivery',
+    perm: 'deliveries',
+    icon: 'cube-outline',
+    done: B('Your parcel was late; it comes on Thursday now', 'Kargon gecikmişti; satıcıya yazdım, Perşembe geliyor'),
+    ask: B('Your parcel is 3 days late. Write to the seller?', 'Kargon 3 gün gecikti. Satıcıya yazayım mı?'),
+    said: B('wrote to the seller about your late parcel; it now arrives on Thursday', 'geciken kargon için satıcıya yazdım, Perşembe geliyor'),
+    minutes: 20,
+  },
+];
+
+export type ItemStatus = 'done' | 'asks' | 'undone' | 'skipped';
+type Store = { perms: Record<Exclude<PermId, 'holiday'>, boolean>; undone: string[]; approved: string[]; skipped: string[] };
+const fresh = (): Store => ({ perms: { meetings: true, subscriptions: true, deliveries: true }, undone: [], approved: [], skipped: [] });
+let store: Store = fresh();
+let snapshot = { ...store, holiday: readMandate().on };
+const listeners = new Set<() => void>();
+const emit = () => {
+  snapshot = { ...store, holiday: readMandate().on };
+  listeners.forEach((l) => l());
+};
+subscribeAgent(() => {
+  if (snapshot.holiday !== readMandate().on) emit();
+});
+
+export function permOn(id: PermId): boolean {
+  return id === 'holiday' ? readMandate().on : store.perms[id];
+}
+export function setPerm(id: PermId, on: boolean) {
+  if (id === 'holiday') setMandate({ on });
+  else store = { ...store, perms: { ...store.perms, [id]: on } };
+  emit();
+}
+
+export function itemStatus(item: BriefItem): ItemStatus {
+  if (store.undone.includes(item.id)) return 'undone';
+  if (store.skipped.includes(item.id)) return 'skipped';
+  return store.perms[item.perm] || store.approved.includes(item.id) ? 'done' : 'asks';
+}
+/** Undo something Beemy did on its own. */
+export function undoItem(id: string) {
+  store = { ...store, undone: [...store.undone, id] };
+  emit();
+}
+/** "Yes, do it" for something Beemy asked because the limit was off. */
+export function approveItem(id: string) {
+  store = { ...store, approved: [...store.approved, id] };
+  emit();
+}
+export function skipItem(id: string) {
+  store = { ...store, skipped: [...store.skipped, id] };
+  emit();
+}
+export function resetBrief() {
+  store = fresh();
+  emit();
+}
+
+export const doneItems = () => ITEMS.filter((i) => itemStatus(i) === 'done');
+export const askingItems = () => ITEMS.filter((i) => itemStatus(i) === 'asks');
+/** Minutes Beemy saved: the things it did, plus about 90 for planning a holiday. */
+export const minutesSaved = (holidayDone: boolean) => doneItems().reduce((n, i) => n + i.minutes, 0) + (holidayDone ? 90 : 0);
+
+export function useBrief() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => snapshot,
+    () => snapshot,
+  );
+}

@@ -4,7 +4,8 @@ import { resetMode } from '@/execution/mode';
 import { resetActionsMock } from '@/features/authority/data/actions.mock';
 import { resetPersonalization } from '@/features/start-profile/data/personalization';
 import { AgentCard } from '../components/AgentParts';
-import { readAgent, resetVacationAgent, restartVacationAgent } from '../data/vacation';
+import { readAgent, resetVacationAgent, restartVacationAgent, setMandate } from '../data/vacation';
+import { resetBrief } from '../data/brief';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -18,6 +19,8 @@ beforeEach(() => {
   resetActionsMock();
   resetPersonalization();
   resetVacationAgent();
+  resetBrief();
+  setMandate({ on: false });
   router.push.mockClear();
 });
 

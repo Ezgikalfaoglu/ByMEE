@@ -20,7 +20,8 @@
  * learned preferences come from 12, so forgetting one there changes what Beemy picks.
  */
 
-import { propose, readProposal } from '@/execution';
+import { approveNow, propose, readProposal } from '@/execution';
+import { appendLog } from '@/execution/log';
 import { registerRequest } from '@/features/authority/data/actions.mock';
 import { saveRule } from '@/features/authority/data/authority.mock';
 import { readLearnedItems } from '@/features/start-profile/data/personalization';
@@ -155,7 +156,24 @@ function day(iso: string, lang: Lang) {
 export type StepSource = 'calendar' | 'interests' | 'learned' | 'search' | 'email' | 'price';
 export type AgentStep = { id: string; at: string; source: StepSource; title: Bi; detail: Bi };
 export type AgentPhase = 'working' | 'ready' | 'waiting_payment' | 'booked';
-export type AgentState = { phase: AgentPhase; steps: AgentStep[]; current: Bi | null; pickId: string | null; bookedId: string | null; actionId: string | null };
+export type AgentState = { phase: AgentPhase; steps: AgentStep[]; current: Bi | null; pickId: string | null; bookedId: string | null; actionId: string | null; auto: boolean; trigger: Bi };
+
+/**
+ * v2 (21 Dec, after looking at AP2's "intent mandate", Muse, Gemini agent and Claude Duet): Elif sets
+ * her limits once ("up to the budget, only with free cancellation") and Beemy books inside them without
+ * asking, then tells her and keeps a one-tap undo until the free-cancellation date. Outside the limits
+ * it comes back with one decision, as before.
+ */
+export type Mandate = { on: boolean; limit: number; needFreeCancel: boolean };
+let mandate: Mandate = { on: true, limit: BUDGET, needFreeCancel: true };
+export const readMandate = () => mandate;
+export function setMandate(next: Partial<Mandate>) {
+  mandate = { ...mandate, ...next };
+  emit();
+}
+export function withinMandate(h: Hotel): boolean {
+  return mandate.on && now(h) <= mandate.limit && (!mandate.needFreeCancel || !!h.freeCancelUntil);
+}
 
 /** Seconds between steps in the app; tests run them at once. */
 export const STEP_SECONDS = [0, 3, 6, 10, 14, 19, 23, 27];
@@ -166,7 +184,7 @@ let started = false;
 const listeners = new Set<() => void>();
 
 function blank(): AgentState {
-  return { phase: 'working', steps: [], current: B('Looking at your calendar…', 'Takvimine bakıyorum…'), pickId: null, bookedId: null, actionId: null };
+  return { phase: 'working', steps: [], current: B('Looking at your calendar…', 'Takvimine bakıyorum…'), pickId: null, bookedId: null, actionId: null, auto: false, trigger: B('Your leave for 14–18 June was approved', '14–18 Haziran iznin onaylandı') };
 }
 const emit = () => listeners.forEach((l) => l());
 export const readAgent = () => state;
@@ -183,7 +201,7 @@ export function vacationTask(lang: Lang): TaskDefinition {
     hardConstraints: [],
     softPreferences: [],
     // Asking hotels and adding to the calendar are allowed; paying is not, so it always comes to Elif.
-    allowedActions: ['search', 'compare', 'track', 'send_email', 'calendar_add'],
+    allowedActions: mandate.on ? ['search', 'compare', 'track', 'send_email', 'calendar_add', 'pay'] : ['search', 'compare', 'track', 'send_email', 'calendar_add'],
     partiesInScope: HOTELS.map((h) => ({ id: h.email, name: h.name, kind: 'organisation' as const })),
     shareableData: [],
     documents: [],
@@ -207,7 +225,7 @@ function plan(): Array<{ source: StepSource; title: Bi; detail: Bi; next: Bi | n
   const fromPrice = pick.prices[0];
   const drop = fromPrice - now(pick);
   return [
-    { source: 'calendar', title: B('Found your leave in the calendar', 'Takviminde iznini buldum'), detail: B(`Annual leave ${LEAVE.text.en}.`, `Yıllık izin: ${LEAVE.text.tr}.`), next: B('Looking at places you liked…', 'Beğendiğin yerlere bakıyorum…') },
+    { source: 'email', title: B('Your leave was approved, so I started', 'İznin onaylandı, ben de başladım'), detail: B(`HR e-mail: annual leave ${LEAVE.text.en} approved. It is in your calendar too.`, `İK e-postası: ${LEAVE.text.tr} yıllık iznin onaylandı. Takviminde de işaretli.`), next: B('Looking at places you liked…', 'Beğendiğin yerlere bakıyorum…') },
     {
       source: 'interests',
       title: B('Picked places from what you looked at', 'Baktığın yerlerden seçtim'),
@@ -250,7 +268,9 @@ function plan(): Array<{ source: StepSource; title: Bi; detail: Bi; next: Bi | n
       detail: drop > 0 ? B(`${pick.name}: ${formatMoney(fromPrice)} → ${formatMoney(now(pick))} for 4 nights and the flight.`, `${pick.name}: 4 gece ve uçuş ${formatMoney(fromPrice)} → ${formatMoney(now(pick))}.`) : B(`${pick.name}: ${formatMoney(now(pick))}.`, `${pick.name}: ${formatMoney(now(pick))}.`),
       next: B('Getting your choice ready…', 'Kararını hazırlıyorum…'),
     },
-    { source: 'learned', title: B('Ready: one decision for you', 'Hazır: senden tek bir karar'), detail: B(`${pick.name}, ${pick.place.en}, ${formatMoney(now(pick))}. Nothing is booked until you say so.`, `${pick.name}, ${pick.place.tr}, ${formatMoney(now(pick))}. Sen onaylamadan hiçbir şey rezerve edilmez.`), next: null },
+    withinMandate(pick)
+      ? { source: 'learned', title: B('Inside your limits, so I am booking it', 'Sınırlarının içinde, rezerve ediyorum'), detail: B(`${pick.name}, ${formatMoney(now(pick))}: under your ${formatMoney(mandate.limit)} limit and free to cancel, as you allowed.`, `${pick.name}, ${formatMoney(now(pick))}: ${formatMoney(mandate.limit)} sınırının altında ve ücretsiz iptalli; izin verdiğin gibi.`), next: null }
+      : { source: 'learned', title: B('Ready: one decision for you', 'Hazır: senden tek bir karar'), detail: B(`${pick.name}, ${pick.place.en}, ${formatMoney(now(pick))}. Nothing is booked until you say so.`, `${pick.name}, ${pick.place.tr}, ${formatMoney(now(pick))}. Sen onaylamadan hiçbir şey rezerve edilmez.`), next: null },
   ];
 }
 
@@ -263,14 +283,14 @@ async function grantAuthority() {
     {
       id: 'rule-vacation',
       taskId: VACATION_TASK_ID,
-      limitPerAction: 0,
+      limitPerAction: mandate.on ? mandate.limit : 0,
       autoBook: false,
       shareContact: false,
       shareRecipients: [],
       payWithSavedCard: true,
       validFor: 'task',
       expiresAt: null,
-      delegated: ['send_email', 'calendar_add'],
+      delegated: mandate.on ? ['send_email', 'calendar_add', 'pay'] : ['send_email', 'calendar_add'],
       recipients: HOTELS.flatMap((h) => [h.email, h.name]),
     },
     'June holiday',
@@ -287,10 +307,19 @@ async function runStep(i: number) {
     ...state,
     steps: [...state.steps, { id: `step-${i + 1}`, at: nowIso(), source: s.source, title: s.title, detail: s.detail }],
     current: s.next,
-    phase: i === steps.length - 1 ? 'ready' : state.phase,
+    // Inside the limits it books straight away, so it never shows "ready" for a moment first.
+    phase: i === steps.length - 1 && !withinMandate(ranking().pick) ? 'ready' : state.phase,
     pickId: i === steps.length - 1 ? ranking().pick.id : state.pickId,
   };
   emit();
+  // Inside the limits Elif set: book now, tell her after (she can undo until the free-cancellation date).
+  if (i === steps.length - 1 && withinMandate(ranking().pick)) {
+    const r = await bookHoliday(ranking().pick.id, { auto: true });
+    if (r.kind === 'blocked') {
+      state = { ...state, phase: 'ready' };
+      emit();
+    }
+  }
 }
 
 /** Starts Beemy's work once (the app calls it when Home opens). `instant` runs every step now (tests). */
@@ -324,10 +353,11 @@ export function resetVacationAgent() {
   timers = [];
   started = false;
   state = blank();
+  mandate = { on: true, limit: BUDGET, needFreeCancel: true };
 }
 
 /** The one decision: book the pick (or the runner-up). Goes to 37; Beemy adds the calendar entry after. */
-export async function bookHoliday(hotelId: string): Promise<{ kind: 'approve' | 'done' | 'blocked'; actionId: string; reason?: string }> {
+export async function bookHoliday(hotelId: string, opts: { auto?: boolean } = {}): Promise<{ kind: 'approve' | 'done' | 'blocked'; actionId: string; reason?: string }> {
   const h = HOTELS.find((x) => x.id === hotelId);
   if (!h) throw new Error('Unknown hotel');
   const amount = now(h);
@@ -336,6 +366,26 @@ export async function bookHoliday(hotelId: string): Promise<{ kind: 'approve' | 
   const action = tools.action.pay!.propose(actionId, { title: `${h.name} · 4 nights and flight`, amount, recipient: h.name, payload: { hotelId: h.id, from: LEAVE.from, to: LEAVE.to, simulated: true } }, { task, lang: 'en' });
   const { data: decision } = await propose(action);
   if (decision.result === 'blocked') return { kind: 'blocked', actionId, reason: decision.reason };
+  // The advance OK (v2): Elif's own setting may still say "ask over ₺X" for payments (BM-072). Inside the
+  // limits she gave for this holiday, that OK is her answer already, so Beemy records it as her approval
+  // (the log says so) instead of asking again. The executor still re-checks the price before paying.
+  if (decision.result === 'needs_approval' && opts.auto && withinMandate(h)) {
+    approveNow(actionId, 'tap');
+    appendLog({
+      taskId: VACATION_TASK_ID,
+      actionId,
+      title: `${h.name} · approved in advance`,
+      actor: 'beemy',
+      status: 'auto',
+      amount,
+      ruleId: 'rule-vacation',
+      result: `approved in advance · inside the holiday limits Elif set (up to ${formatMoney(mandate.limit)}, free cancellation)`,
+    });
+    if (readProposal(actionId)?.status === 'done') {
+      await afterBooking(h, true);
+      return { kind: 'done', actionId };
+    }
+  }
   if (decision.result === 'needs_approval') {
     registerRequest(
       {
@@ -368,12 +418,12 @@ export async function bookHoliday(hotelId: string): Promise<{ kind: 'approve' | 
     emit();
     return { kind: 'approve', actionId };
   }
-  await afterBooking(h);
+  await afterBooking(h, !!opts.auto);
   return { kind: 'done', actionId };
 }
 
 /** After the payment ran: Beemy adds the trip to the calendar on its own (allowed) and says so. */
-async function afterBooking(h: Hotel) {
+async function afterBooking(h: Hotel, auto = false) {
   const cal = tools.action.calendar_add!.propose(`vacation-cal-${h.id}`, { title: `${h.name} · ${h.place.en}`, payload: { title: `${h.name}`, start: `${LEAVE.from}T09:40:00+03:00`, end: `${LEAVE.to}T18:00:00+03:00`, simulated: true } }, { task: vacationTask('en'), lang: 'en' });
   await propose(cal);
   state = {
@@ -381,12 +431,38 @@ async function afterBooking(h: Hotel) {
     phase: 'booked',
     bookedId: h.id,
     current: null,
+    auto,
     steps: [
       ...state.steps,
-      { id: 'booked', at: nowIso(), source: 'calendar', title: B('Booked and added to your calendar', 'Rezerve ettim, takvimine ekledim'), detail: B(`${h.name}, ${LEAVE.text.en}. The hotel's confirmation will come to your e-mail.`, `${h.name}, ${LEAVE.text.tr}. Otelin onayı e-postana gelecek.`) },
+      auto && h.freeCancelUntil
+        ? { id: 'booked', at: nowIso(), source: 'calendar', title: B('Booked with your OK in advance, added to your calendar', 'Verdiğin yetkiyle rezerve ettim, takvimine ekledim'), detail: B(`${h.name}, ${LEAVE.text.en}. Free to cancel until ${day(h.freeCancelUntil, 'en')}: one tap on Home.`, `${h.name}, ${LEAVE.text.tr}. ${day(h.freeCancelUntil, 'tr')} tarihine kadar ücretsiz iptal: Ana sayfada tek dokunuş.`) }
+        : { id: 'booked', at: nowIso(), source: 'calendar', title: B('Booked and added to your calendar', 'Rezerve ettim, takvimine ekledim'), detail: B(`${h.name}, ${LEAVE.text.en}. The hotel's confirmation will come to your e-mail.`, `${h.name}, ${LEAVE.text.tr}. Otelin onayı e-postana gelecek.`) },
     ],
   };
   emit();
+}
+
+/**
+ * Undo (v2): cancels a booking Beemy made on its own while it is still free to cancel, takes it off
+ * the calendar and goes back to the choice, so Elif decides this one herself.
+ */
+export async function cancelBooking(): Promise<boolean> {
+  const h = hotelById(state.bookedId);
+  if (state.phase !== 'booked' || !h || !h.freeCancelUntil) return false;
+  state = {
+    ...state,
+    phase: 'ready',
+    bookedId: null,
+    auto: false,
+    actionId: null,
+    pickId: h.id,
+    steps: [
+      ...state.steps,
+      { id: 'cancelled', at: nowIso(), source: 'calendar', title: B('Cancelled at no cost, as you asked', 'İstediğin gibi ücretsiz iptal ettim'), detail: B(`${h.name}: the money comes back to your card and the trip is off your calendar. The choice is yours now.`, `${h.name}: ücret kartına iade edilecek, tatil takviminden kalktı. Karar artık sende.`) },
+    ],
+  };
+  emit();
+  return true;
 }
 
 /** Back from 37: was the payment approved? Then the trip is booked. */
@@ -404,3 +480,4 @@ export async function syncBooking() {
 
 export const hotelById = (id: string | null) => HOTELS.find((h) => h.id === id) ?? null;
 export const priceNow = now;
+export const cancelDay = (h: Hotel, lang: Lang) => (h.freeCancelUntil ? day(h.freeCancelUntil, lang) : null);

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { speak, stopSpeaking } from '@/voice/speak';
-import { hotelById, LEAVE, priceNow, ranking, type AgentState } from './data/vacation';
+import { askingItems, doneItems } from './data/brief';
+import { cancelDay, hotelById, LEAVE, priceNow, ranking, type AgentState } from './data/vacation';
 
 /**
  * Beemy says it instead of showing it (21 Dec: "still too much detail on screen"). The screens keep one
@@ -21,6 +22,13 @@ export function inPlace(place: string): string {
 
 /** What Beemy says at each point. Short, like a person would say it. */
 export function agentLine(agent: AgentState, tr: boolean): string {
+  if (agent.phase === 'booked' && agent.auto) {
+    const h = hotelById(agent.bookedId)!;
+    const until = cancelDay(h, tr ? 'tr' : 'en');
+    return tr
+      ? `Haziran tatilini senin sınırlarının içinde rezerve ettim: ${h.name}, ${h.place.tr}, toplam ${tl(priceNow(h))}. Takvimine de ekledim.${until ? ` İstemezsen ${until} tarihine kadar ücretsiz iptal ederim.` : ''}`
+      : `I booked your June holiday inside your limits: ${h.name} in ${h.place.en}, ${liras(priceNow(h))} in total, and added it to your calendar.${until ? ` If you'd rather not, I can cancel free until ${until}.` : ''}`;
+  }
   if (agent.phase === 'booked') {
     const h = hotelById(agent.bookedId);
     return tr
@@ -39,10 +47,34 @@ export function agentLine(agent: AgentState, tr: boolean): string {
 
 /** The one-line caption on Home (the spoken line, shortened). */
 export function agentCaption(agent: AgentState, tr: boolean): string {
+  if (agent.phase === 'booked' && agent.auto) {
+    const h = hotelById(agent.bookedId)!;
+    return tr ? `${h.name}, ${h.place.tr}. Sınırlarının içindeydi, rezerve ettim.` : `${h.name}, ${h.place.en}. It was inside your limits, so I booked it.`;
+  }
   if (agent.phase === 'booked') return tr ? `Rezerve ettim, takvimine ekledim. ${LEAVE.text.tr}.` : `Booked and added to your calendar. ${LEAVE.text.en}.`;
   if (agent.phase === 'working') return tr ? (agent.current?.tr ?? 'Çalışıyorum…') : (agent.current?.en ?? 'Working…');
   const h = hotelById(agent.pickId) ?? ranking().pick;
   return tr ? `${h.name}, ${h.place.tr}. Sana uygun, fiyatı da düştü.` : `${h.name}, ${h.place.en}. It fits you, and the price dropped.`;
+}
+
+const NUM_TR = ['', 'bir', 'iki', 'üç', 'dört'];
+const NUM_EN = ['', 'one', 'two', 'three', 'four'];
+
+/**
+ * The daily brief, spoken (v2): what Beemy did while Elif was away, then the holiday, then what it
+ * needs from her. Short, the way a person would tell it.
+ */
+export function briefLine(agent: AgentState, tr: boolean, hello: string): string {
+  const done = doneItems();
+  const asks = askingItems();
+  const parts: string[] = [`${hello}.`];
+  if (done.length) {
+    const list = done.map((i) => (tr ? i.said.tr : i.said.en));
+    parts.push(tr ? `Sen yokken ${NUM_TR[done.length]} iş hallettim: ${list.join(', ')}.` : `While you were away I took care of ${NUM_EN[done.length]} things: I ${list.join(', and ')}.`);
+  }
+  parts.push(agent.phase === 'working' ? (tr ? 'Şimdi Haziran tatilin üzerinde çalışıyorum.' : "Now I'm working on your June holiday.") : agentLine(agent, tr));
+  if (asks.length) parts.push(tr ? `Bir de ${asks.length === 1 ? 'tek bir şey' : `${NUM_TR[asks.length]} şey`} sormam gerekiyor, ekranda.` : `And I need your answer on ${asks.length === 1 ? 'one thing' : `${NUM_EN[asks.length]} things`}; it's on the screen.`);
+  return parts.join(' ');
 }
 
 // Is Beemy talking right now? (the mascot moves while it does)

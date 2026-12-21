@@ -3,7 +3,9 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { C, Label } from '@/features/start-profile/components/ScreenParts';
-import { STEP_SECONDS, type AgentState, type AgentStep, type StepSource } from '../data/vacation';
+import { useToast } from '@/components';
+import { approveItem, ITEMS, itemStatus, minutesSaved, PERMS, permOn, skipItem, undoItem, useBrief } from '../data/brief';
+import { cancelBooking, cancelDay, hotelById, STEP_SECONDS, type AgentState, type AgentStep, type StepSource } from '../data/vacation';
 import { agentCaption, agentLine, quiet, say, useTalking } from '../speech';
 import { ago } from '../useAgent';
 
@@ -76,18 +78,22 @@ export function AgentCard({ agent, tr }: { agent: AgentState; tr: boolean }) {
       <Pressable accessibilityRole="button" onPress={() => router.push('/plan' as Href)} style={[s.card, { backgroundColor: C.lavender }]} testID="agent-working">
         <View style={s.pill}><LiveDot /><Label color={C.night} size={12} weight="700">{tr ? 'Haziran tatilin için çalışıyorum' : 'Working on your June holiday'}</Label></View>
         <Label size={18} weight="700">{caption}</Label>
+        <Label color={C.muted} size={12}>{tr ? `Neden başladım: ${agent.trigger.tr}` : `Why I started: ${agent.trigger.en}`}</Label>
         <View style={s.bar}><View style={[s.barFill, { width: `${Math.round((done / STEP_SECONDS.length) * 100)}%` }]} /></View>
       </Pressable>
     );
   }
   if (agent.phase === 'booked') {
+    const h = hotelById(agent.bookedId);
+    const until = h ? cancelDay(h, tr ? 'tr' : 'en') : null;
     return (
       <View style={[s.card, { backgroundColor: '#E4F6EF' }]} testID="agent-booked">
-        <View style={s.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{tr ? 'Tatilin hazır' : 'Holiday booked'}</Label></View>
+        <View style={s.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{agent.auto ? (tr ? 'Sana sormadan rezerve ettim' : 'Booked without asking you') : tr ? 'Tatilin hazır' : 'Holiday booked'}</Label></View>
         <View style={s.meta}>
           <Label size={18} weight="700" style={s.flex}>{caption}</Label>
           <ListenButton text={line} tr={tr} light />
         </View>
+        {agent.auto && until ? <UndoBooking until={until} tr={tr} /> : null}
       </View>
     );
   }
@@ -101,6 +107,85 @@ export function AgentCard({ agent, tr }: { agent: AgentState; tr: boolean }) {
         </Pressable>
         <ListenButton text={line} tr={tr} light />
       </View>
+    </View>
+  );
+}
+
+/** "Undo" for the holiday Beemy booked on its own, while it is still free to cancel. */
+export function UndoBooking({ until, tr }: { until: string; tr: boolean }) {
+  const toast = useToast();
+  return (
+    <>
+    <Label color={C.muted} size={12}>{tr ? `${until} tarihine kadar ücretsiz iptal edebilirim.` : `I can cancel for free until ${until}.`}</Label>
+    <View style={s.actions}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/plan/decide' as Href)} style={s.ghost}>
+        <Label color={C.night} size={14} weight="700">{tr ? 'Gör' : 'See it'}</Label>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))}
+        style={s.ghost}
+        testID="agent-undo"
+      >
+        <Label color={C.night} size={14} weight="700">{tr ? 'Geri al' : 'Undo'}</Label>
+      </Pressable>
+    </View>
+    </>
+  );
+}
+
+const hm = (min: number, tr: boolean) => {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return tr ? [h ? `${h} sa` : '', m ? `${m} dk` : ''].filter(Boolean).join(' ') : [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
+};
+
+/**
+ * v2 · Home: "While you were away". The small things Beemy did inside your limits, one line each,
+ * each with a one-tap undo; what it could not do alone (a limit is off) comes as a yes/no.
+ */
+export function BriefCard({ agent, tr }: { agent: AgentState; tr: boolean }) {
+  useBrief();
+  const toast = useToast();
+  const saved = minutesSaved(agent.phase === 'booked' || agent.phase === 'ready');
+  const allowed = PERMS.filter((p) => permOn(p.id)).length;
+  return (
+    <View style={[s.card, { backgroundColor: C.white }]} testID="brief">
+      <View style={s.meta}>
+        <View style={[s.pill, { backgroundColor: C.lavender }]}><Ionicons name="moon-outline" size={14} color={C.night} /><Label color={C.night} size={12} weight="700">{tr ? 'Sen yokken' : 'While you were away'}</Label></View>
+        <Label color={C.muted} size={12}>{tr ? `~${hm(saved, tr)} kazandın` : `~${hm(saved, tr)} saved`}</Label>
+      </View>
+      {ITEMS.map((item) => {
+        const st = itemStatus(item);
+        if (st === 'skipped') return null;
+        return (
+          <View key={item.id} style={s.briefRow} testID={`brief-${item.id}-${st}`}>
+            <View style={[s.icon, st === 'asks' && { backgroundColor: C.cream }]}><Ionicons name={st === 'undone' ? 'arrow-undo-outline' : item.icon} size={16} color={C.night} /></View>
+            <Label size={14} weight={st === 'asks' ? '700' : '400'} color={st === 'undone' ? C.muted : C.night} style={s.flex}>
+              {st === 'asks' ? (tr ? item.ask.tr : item.ask.en) : st === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? item.done.tr : item.done.en}
+            </Label>
+            {st === 'done' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri al' : 'Undo'} onPress={() => { undoItem(item.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} style={s.small} testID={`brief-undo-${item.id}`}>
+                <Label color={C.primary} size={13} weight="700">{tr ? 'Geri al' : 'Undo'}</Label>
+              </Pressable>
+            ) : st === 'asks' ? (
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <Pressable accessibilityRole="button" onPress={() => approveItem(item.id)} style={[s.small, { backgroundColor: C.night }]} testID={`brief-yes-${item.id}`}>
+                  <Label color={C.white} size={13} weight="700">{tr ? 'Yap' : 'Do it'}</Label>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => skipItem(item.id)} style={s.small}>
+                  <Label color={C.muted} size={13} weight="700">{tr ? 'Geç' : 'Skip'}</Label>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+      <Pressable accessibilityRole="button" onPress={() => router.push('/plan/rules' as Href)} style={s.rulesLink} testID="brief-rules">
+        <Ionicons name="shield-checkmark-outline" size={16} color={C.primary} />
+        <Label color={C.primary} size={13} weight="700" style={s.flex}>{tr ? `Yetkilerin · ${allowed} işi sormadan yapıyorum` : `Your limits · ${allowed} things I do without asking`}</Label>
+        <Ionicons name="chevron-forward" size={16} color={C.primary} />
+      </Pressable>
     </View>
   );
 }
@@ -123,5 +208,9 @@ export const s = StyleSheet.create({
   stepBody: { flex: 1, gap: 4, paddingBottom: 18 },
   stepTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   flex: { flex: 1 },
+  ghost: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  briefRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  small: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.lavender },
+  rulesLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: C.line },
   chip: { alignSelf: 'flex-start', backgroundColor: C.lavender, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginTop: 2 },
 });
