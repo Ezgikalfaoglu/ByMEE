@@ -3,8 +3,8 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { C, Label } from '@/features/start-profile/components/ScreenParts';
-import { formatMoney } from '@/utils/formatMoney';
-import { hotelById, LEAVE, priceNow, STEP_SECONDS, type AgentState, type AgentStep, type StepSource } from '../data/vacation';
+import { STEP_SECONDS, type AgentState, type AgentStep, type StepSource } from '../data/vacation';
+import { agentCaption, agentLine, quiet, say, useTalking } from '../speech';
 import { ago } from '../useAgent';
 
 export const SOURCE: Record<StepSource, { icon: keyof typeof Ionicons.glyphMap; en: string; tr: string }> = {
@@ -48,50 +48,60 @@ export function StepRow({ step, tr, last }: { step: AgentStep; tr: boolean; last
   );
 }
 
-/** 09 · Home: where the holiday stands, with the single thing Elif may need to do. */
+/** The round "listen" button: Beemy says it out loud. */
+export function ListenButton({ text, tr, light = false }: { text: string; tr: boolean; light?: boolean }) {
+  const talking = useTalking();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={talking ? (tr ? 'Sustur' : 'Stop') : tr ? 'Beemy’yi dinle' : 'Listen to Beemy'}
+      onPress={() => void (talking ? quiet() : say(text, tr))}
+      style={[s.listen, light && { backgroundColor: C.white }]}
+      testID="agent-listen"
+    >
+      <Ionicons name={talking ? 'stop' : 'volume-high'} size={20} color={C.night} />
+    </Pressable>
+  );
+}
+
+/**
+ * 09 · Home: one card, one sentence, one button (21 Dec: less on screen, Beemy tells the rest).
+ */
 export function AgentCard({ agent, tr }: { agent: AgentState; tr: boolean }) {
-  const pick = hotelById(agent.pickId);
-  const booked = hotelById(agent.bookedId);
+  const caption = agentCaption(agent, tr);
+  const line = agentLine(agent, tr);
   if (agent.phase === 'working') {
     const done = agent.steps.length;
     return (
       <Pressable accessibilityRole="button" onPress={() => router.push('/plan' as Href)} style={[s.card, { backgroundColor: C.lavender }]} testID="agent-working">
-        <View style={s.meta}>
-          <View style={s.pill}><LiveDot /><Label color={C.night} size={12} weight="700">{tr ? 'Şu an çalışıyorum' : 'Working on it now'}</Label></View>
-          <Label color={C.muted} size={12}>{tr ? `${done}/${STEP_SECONDS.length} adım` : `${done}/${STEP_SECONDS.length} steps`}</Label>
-        </View>
-        <Label size={22} weight="700">{tr ? 'Haziran tatilin' : 'Your June holiday'}</Label>
-        <Label color={C.muted} size={14}>{agent.current ? (tr ? agent.current.tr : agent.current.en) : ''}</Label>
+        <View style={s.pill}><LiveDot /><Label color={C.night} size={12} weight="700">{tr ? 'Haziran tatilin için çalışıyorum' : 'Working on your June holiday'}</Label></View>
+        <Label size={18} weight="700">{caption}</Label>
         <View style={s.bar}><View style={[s.barFill, { width: `${Math.round((done / STEP_SECONDS.length) * 100)}%` }]} /></View>
-        <Label color={C.night} size={13} weight="700">{tr ? 'Ne yaptığımı gör ›' : 'See what I am doing ›'}</Label>
       </Pressable>
     );
   }
-  if (agent.phase === 'booked' && booked) {
+  if (agent.phase === 'booked') {
     return (
-      <Pressable accessibilityRole="button" onPress={() => router.push('/plan/decide' as Href)} style={[s.card, { backgroundColor: '#E4F6EF' }]} testID="agent-booked">
-        <View style={s.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{tr ? 'Rezerve edildi' : 'Booked'}</Label></View>
-        <Label size={22} weight="700">{booked.name}</Label>
-        <Label color={C.muted} size={14}>{tr ? `${LEAVE.text.tr} · takvimine ekledim` : `${LEAVE.text.en} · added to your calendar`}</Label>
-      </Pressable>
+      <View style={[s.card, { backgroundColor: '#E4F6EF' }]} testID="agent-booked">
+        <View style={s.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{tr ? 'Tatilin hazır' : 'Holiday booked'}</Label></View>
+        <View style={s.meta}>
+          <Label size={18} weight="700" style={s.flex}>{caption}</Label>
+          <ListenButton text={line} tr={tr} light />
+        </View>
+      </View>
     );
   }
-  if (!pick) return null;
-  const drop = pick.prices[0] - priceNow(pick);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Kararı gör' : 'See the decision'} onPress={() => router.push('/plan/decide' as Href)} style={[s.card, { backgroundColor: C.cream }]} testID="agent-ready">
-      <View style={s.meta}>
-        <View style={s.pill}><View style={[s.dot, { backgroundColor: C.amber }]} /><Label color={C.night} size={12} weight="700">{agent.phase === 'waiting_payment' ? (tr ? 'Ödeme onayın bekleniyor' : 'Waiting for your payment OK') : tr ? 'Tek kararın kaldı' : 'One decision left'}</Label></View>
-        <Label color={C.muted} size={12}>{tr ? '1 dakika' : '1 min'}</Label>
+    <View style={[s.card, { backgroundColor: C.cream }]} testID="agent-ready">
+      <View style={s.pill}><View style={[s.dot, { backgroundColor: C.amber }]} /><Label color={C.night} size={12} weight="700">{agent.phase === 'waiting_payment' ? (tr ? 'Ödeme onayın bekleniyor' : 'Waiting for your payment OK') : tr ? 'Tek kararın kaldı' : 'One decision left'}</Label></View>
+      <Label size={20} weight="700">{caption}</Label>
+      <View style={s.actions}>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Kararı gör' : 'See the decision'} onPress={() => router.push('/plan/decide' as Href)} style={s.cta} testID="agent-decide">
+          <Label color={C.white} size={15} weight="700">{tr ? 'Kararı gör' : 'See it'}</Label>
+        </Pressable>
+        <ListenButton text={line} tr={tr} light />
       </View>
-      <Label size={22} weight="700">{pick.name}</Label>
-      <Label color={C.muted} size={14}>{`${tr ? pick.place.tr : pick.place.en} · ${tr ? LEAVE.text.tr : LEAVE.text.en} · ${formatMoney(priceNow(pick))}`}</Label>
-      {drop > 0 ? <Label color="#067647" size={13} weight="700">{tr ? `Fiyat ${formatMoney(drop)} düştü` : `Price dropped by ${formatMoney(drop)}`}</Label> : null}
-      <View style={s.meta}>
-        <Label color={C.night} size={13} weight="700">{tr ? 'Kararı gör' : 'See the choice'}</Label>
-        <View style={s.arrow}><Ionicons name="chevron-forward" size={20} color={C.white} /></View>
-      </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -103,6 +113,9 @@ export const s = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: C.white, overflow: 'hidden', marginTop: 4 },
   barFill: { height: 6, borderRadius: 3, backgroundColor: C.night },
   arrow: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.night, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  cta: { flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: C.night, alignItems: 'center', justifyContent: 'center' },
+  listen: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.lavender, alignItems: 'center', justifyContent: 'center' },
   stepRow: { flexDirection: 'row', gap: 12 },
   rail: { alignItems: 'center', width: 36 },
   icon: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.lavender, alignItems: 'center', justifyContent: 'center' },

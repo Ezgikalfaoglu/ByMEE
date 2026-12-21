@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { C, Label } from './ScreenParts';
 
 /**
- * 09 · Home: the way into Beemy's tools (Eda's test, 17 Dec: 27–31 were reachable only by typing the
+ * Profile (moved from 09 · Home on 21 Dec, to keep Home to one card): the way into Beemy's tools (Eda's test, 17 Dec: 27–31 were reachable only by typing the
  * address on the web). Inbox (29, and its replies 30), message search (31), price watch (27) and
  * offers (28). Added under the stats; the rest of Home stays as designed.
  */

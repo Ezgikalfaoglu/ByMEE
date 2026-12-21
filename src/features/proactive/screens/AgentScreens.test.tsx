@@ -24,13 +24,21 @@ beforeEach(() => {
 it('09 · while Beemy works the card shows what it is doing; then one decision that opens the choice', async () => {
   await render(<AgentCard agent={readAgent()} tr />);
   expect(screen.getByTestId('agent-working')).toBeTruthy();
-  expect(screen.getByText('Şu an çalışıyorum')).toBeTruthy();
+  expect(screen.getByText('Haziran tatilin için çalışıyorum')).toBeTruthy();
 
   await restartVacationAgent({ instant: true });
   await screen.rerender(<AgentCard agent={readAgent()} tr />);
-  expect(screen.getByText('Mavi Koy Butik Otel')).toBeTruthy();
+  // One sentence and one button; the details are spoken (listen button).
+  expect(screen.getByText('Mavi Koy Butik Otel, Kaş. Sana uygun, fiyatı da düştü.')).toBeTruthy();
   expect(screen.getByText('Tek kararın kaldı')).toBeTruthy();
-  expect(screen.getByText('Fiyat ₺1.200 düştü')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('agent-ready'));
+  expect(screen.getByRole('button', { name: 'Beemy’yi dinle' })).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('agent-decide'));
   expect(router.push).toHaveBeenCalledWith('/plan/decide');
+});
+
+it('Beemy says it in a sentence a person would say, with the Turkish place suffix right', async () => {
+  const { agentLine, inPlace } = jest.requireActual('../speech') as typeof import('../speech');
+  expect([inPlace('Kaş'), inPlace('Bozcaada'), inPlace('İzmir'), inPlace('Ayvalık')]).toEqual(["Kaş'ta", "Bozcaada'da", "İzmir'de", "Ayvalık'ta"]);
+  await restartVacationAgent({ instant: true });
+  expect(agentLine(readAgent(), true)).toBe("Haziran tatilin hazır. Kaş'ta sana uygun bir otel buldum: Mavi Koy Butik Otel. Deniz manzaralı, ücretsiz iptal var, direkt uçuşla gidiyorsun. Fiyatı 1.200 lira düştü, toplam 12.200 lira. Onaylarsan rezerve edip takvimine eklerim.");
 });

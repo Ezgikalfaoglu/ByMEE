@@ -5,13 +5,15 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useToast } from '@/components';
 import { PhotoGallery } from '@/features/assistant/components/PhotoGallery';
 import { useApp } from '@/features/start-profile/app-context';
-import { C, Label, Mascot, Page } from '@/features/start-profile/components/ScreenParts';
+import { C, Label, Page } from '@/features/start-profile/components/ScreenParts';
 import { formatMoney } from '@/utils/formatMoney';
-import { LiveDot, StepRow, s as parts } from '../components/AgentParts';
+import { ListenButton, LiveDot, StepRow, s as parts } from '../components/AgentParts';
+import { TalkingBeemy } from '../components/TalkingBeemy';
+import { agentLine } from '../speech';
 import { bookHoliday, checksFor, hotelById, LEAVE, priceNow, ranking, restartVacationAgent, syncBooking, VACATION_TASK_ID, type Hotel } from '../data/vacation';
 import { useAgent } from '../useAgent';
 
-function Hero({ title, heading, sub }: { title: string; heading: string; sub: string }) {
+function Hero({ title, heading, sub, listen }: { title: string; heading: string; sub: string; listen?: string }) {
   const { language } = useApp();
   return (
     <View style={st.hero}>
@@ -21,7 +23,8 @@ function Hero({ title, heading, sub }: { title: string; heading: string; sub: st
       <Label color={C.soft} size={14}>{title}</Label>
       <Label color={C.white} size={27} weight="700" style={{ maxWidth: 230 }}>{heading}</Label>
       <Label color={C.soft} size={14} style={{ maxWidth: 220 }}>{sub}</Label>
-      <Mascot mood="home" width={140} style={st.mascot} />
+      <TalkingBeemy mood="home" width={140} style={st.mascot} />
+      {listen ? <View style={{ marginTop: 10 }}><ListenButton text={listen} tr={language === 'tr'} light /></View> : null}
     </View>
   );
 }
@@ -63,7 +66,7 @@ export function AgentActivityScreen() {
 
 const CAPTION_TR: Record<string, string> = { 'Sea view': 'Deniz manzarası', Pool: 'Havuz', Room: 'Oda', Breakfast: 'Kahvaltı', Garden: 'Bahçe', Harbour: 'Liman' };
 
-function HotelCard({ h, tr, primary }: { h: Hotel; tr: boolean; primary: boolean }) {
+function HotelCard({ h, tr, primary, detailed = true }: { h: Hotel; tr: boolean; primary: boolean; detailed?: boolean }) {
   const checks = checksFor(h);
   const photos = tr ? h.photos.map((p) => ({ ...p, caption: CAPTION_TR[p.caption] ?? p.caption })) : h.photos;
   const drop = h.prices[0] - priceNow(h);
@@ -82,8 +85,15 @@ function HotelCard({ h, tr, primary }: { h: Hotel; tr: boolean; primary: boolean
           {drop > 0 ? <Label color="#067647" size={12} weight="700">{`−${formatMoney(drop)}`}</Label> : null}
         </View>
       </View>
-      <Label color={C.muted} size={12}>{tr ? '4 gece otel ve ulaşım, toplam' : '4 nights and travel, in total'}</Label>
-      <View style={st.checks}>
+      {!detailed ? (
+        <View style={st.chips}>
+          {checks.filter((c) => c.ok).slice(0, 3).map((c, i) => (
+            <View key={i} style={st.chip}><Ionicons name="checkmark" size={14} color="#067647" /><Label size={13} weight="700">{short(c, tr)}</Label></View>
+          ))}
+        </View>
+      ) : null}
+      {detailed ? <Label color={C.muted} size={12}>{tr ? '4 gece otel ve ulaşım, toplam' : '4 nights and travel, in total'}</Label> : null}
+      {detailed ? <View style={st.checks}>
         {checks.map((c, i) => (
           <View key={i} style={st.check}>
             <Ionicons name={c.ok ? 'checkmark-circle' : 'close-circle'} size={18} color={c.ok ? '#12B76A' : '#D92D20'} />
@@ -91,9 +101,20 @@ function HotelCard({ h, tr, primary }: { h: Hotel; tr: boolean; primary: boolean
             <Label color={C.muted} size={11}>{tr ? c.source.tr : c.source.en}</Label>
           </View>
         ))}
-      </View>
+      </View> : null}
     </View>
   );
+}
+
+/** A check in two or three words, for the chips ("Sea view", "Free cancellation", "Direct flight"). */
+function short(c: { text: { en: string; tr: string } }, tr: boolean): string {
+  const t = c.text.en.toLowerCase();
+  if (t.includes('sea')) return tr ? 'Deniz manzarası' : 'Sea view';
+  if (t.includes('cancel')) return tr ? 'Ücretsiz iptal' : 'Free cancellation';
+  if (t.includes('direct')) return tr ? 'Direkt uçuş' : 'Direct flight';
+  if (t.includes('budget')) return tr ? 'Bütçende' : 'In budget';
+  if (t.includes('breakfast')) return tr ? 'Kahvaltı dahil' : 'Breakfast';
+  return tr ? c.text.tr : c.text.en;
 }
 
 /** The one decision: the pick, why it fits, the runner-up; booking goes to 37. */
@@ -103,7 +124,7 @@ export function AgentDecisionScreen() {
   const toast = useToast();
   const agent = useAgent();
   const [busy, setBusy] = useState(false);
-  const [showAlt, setShowAlt] = useState(false);
+  const [details, setDetails] = useState(false);
   // Back from 37: was the payment approved?
   useFocusEffect(useCallback(() => { void syncBooking(); }, []));
   const { pick, alt } = ranking();
@@ -134,43 +155,45 @@ export function AgentDecisionScreen() {
       <Hero
         title={tr ? 'Senden tek bir karar' : 'One decision for you'}
         heading={booked ? (tr ? 'Tatilin hazır' : 'Your holiday is set') : tr ? 'Bunu sana uygun buldum' : 'I found this for you'}
-        sub={booked ? (tr ? 'Rezerve ettim, takvimine ekledim.' : 'Booked and added to your calendar.') : tr ? 'Öğrendiklerime göre seçtim. Sen onaylamadan hiçbir şey rezerve edilmez.' : 'Picked from what I learned about you. Nothing is booked until you say so.'}
+        sub={booked ? (tr ? 'Rezerve ettim, takvimine ekledim.' : 'Booked and added to your calendar.') : tr ? 'Neden uygun olduğunu dinle.' : 'Listen to why it fits you.'}
+        listen={agentLine(agent, tr)}
       />
       <View style={st.content}>
+        <HotelCard h={booked ?? pick} tr={tr} primary detailed={details} />
         {booked ? (
           <View style={[parts.card, { backgroundColor: '#E4F6EF' }]} testID="decision-booked">
             <View style={parts.pill}><Ionicons name="checkmark-circle" size={16} color="#067647" /><Label color="#067647" size={12} weight="700">{tr ? 'Rezerve edildi' : 'Booked'}</Label></View>
-            <Label size={18} weight="700">{booked.name}</Label>
-            <Label color={C.muted} size={14}>{tr ? `${LEAVE.text.tr}. Takvimine ekledim; otelin onayı e-postana gelecek.` : `${LEAVE.text.en}. Added to your calendar; the hotel's confirmation will come to your e-mail.`}</Label>
+            <Label color={C.muted} size={14}>{tr ? `${LEAVE.text.tr}. Takvimine ekledim.` : `${LEAVE.text.en}. In your calendar.`}</Label>
           </View>
-        ) : null}
-        <HotelCard h={booked ?? pick} tr={tr} primary />
-        {!booked ? (
+        ) : (
           <>
             <Pressable accessibilityRole="button" disabled={busy} onPress={() => void book(pick)} style={[st.primary, busy && { opacity: 0.7 }]} testID="decision-book">
               {busy ? <ActivityIndicator color={C.white} /> : <Label color={C.white} size={16} weight="700" center>{tr ? `Rezerve et · ${formatMoney(priceNow(pick))}` : `Book · ${formatMoney(priceNow(pick))}`}</Label>}
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => { toast(tr ? 'Tamam, fiyatı izlemeye devam ediyorum.' : 'OK, I will keep watching the price.'); router.canGoBack() ? router.back() : router.replace('/home' as Href); }} style={st.secondary}>
-              <Label color={C.night} size={15} weight="700" center>{tr ? 'Şimdilik bekle, fiyatı izle' : 'Not now, keep watching'}</Label>
+            <Pressable accessibilityRole="button" onPress={() => { toast(tr ? 'Tamam, fiyatı izlemeye devam ediyorum.' : 'OK, I will keep watching the price.'); router.canGoBack() ? router.back() : router.replace('/home' as Href); }} style={st.link}>
+              <Label color={C.night} size={15} weight="700" center>{tr ? 'Şimdilik bekle' : 'Not now'}</Label>
             </Pressable>
-            {alt ? (
-              <Pressable accessibilityRole="button" onPress={() => setShowAlt((x) => !x)} style={st.link}>
-                <Label color={C.primary} size={14} weight="700" center>{showAlt ? (tr ? 'Diğer seçeneği gizle' : 'Hide the other option') : tr ? 'Diğer seçeneği gör' : 'See the other option'}</Label>
-              </Pressable>
-            ) : null}
-            {alt && showAlt ? (
+          </>
+        )}
+        <Pressable accessibilityRole="button" onPress={() => setDetails((x) => !x)} style={st.link} testID="decision-details">
+          <Label color={C.muted} size={13} center>{details ? (tr ? 'Detayları gizle' : 'Hide details') : tr ? 'Detaylar' : 'Details'}</Label>
+        </Pressable>
+        {details ? (
+          <>
+            {alt && !booked ? (
               <>
+                <Label color={C.muted} size={13}>{tr ? 'Diğer seçenek' : 'The other option'}</Label>
                 <HotelCard h={alt} tr={tr} primary={false} />
                 <Pressable accessibilityRole="button" disabled={busy} onPress={() => void book(alt)} style={st.secondary}>
                   <Label color={C.night} size={15} weight="700" center>{tr ? `Bunu rezerve et · ${formatMoney(priceNow(alt))}` : `Book this one · ${formatMoney(priceNow(alt))}`}</Label>
                 </Pressable>
               </>
             ) : null}
+            <Pressable accessibilityRole="button" onPress={() => router.push('/plan' as Href)} style={st.link}>
+              <Label color={C.primary} size={13} weight="700" center>{tr ? 'Bunu nasıl buldum? Adım adım' : 'How I found it, step by step'}</Label>
+            </Pressable>
           </>
         ) : null}
-        <Pressable accessibilityRole="button" onPress={() => router.push('/plan' as Href)} style={st.link}>
-          <Label color={C.muted} size={13} center>{tr ? 'Bunu nasıl buldum? Adım adım gör' : 'How did I find this? See every step'}</Label>
-        </Pressable>
       </View>
     </Page>
   );
@@ -184,6 +207,8 @@ const st = StyleSheet.create({
   card: { backgroundColor: C.white, borderRadius: 26, padding: 18, gap: 10 },
   checks: { gap: 8, marginTop: 4 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#E4F6EF', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 },
   primary: { minHeight: 56, borderRadius: 28, backgroundColor: C.night, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   secondary: { minHeight: 52, borderRadius: 26, backgroundColor: C.lavender, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   link: { paddingVertical: 10 },
