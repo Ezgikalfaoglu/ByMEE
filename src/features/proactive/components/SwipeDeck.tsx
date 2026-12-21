@@ -153,7 +153,8 @@ export function SwipeDeck({ cards, title, onClose, closeLabel }: { cards: DeckCa
 
 const st = StyleSheet.create({
   cover: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#F4F1FF', paddingHorizontal: 22, zIndex: 20, elevation: 20 },
-  progress: { flexDirection: 'row', gap: 5 },
+  // Room on the right for the small voice button (it shows while Beemy speaks).
+  progress: { marginRight: 40, flexDirection: 'row', gap: 5 },
   bar: { flex: 1, height: 4, borderRadius: 2 },
   head: { marginTop: 18, gap: 4 },
   stack: { flex: 1, justifyContent: 'center', marginTop: 10, marginBottom: 10 },

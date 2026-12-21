@@ -8,7 +8,8 @@ compatibility_date = "2026-12-01"
 enabled = true
 
 # Secrets set in Cloudflare (never here): ANTHROPIC_API_KEY, SESSION_SECRET, ACCESS_CODE,
-# GOOGLE_CLIENT_SECRET, ALLOWED_RECIPIENTS (comma-separated addresses Beemy may e-mail in the demo).
+# GOOGLE_CLIENT_SECRET, ALLOWED_RECIPIENTS (comma-separated addresses Beemy may e-mail in the demo),
+# ELEVENLABS_API_KEY (Beemy's natural voice, BM-107; optional).
 # Sign-in (22 Dec, optional): ALLOWED_SIGNIN (comma-separated addresses that may sign in with Google or
 # Apple; empty = anyone Google or Apple lets in), and for Apple: APPLE_SERVICES_ID, APPLE_TEAM_ID,
 # APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 key). Apple sign-in answers "not set up" until all four exist.
@@ -20,7 +21,14 @@ GOOGLE_CLIENT_ID = "167398739013-odlubh01lslh3vqf5o0nrpbr1l58g2mk.apps.googleuse
 # Web demo (CORS): the browser origins that may call the server. `npx expo start --web` runs on
 # http://localhost:8081. If the web build is hosted somewhere, add its address here and deploy again.
 # The team's Codespace web demo (17 Dec: the access code "was not accepted" because the browser blocked the call).
-ALLOWED_ORIGINS = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,https://urban-space-dollop-x6xpgrwj96wcxjp-8081.app.github.dev"
+# 22 Dec: the phone web demo on GitHub Pages (https://ezgikalfaoglu.github.io/ByMEE/).
+ALLOWED_ORIGINS = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006,https://urban-space-dollop-x6xpgrwj96wcxjp-8081.app.github.dev,https://ezgikalfaoglu.github.io"
+# BM-107: Beemy's natural voice (ElevenLabs). The key is a secret: ELEVENLABS_API_KEY. Without it the app
+# uses the phone's own voice. Any voice from the ElevenLabs voice library can go here.
+ELEVENLABS_VOICE_ID = "cgSgspJ2msm6clMCkdW9"
+ELEVENLABS_MODEL = "eleven_flash_v2_5"
+# Letters a day the whole server may have read aloud (lines already read are free, they are kept in KV).
+VOICE_DAILY_CHARS = "30000"
 
 # BM-091: Google refresh tokens, kept only on the server (never in the app). The id is not a secret.
 [[kv_namespaces]]

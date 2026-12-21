@@ -39,6 +39,7 @@ import {
   type TokenStore,
 } from './google';
 import { createSessionToken, createState, readState, sameText, sessionIdOf, verifySessionToken } from './session';
+import { speakResponse, type VoiceEnv } from './voice';
 import { appleReady, backTo, googleReady, issueTicket, mayEnter, readLoginState, redeemTicket, safeReturn, startUrl, whoIs, type Provider, type SignInEnv } from './signin';
 
 export type Env = {
@@ -57,7 +58,8 @@ export type Env = {
   GOOGLE_TOKENS?: TokenStore;
   /** Comma-separated web origins that may call the server from a browser (wrangler.toml [vars]). */
   ALLOWED_ORIGINS?: string;
-} & Omit<SignInEnv, 'SESSION_SECRET' | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_TOKENS' | 'ALLOWED_ORIGINS'>;
+} & Omit<SignInEnv, 'SESSION_SECRET' | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_TOKENS' | 'ALLOWED_ORIGINS'> &
+  Omit<VoiceEnv, 'GOOGLE_TOKENS'>;
 
 /** Web origins allowed when ALLOWED_ORIGINS is not set: the Expo web dev server on this computer. */
 export const DEFAULT_ORIGINS = ['http://localhost:8081', 'http://127.0.0.1:8081', 'http://localhost:19006'];
@@ -243,6 +245,16 @@ async function route(request: Request, path: string, env: Env, deps: Deps, extra
       return json(401, { error: 'wrong_access_code' });
     }
     return json(200, await createSessionToken(env.SESSION_SECRET, deps.now()));
+  }
+
+  // BM-107: Beemy's natural voice. The web demo (an allowed Origin) or a signed-in app; daily limits inside.
+  if (path === '/voice' && request.method === 'POST') {
+    const origin = request.headers.get('origin');
+    const byOrigin = !!origin && allowedOrigins(env).includes(origin);
+    const t = bearer(request);
+    const bySession = !!t && (await verifySessionToken(t, env.SESSION_SECRET, deps.now()));
+    if (!byOrigin && !bySession) return json(401, { error: 'no_session' });
+    return speakResponse(request, env, deps.fetch ?? ((i, init) => fetch(i, init)), deps.now());
   }
 
   // Everything else needs a valid session token.

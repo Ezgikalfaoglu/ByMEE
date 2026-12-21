@@ -127,6 +127,10 @@ export function VoiceBar() {
   const top = insets.top + 6;
   const lang: SpeechLanguage = tr ? 'tr' : 'en';
 
+  // 22 Dec phone test: when all is quiet the small button is not shown at all, so it never sits on a
+  // screen's own buttons. It comes while Beemy speaks ("a small button while it is half way", Ezgi),
+  // while you talk with Beemy, and stays while Beemy is muted so you can turn the sound back on.
+  if (t.collapsed && !talking && !live && !t.muted) return null;
   if (t.collapsed) {
     return (
       <View pointerEvents="box-none" style={[st.layer, { top }]}>

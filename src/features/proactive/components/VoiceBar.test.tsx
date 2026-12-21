@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider } from '@/i18n';
 import { AppProvider } from '@/features/start-profile/app-context';
-import { readTalk, resetTalk, setCollapsed } from '@/voice/conversation';
+import { readTalk, resetTalk, setCollapsed, setMuted } from '@/voice/conversation';
 import { barText, VoiceBar } from './VoiceBar';
 
 let mockPath = '/home';
@@ -22,14 +22,20 @@ beforeEach(() => {
   mockPath = '/home';
 });
 
-it('small round button at the top; tap opens the bar with listen, mute, talk and make small', async () => {
+it('nothing on screen while all is quiet; the small button comes while Beemy speaks and opens the bar', async () => {
   await render(wrap(<VoiceBar />));
-  await act(async () => { fireEvent.press(screen.getByTestId('voicebar-mini')); });
+  expect(screen.queryByTestId('voicebar-mini')).toBeNull();
+  await act(async () => { setMuted(true); });
+  expect(screen.getByTestId('voicebar-mini')).toBeTruthy();
+  await act(async () => { setMuted(false); });
+  await act(async () => { setCollapsed(false); });
+  expect(screen.getByTestId('voicebar')).toBeTruthy();
   expect(screen.getByTestId('voicebar')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('voicebar-mute')); });
   expect(readTalk().muted).toBe(true);
   expect(screen.getByText('Sesim kapalı.')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('voicebar-collapse')); });
+  // Muted: the small button stays, so the sound can be turned back on.
   expect(screen.getByTestId('voicebar-mini')).toBeTruthy();
 });
 

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { colors, fonts } from '@/theme';
 
@@ -21,6 +22,9 @@ const icon =
  */
 export default function TabsLayout() {
   const { t } = useI18n();
+  // 22 Dec phone test: the labels were cut off at the bottom on the web. The bar gets its own height,
+  // plus the phone's home-indicator space, so the icons and labels always fit.
+  const bottom = useSafeAreaInsets().bottom;
 
   return (
     <Tabs
@@ -28,7 +32,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.nightSoft,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 58 + bottom, paddingTop: 6, paddingBottom: 6 + bottom },
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
       }}
     >

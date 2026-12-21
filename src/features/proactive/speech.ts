@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { speakAll, stopSpeaking } from '@/voice/speak';
 import { beemySpeech, forSpeech, sentences } from '@/voice/beemyVoice';
 import { connectSpeech, noteSaying, readTalk } from '@/voice/conversation';
+import { speakNatural, stopNatural } from '@/voice/serverVoice';
 import { askingItems, doneItems } from './data/brief';
 import { cancelDay, hotelById, LEAVE, priceNow, ranking, type AgentState } from './data/vacation';
 
@@ -133,10 +134,14 @@ export async function say(text: string, tr: boolean) {
   last = { text, tr };
   if (readTalk().muted) return;
   try {
+    stopNatural();
     await stopSpeaking();
     if (me !== turn) return;
     set(true, text);
     noteSaying(text);
+    // BM-107: the natural voice from the Beemy server first; the phone's own voice if it is not there.
+    if ((await speakNatural(forSpeech(text, language), language, () => me === turn)) === 'played') return;
+    if (me !== turn) return;
     const tone = await beemySpeech(language);
     if (me !== turn) return;
     // Some browsers never say when speech ends; the mouth and the bar must not stay open for ever.
@@ -158,6 +163,7 @@ export async function sayAgain() {
 
 export async function quiet() {
   turn++;
+  stopNatural();
   try {
     await stopSpeaking();
   } finally {
@@ -169,6 +175,7 @@ export async function quiet() {
 /** A short "mm-hmm" while you talk: no lip sync, and it never cuts in on a longer reply. */
 async function murmur(text: string, language: 'tr' | 'en') {
   try {
+    if ((await speakNatural(text, language)) === 'played') return;
     const tone = await beemySpeech(language);
     await speakAll([text], { language, ...tone, rate: (tone.rate ?? 1) * 1.05 });
   } catch {
