@@ -1,3 +1,4 @@
+import { giveJob } from '../data/giveJob';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -8,7 +9,6 @@ import { sendMessage } from '@/features/assistant/data/chat.mock';
 import { fonts } from '@/theme/typography';
 import { setCollapsed, setFallbackUtterance, setMuted, toggleTalking, useTalk, type TalkState } from '@/voice/conversation';
 import type { SpeechLanguage } from '@/voice/types';
-import { addTask } from '../data/brief';
 import { lastLine, quiet, say, sayAgain, useSpokenLine, useTalking } from '../speech';
 import { MINI } from './minis';
 import { SIDE } from './SideStage';
@@ -53,7 +53,7 @@ export async function answerUtterance(text: string, language: SpeechLanguage) {
     const goal = data.reply.task?.goal;
     if (goal) {
       // Hakan Hoca: fewer questions. Beemy takes the job and starts.
-      addTask(goal);
+      giveJob(goal, language);
       await say(tr ? `Tamam, ${goal} işine bakıyorum.` : `OK, I'm on it: ${goal}.`, tr);
     } else await say(data.reply.text, tr);
   } catch {

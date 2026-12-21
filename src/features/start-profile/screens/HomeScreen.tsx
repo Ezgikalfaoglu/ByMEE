@@ -1,10 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { listMyTasks } from '@/features/task-tools/data/myTasks.mock';
-import { taskHref } from '@/features/task-tools/lib/myTasks';
-import type { MyTask } from '@/features/task-tools/types';
+import { router, type Href } from 'expo-router';
 import { formatMoney } from '@/utils/formatMoney';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Switch, TextInput, View } from 'react-native';
 import { StateView, useToast } from '@/components';
 import { useApp } from '../app-context';

@@ -7,7 +7,8 @@ import { useToast } from '@/components';
 import { useApp } from '@/features/start-profile/app-context';
 import { MINI } from '../components/minis';
 import { GiveBar, SIDE, T } from '../components/SideStage';
-import { addTask, approveItem, guessHelper, HELPERS, itemStatus, ITEMS, skipItem, undoItem, useBrief, type Helper } from '../data/brief';
+import { giveJob } from '../data/giveJob';
+import { approveItem, guessHelper, taskIdFor, HELPERS, itemStatus, ITEMS, skipItem, undoItem, useBrief, type Helper } from '../data/brief';
 import { cancelBooking, hotelById, ranking } from '../data/vacation';
 import { useAgent } from '../useAgent';
 
@@ -87,14 +88,16 @@ export function HelpersScreen() {
       else out.push({ id: i.id, kind: 'off', text: s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? 'Geçtin.' : 'Skipped.' });
     }
     brief.tasks.forEach((t, n) => {
-      if (guessHelper(t) === h) out.push({ id: `task-${n}`, kind: 'busy', text: t.replace(/^(Tatil|Holiday):\s*/, '') });
+      if (guessHelper(t) !== h) return;
+      const taskId = taskIdFor(t);
+      out.push({ id: `task-${n}`, kind: 'busy', text: t.replace(/^(Tatil|Holiday):\s*/, ''), open: taskId ? () => router.push(`/task/${taskId}/summary` as Href) : undefined });
     });
     return out;
   };
 
   const give = (text: string) => {
     const h = guessHelper(text);
-    addTask(text);
+    giveJob(text, tr ? 'tr' : 'en');
     LayoutAnimation.configureNext(LayoutAnimation.create(260, 'easeInEaseOut', 'opacity'));
     setOpen(h);
     toast(tr ? `${HELPERS[h].name.tr} üstlendi.` : `${HELPERS[h].name.en} is on it.`);

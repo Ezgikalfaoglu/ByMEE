@@ -157,6 +157,10 @@ export function addTask(text: string) {
   emit();
 }
 export const readTasks = () => store.tasks;
+/** 22 Dec phone test: a job handed over on Tasks also becomes a real task, so its row opens it. */
+const links = new Map<string, string>();
+export const linkTask = (text: string, taskId: string) => void links.set(text.trim(), taskId);
+export const taskIdFor = (text: string) => links.get(text.trim()) ?? null;
 
 const HELPER_HINTS: [Helper, RegExp][] = [
   ['travel', /^(tatil|holiday):|tatil|otel|uçak|uçuş|bilet|seyahat|holiday|hotel|flight|trip|travel/i],
@@ -171,6 +175,7 @@ export function guessHelper(text: string): Helper {
 }
 
 export function resetBrief() {
+  links.clear();
   store = fresh();
   emit();
 }

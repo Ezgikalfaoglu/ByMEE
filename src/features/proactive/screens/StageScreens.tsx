@@ -1,3 +1,4 @@
+import { giveJob } from '../data/giveJob';
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ import { Btn, Check, GiveBar, SIDE, SideStage, T as ST } from '../components/Sid
 import { SwipeDeck, type DeckCard } from '../components/SwipeDeck';
 import { MINI } from '../components/minis';
 import { TalkingBeemy } from '../components/TalkingBeemy';
-import { addTask, approveItem, askingItems, doneItems, HELPERS, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
+import { approveItem, askingItems, doneItems, HELPERS, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
 import { bookHoliday, BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, VACATION_TASK_ID, type AgentState } from '../data/vacation';
 import { briefLine, inPlace, say } from '../speech';
 import { useAgent } from '../useAgent';
@@ -152,7 +153,7 @@ export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; 
     }
   };
   const give = (t: string) => {
-    addTask(t);
+    giveJob(t, tr ? 'tr' : 'en');
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
   };
