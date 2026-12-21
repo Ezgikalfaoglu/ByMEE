@@ -26,7 +26,7 @@ ALLOWED_ORIGINS = "http://localhost:8081,http://127.0.0.1:8081,http://localhost:
 # BM-107: Beemy's natural voice (ElevenLabs). The key is a secret: ELEVENLABS_API_KEY. Without it the app
 # uses the phone's own voice. Any voice from the ElevenLabs voice library can go here.
 ELEVENLABS_VOICE_ID = "cgSgspJ2msm6clMCkdW9"
-ELEVENLABS_MODEL = "eleven_flash_v2_5"
+ELEVENLABS_MODEL = "eleven_multilingual_v2"
 # Letters a day the whole server may have read aloud (lines already read are free, they are kept in KV).
 VOICE_DAILY_CHARS = "30000"
 

@@ -32,8 +32,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.nightSoft,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 58 + bottom, paddingTop: 6, paddingBottom: 6 + bottom },
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 62 + bottom, paddingTop: 6, paddingBottom: 8 + bottom },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, paddingBottom: 2 },
       }}
     >
       <Tabs.Screen name="home" options={{ title: t('tabs.home'), tabBarIcon: icon('home-outline') }} />

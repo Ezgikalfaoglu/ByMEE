@@ -499,13 +499,34 @@ export function registerTaskPlan(task: NewTaskFacts, now: Date = new Date()): vo
     recheckFailed: false,
     noValidOption: false,
   };
+  // 22 Dec phone test: a new table, flat or bus task stopped at "looking for options" for ever. Until the
+  // planner runs it live (BM-033), it plays through with the demo options of the matching sample task
+  // (photos, map, directions), shown once the search step is done, and then waits for your pick.
+  const like = LIKE.find(([re]) => re.test(task.title))?.[1];
+  const sample = like ? taskPlansRaw[like] : undefined;
+  if (sample?.found?.length) {
+    const raw = taskPlansRaw[task.id];
+    raw.found = clone(sample.found).map((f) => ({ ...f, shownAfter: `${task.id}-2` }));
+    if (sample.map) raw.map = clone(sample.map);
+    raw.steps[2] = planStep(`${task.id}-3`, 3, 'booking', 'next', bi('Pick one; I ask before booking', 'Birini seç; ayırtmadan önce sorarım'));
+    playable.add(task.id);
+  } else playable.delete(task.id);
   plans.delete(task.id);
   lastChange.delete(task.id);
 }
 
+/** Which demo sample a new task borrows its options from, by its words. */
+const LIKE: [RegExp, Id][] = [
+  [/masa|restoran|yemek|kahvaltı|meyhane|table|restaurant|dinner|lunch|brunch/i, 'task-kadikoy'],
+  [/(^|\s)ev(\s|$|i\b|e\b)|daire|kiralık|flat|apartment|\brent\b/i, 'task-flat'],
+  [/otobüs|bus\b|coach/i, 'task-izmir-bus'],
+];
+const playable = new Set<Id>();
+
 /** The demo tasks on 20 · My tasks that play through to their own ending (17 Dec: they stopped halfway). */
 export const PLAYING_TASKS: Id[] = ['task-internship', 'task-kadikoy', 'task-izmir-bus', 'task-flat'];
-const moves = (taskId: Id): boolean => isSample(taskId) || PLAYING_TASKS.includes(taskId);
+const moves = (taskId: Id): boolean =>
+  isSample(taskId) || PLAYING_TASKS.includes(taskId) || (playable.has(taskId) && stored(taskId).steps.find((s) => s.status === 'running')?.order === 2);
 
 /** The task's own plan, or the Antalya sample for any other id. */
 const isSample = (taskId: Id): boolean => !Object.prototype.hasOwnProperty.call(taskPlansRaw, taskId);
