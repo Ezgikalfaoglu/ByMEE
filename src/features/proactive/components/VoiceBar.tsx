@@ -127,7 +127,7 @@ export function VoiceBar() {
 
   if (t.collapsed) {
     return (
-      <View pointerEvents="box-none" style={[st.layer, { top }]}>
+      <View pointerEvents="box-none" style={[st.layer, st.center, { top }]}>
         <Pressable
           {...pan.panHandlers}
           accessibilityRole="button"
@@ -144,7 +144,7 @@ export function VoiceBar() {
   }
 
   return (
-    <View pointerEvents="box-none" style={[st.layer, { top, left: 12 }]}>
+    <View pointerEvents="box-none" style={[st.layer, st.center, { top, left: 12, right: 12 }]}>
       <View {...pan.panHandlers} style={st.bar} testID="voicebar">
         <Image source={MINI.violet.src} style={st.face} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -170,6 +170,8 @@ export function VoiceBar() {
 
 const st = StyleSheet.create({
   layer: { position: 'absolute', right: 12, zIndex: 50, alignItems: 'flex-end' },
+  // Small, in the middle at the top: the corners hold the screens' own back and settings buttons.
+  center: { left: 0, right: 0, alignItems: 'center' },
   bar: { width: '100%', maxWidth: 460, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingLeft: 6, paddingRight: 8, borderRadius: 26, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   face: { width: 36, height: 36, borderRadius: 18 },
   text: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: SIDE.ink },
@@ -178,8 +180,8 @@ const st = StyleSheet.create({
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: SIDE.soft },
   iconOn: { backgroundColor: SIDE.night },
   talkOn: { backgroundColor: '#E0457B' },
-  mini: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, alignItems: 'center', justifyContent: 'center', shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
+  mini: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, alignItems: 'center', justifyContent: 'center', shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
   miniLive: { borderColor: '#E0457B', borderWidth: 2 },
-  miniFace: { width: 34, height: 34, borderRadius: 17 },
+  miniFace: { width: 30, height: 30, borderRadius: 15 },
   badge: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: SIDE.night, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
 });

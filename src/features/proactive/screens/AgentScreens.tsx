@@ -45,7 +45,7 @@ export function AgentActivityScreen() {
     <Shell
       title={tr ? 'Haziran tatilin' : 'Your June holiday'}
       heading={agent.phase === 'working' ? (tr ? 'Arka planda çalışıyorum' : 'Working in the background') : tr ? 'Gerisini ben hallettim' : 'I did the groundwork'}
-      sub={tr ? 'Sana sormadan yaptıklarım. Sınırlarının dışındaki her şey sana gelir.' : 'What I did without asking you. Anything outside your limits comes to you.'}
+      sub={tr ? 'Sana sormadan yaptıklarım.' : 'What I did without asking you.'}
       pose={agent.phase === 'working' ? 'research' : 'home'}
       give={{ placeholder: tr ? 'Eklemek istediğin bir şey var mı?' : 'Anything to add?', onGive: (t) => { addTask(tr ? `Tatil: ${t}` : `Holiday: ${t}`); toast(tr ? 'Tamam, bunu da hesaba katıyorum.' : 'OK, I’ll take that into account.'); } }}
     >
@@ -215,7 +215,7 @@ export function RulesScreen() {
     <Shell
       title={tr ? 'Yetkilerin' : 'Your limits'}
       heading={tr ? 'Bunları sana sormadan yaparım' : 'I do these without asking'}
-      sub={tr ? 'Her birini bir kez ayarlarsın. Yaptığım her şeyi geri alabilirsin.' : 'You set each one once. You can undo anything I do.'}
+      sub={tr ? 'Hepsini geri alabilirsin.' : 'You can undo all of it.'}
     >
         <View style={st.card}>
           {PERMS.map((p, i) => (
@@ -247,7 +247,6 @@ export function RulesScreen() {
             </View>
           ))}
         </View>
-        <Label color={C.muted} size={12} center>{tr ? 'Tatil yetkisini değiştirirsen bir sonraki planda geçerli olur.' : 'A change to the holiday limit applies from the next plan.'}</Label>
     </Shell>
   );
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@/theme/typography';
+import { useApp } from '@/features/start-profile/app-context';
+import { toggleTalking, useTalk } from '@/voice/conversation';
 import { useTalking } from '../speech';
 import { TalkingBeemy } from './TalkingBeemy';
 
@@ -76,6 +78,7 @@ export function SideStage({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const { language } = useApp();
   const { width, height } = useWindowDimensions();
   const talking = useTalking();
   const [side, setSide] = useState(initial);
@@ -136,7 +139,7 @@ export function SideStage({
         <View style={[st.top, { paddingTop: insets.top + 22 }]} pointerEvents="box-none">
           <View style={st.labelRow}>
             {back ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Geri" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home' as Href))} style={st.back}>
+              <Pressable accessibilityRole="button" accessibilityLabel={language === 'tr' ? 'Geri' : 'Back'} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home' as Href))} style={st.back}>
                 <Ionicons name="chevron-back" size={18} color={SIDE.night} />
               </Pressable>
             ) : null}
@@ -158,9 +161,16 @@ export function SideStage({
   );
 }
 
-/** Type a job (or a change) for Beemy at the point you need it; the mic opens voice. Not a chat. */
+/**
+ * Type a job (or a change) for Beemy at the point you need it. Not a chat. 22 Dec: the mic talks
+ * with Beemy right here (the voice bar at the top listens), instead of opening another screen.
+ */
 export function GiveBar({ placeholder, onGive, testID }: { placeholder: string; onGive: (text: string) => void; testID?: string }) {
   const [draft, setDraft] = useState('');
+  const { language } = useApp();
+  const tr = language === 'tr';
+  const talk = useTalk();
+  const live = talk.phase !== 'off';
   const send = () => {
     const t = draft.trim();
     if (!t) return;
@@ -180,8 +190,15 @@ export function GiveBar({ placeholder, onGive, testID }: { placeholder: string; 
         style={st.giveInput}
         testID={testID}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel={draft.trim() ? 'Gönder' : 'Sesli söyle'} onPress={() => (draft.trim() ? send() : router.push('/voice' as Href))} style={st.giveMic}>
-        <Ionicons name={draft.trim() ? 'arrow-up' : 'mic'} size={22} color="#FFFFFF" />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={draft.trim() ? (tr ? 'Gönder' : 'Send') : live ? (tr ? 'Dinlemeyi bitir' : 'Stop listening') : tr ? 'Sesli söyle' : 'Say it'}
+        accessibilityState={{ selected: live }}
+        onPress={() => (draft.trim() ? send() : toggleTalking(tr ? 'tr' : 'en'))}
+        style={[st.giveMic, live && !draft.trim() && { backgroundColor: '#E0457B' }]}
+        testID={testID ? `${testID}-mic` : undefined}
+      >
+        <Ionicons name={draft.trim() ? 'arrow-up' : live ? 'stop' : 'mic'} size={22} color="#FFFFFF" />
       </Pressable>
     </View>
   );

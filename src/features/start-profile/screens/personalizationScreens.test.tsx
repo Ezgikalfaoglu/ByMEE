@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { readTalk, setMuted } from '@/voice/conversation';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { createMemoryBackend, isSignedOut, markSetupCompleted, setStorageBackend } from '@/storage/settings';
@@ -17,6 +18,7 @@ import { DecisionTwinScreen } from './DecisionTwinScreen';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() } }));
+jest.mock('@/voice/speak', () => ({ speak: jest.fn(async () => undefined), speakAll: jest.fn(async () => undefined), stopSpeaking: jest.fn(async () => undefined) }));
 jest.mock('@/components', () => {
   const actual = jest.requireActual('@/components');
   return { ...actual, useToast: () => jest.fn() };
@@ -85,13 +87,17 @@ describe('Sprint 6–7 personalization screens', () => {
     expect(screen.getByText('Gizlilik')).toBeTruthy();
   });
 
-  it('saves voice and wake preferences from Settings', async () => {
+  it('22 Dec: Beemy\'s voice is a real voice of the phone, and it can be muted from Settings', async () => {
     await renderScreen(<SettingsAndAccountScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Change Beemy voice' }));
-    expect(screen.getByText('Breeze')).toBeTruthy();
-    const wakeSwitch = screen.getByRole('switch', { name: 'Wake with Hey Beemy' });
-    await fireEvent(wakeSwitch, 'valueChange', true);
-    expect(screen.getByRole('switch', { name: 'Wake with Hey Beemy' }).props.value).toBe(true);
+    expect(await screen.findByText('Phone voice')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Change Beemy voice' })); });
+    expect(screen.queryByText('Butter')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Wake with Hey Beemy' })).toBeNull();
+    const speakSwitch = screen.getByRole('switch', { name: 'Beemy speaks out loud' });
+    expect(speakSwitch.props.value).toBe(true);
+    await act(async () => { fireEvent(speakSwitch, 'valueChange', false); });
+    expect(readTalk().muted).toBe(true);
+    await act(async () => { setMuted(false); });
   });
 
   it('adds an automation rule and states that permission limits remain in force', async () => {

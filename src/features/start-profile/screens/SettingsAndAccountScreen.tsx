@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { AppText, confirm, StateView, useToast } from '@/components';
 import { markSignedOut } from '@/storage/settings';
@@ -9,16 +9,34 @@ import { useLanguagePreference } from '../lib/useLanguagePreference';
 import { useProfile } from '../lib/greeting';
 import { connectLiveMode, disconnectLiveMode, useLiveSession } from '../lib/liveMode';
 import { TransportError } from '@/model/transport';
-import { readLearnedItems, readRules, readSourceItems, readVoicePreference, readWakePreference, saveVoicePreference, saveWakePreference } from '../data/personalization';
+import { readLearnedItems, readRules, readSourceItems, readVoicePreference, saveVoicePreference } from '../data/personalization';
+import { currentVoice, setVoiceChoice, voiceChoices, voiceLabel } from '@/voice/beemyVoice';
+import { setMuted, useTalk } from '@/voice/conversation';
+import { say } from '@/features/proactive/speech';
 import { C } from '../components/ScreenParts';
 import { DetailHeader, DetailPage, SectionLabel, detailStyles as ds, webTabKeyboardProps } from '../components/PersonalizationParts';
 
-const voices = ['Butter', 'Breeze', 'Ember'];
 export function SettingsAndAccountScreen() {
   const profile = useProfile();
   const { language } = useApp();
   const { changeLanguage, failed, retry } = useLanguagePreference(); const tr = language === 'tr'; const toast = useToast();
-  const [voice, setVoice] = useState(readVoicePreference); const [wake, setWake] = useState(readWakePreference); const [privacyOpen, setPrivacyOpen] = useState(false); const [signOutOpen, setSignOutOpen] = useState(false);
+  const talk = useTalk(); const [voiceName, setVoiceName] = useState(''); const [privacyOpen, setPrivacyOpen] = useState(false); const [signOutOpen, setSignOutOpen] = useState(false);
+  // 22 Dec: the voices the phone or browser really has (the old Butter / Breeze / Ember were only names).
+  const lang = tr ? 'tr' : 'en';
+  useEffect(() => {
+    let live = true;
+    setVoiceChoice(readVoicePreference());
+    void currentVoice(lang).then((v) => { if (live) setVoiceName(voiceLabel(v)); });
+    return () => { live = false; };
+  }, [lang]);
+  const nextVoice = async () => {
+    const list = await voiceChoices(lang);
+    const next = list.length ? (readVoicePreference() + 1) % list.length : 0;
+    saveVoicePreference(next);
+    setVoiceChoice(next);
+    setVoiceName(voiceLabel(await currentVoice(lang)));
+    void say(tr ? 'Merhaba, ben Beemy. Böyle mi konuşayım?' : "Hi, I'm Beemy. Shall I sound like this?", tr);
+  };
   const exportData = async () => {
     try {
       await Share.share({ title: tr ? 'ByMEE verileriniz' : 'Your ByMEE data', message: JSON.stringify({ profile: { name: profile.name, email: profile.email, language }, preferences: readLearnedItems(), sources: readSourceItems(), rules: readRules() }, null, 2) });
@@ -45,9 +63,10 @@ export function SettingsAndAccountScreen() {
       {failed ? <StateView state="error" message={tr ? 'Dil tercihi bu cihaza kaydedilemedi.' : 'The language preference could not be saved on this device.'} actionLabel={tr ? 'Tekrar dene' : 'Try again'} onAction={() => void retry()} /> : null}
       <SectionLabel>{tr ? 'Ses' : 'Voice'}</SectionLabel>
       <View style={s.group}>
-        {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{voices[voice]}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => { const next = (voice + 1) % voices.length; saveVoicePreference(next); setVoice(next); }, tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
+        {row('volume-high-outline', tr ? 'Beemy’nin sesi' : "Beemy's voice", <View style={s.trailing}><AppText style={s.voiceName}>{voiceName || (tr ? 'Telefonun sesi' : 'Phone voice')}</AppText><Ionicons name="chevron-forward" size={18} color={C.muted} /></View>, () => void nextVoice(), tr ? 'Beemy sesini değiştir' : 'Change Beemy voice')}
         <View style={ds.divider} />
-        <View style={s.settingRow}><View style={ds.icon}><Ionicons name="mic-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? '“Hey Beemy” ile uyandır' : 'Wake with “Hey Beemy”'}</AppText><Switch value={wake} onValueChange={(enabled) => { saveWakePreference(enabled); setWake(enabled); }} accessibilityLabel={tr ? 'Hey Beemy ile uyandır' : 'Wake with Hey Beemy'} accessibilityHint={tr ? 'Mikrofon dinleme bu prototipte etkin değil.' : 'Background microphone listening is not active in this prototype.'} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} /></View>
+        {/* 22 Dec: "Hey Beemy" could not work (no listening in the background), so the row is gone; this one works. */}
+        <View style={s.settingRow}><View style={ds.icon}><Ionicons name="chatbubble-ellipses-outline" size={18} color={C.night} /></View><AppText style={ds.flex}>{tr ? 'Sesli konuşsun' : 'Speak out loud'}</AppText><Switch value={!talk.muted} onValueChange={(on) => setMuted(!on)} accessibilityLabel={tr ? 'Beemy sesli konuşsun' : 'Beemy speaks out loud'} trackColor={{ false: '#817C95', true: C.night }} thumbColor={C.white} /></View>
       </View>
       <SectionLabel>{tr ? 'Canlı mod' : 'Live mode'}</SectionLabel>
       <LiveModeSection tr={tr} />
@@ -109,7 +128,7 @@ function LiveModeSection({ tr }: { tr: boolean }) {
   }
   return <View style={s.group} testID="live-mode-off">
     <View style={s.liveForm}>
-      <AppText style={s.liveNote}>{tr ? 'Kapalı. Beemy şu an kurallarla çalışıyor. Ekip grubundaki erişim koduyla Claude Haiku’yu açın. Araştırma koşuları her zaman simülatörde kalır.' : 'Off. Beemy uses its rules now. Turn on Claude Haiku with the access code from the team group. Research runs always stay on the simulator.'}</AppText>
+      <AppText style={s.liveNote}>{tr ? 'Kapalı. Erişim koduyla ya da Google ile girerek açılır.' : 'Off. Turns on with the access code, or by signing in with Google.'}</AppText>
       <TextInput value={code} onChangeText={(v) => { setCode(v); setError(''); }} placeholder={tr ? 'Erişim kodu' : 'Access code'} accessibilityLabel={tr ? 'Erişim kodu' : 'Access code'} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!busy} onSubmitEditing={() => void connect()} style={s.liveInput} placeholderTextColor={C.muted} />
       {error ? <AppText style={s.liveError} accessibilityLiveRegion="polite">{error}</AppText> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Canlı moda geç' : 'Turn on live mode'} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void connect()} style={({ pressed }) => [s.liveButton, (pressed || busy) && ds.pressed]}>{busy ? <ActivityIndicator color={C.white} /> : <AppText style={s.liveButtonText}>{tr ? 'Canlı moda geç' : 'Turn on live mode'}</AppText>}</Pressable>

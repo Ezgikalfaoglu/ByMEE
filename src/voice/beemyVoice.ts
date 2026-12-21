@@ -106,12 +106,51 @@ async function voices(): Promise<VoiceInfo[]> {
   return list;
 }
 
+/** The best voices the phone has for a language, most natural first (Settings lets you pick one). */
+export function rankVoices(list: VoiceInfo[], language: SpeechLanguage): VoiceInfo[] {
+  const want = language === 'tr' ? 'tr' : 'en';
+  return list
+    .filter((v) => v.language?.toLowerCase().replace('_', '-').startsWith(want))
+    .map((v, i) => ({ v, s: voiceScore(v) + (language === 'en' && /en-us/i.test(v.language) ? 1 : 0), i }))
+    .filter((x) => x.s > -5)
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.v);
+}
+
+/** "Microsoft Emel Online (Natural) - Turkish (Turkey)" → "Emel". */
+export function voiceLabel(v: Pick<VoiceInfo, 'name'> | undefined): string {
+  if (!v?.name) return '';
+  const name = v.name.replace(/^(Microsoft|Google|Apple)\s+/i, '').replace(/\s*[-–(].*$/, '').replace(/\s+(Online|Natural|Enhanced|Premium)\b.*$/i, '').trim();
+  return name || v.name;
+}
+
+let choice = 0;
 const chosen: Partial<Record<SpeechLanguage, Promise<VoiceInfo | undefined>>> = {};
 function chosenVoice(language: SpeechLanguage): Promise<VoiceInfo | undefined> {
   chosen[language] ??= voices()
-    .then((list) => pickVoice(list, language))
+    .then((list) => {
+      const ranked = rankVoices(list, language).slice(0, 3);
+      return ranked[Math.min(choice, ranked.length - 1)] ?? pickVoice(list, language);
+    })
     .catch(() => undefined);
   return chosen[language]!;
+}
+
+/** Up to three voices to choose from in Settings, best first. */
+export async function voiceChoices(language: SpeechLanguage): Promise<VoiceInfo[]> {
+  return rankVoices(await voices().catch(() => []), language).slice(0, 3);
+}
+
+/** Settings → Beemy's voice: which of the voiceChoices() Beemy uses (0 = the most natural). */
+export function setVoiceChoice(index: number) {
+  choice = Math.max(0, Math.round(index));
+  delete chosen.tr;
+  delete chosen.en;
+}
+
+/** The voice Beemy speaks with now, for the Settings row. */
+export function currentVoice(language: SpeechLanguage): Promise<VoiceInfo | undefined> {
+  return chosenVoice(language);
 }
 
 /** The voice Beemy uses for a language (looked up once). */
