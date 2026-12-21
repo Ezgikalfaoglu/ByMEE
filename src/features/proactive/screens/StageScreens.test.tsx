@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components';
 import { I18nProvider } from '@/i18n';
@@ -10,7 +10,7 @@ import { resetPersonalization } from '@/features/start-profile/data/personalizat
 import { createMemoryBackend, setStorageBackend } from '@/storage/settings';
 import { resetBrief } from '../data/brief';
 import { readAgent, resetVacationAgent, restartVacationAgent, setMandate } from '../data/vacation';
-import { MessagesScreen, StageHome, stageLine, whyLine } from './StageScreens';
+import { DoneScreen, homeHeadline, MessagesScreen, StageHome, stageLine, whyLine } from './StageScreens';
 
 const mockPush = jest.fn();
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -35,24 +35,42 @@ beforeEach(() => {
   mockPush.mockClear();
 });
 
-it('v3 · the stage: Beemy says one sentence; the answer under it is "keep it", with undo next to it', async () => {
+it('v4 · Home: one headline, one card; inside the limits it says it booked, with Great and Undo', async () => {
   await restartVacationAgent({ instant: true });
   await render(wrap(<StageHome />));
-  expect(screen.getByText("Kaş'ta otelini ayırdım.")).toBeTruthy();
-  expect(screen.getByText('Beğenmezsen 7 Haziran tarihine kadar ücretsiz geri alırım.')).toBeTruthy();
-  expect(screen.getByText('Bugün 4 iş bitti')).toBeTruthy();
-  expect(screen.getByText('Harika, kalsın')).toBeTruthy();
+  expect(screen.getByText('Otelini ayırdım.')).toBeTruthy();
+  expect(screen.getByText('Mavi Koy, Kaş')).toBeTruthy();
+  expect(screen.getByText('4 iş bitti')).toBeTruthy();
+  expect(screen.getByText('7 Haziran tarihine kadar ücretsiz geri alabilirsin.')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('stage-undo')); });
   expect(readAgent().phase).toBe('ready');
+  expect(homeHeadline(readAgent(), true)).toBe('Bir kararın var.');
   expect(stageLine(readAgent(), true).title).toBe("Kaş'ta sana uygun bir otel buldum.");
 });
 
-it('v3 · without the advance OK the stage brings the one decision', async () => {
+it('v4 · without the advance OK the card asks once: Approve goes to the payment OK, Other to the choice', async () => {
   setMandate({ on: false });
   await restartVacationAgent({ instant: true });
   await render(wrap(<StageHome />));
-  await fireEvent.press(screen.getByTestId('stage-primary'));
+  expect(screen.getByText('Bir kararın var.')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('home-other'));
   expect(mockPush).toHaveBeenCalledWith('/plan/decide');
+  await act(async () => { fireEvent.press(screen.getByTestId('home-approve')); });
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/task/task-vacation/approve-payment?actionId=vacation-book-mavi-koy'));
+});
+
+it('v4 · "Give Beemy a job" takes a job without opening a chat', async () => {
+  await render(wrap(<StageHome />));
+  await act(async () => { fireEvent.changeText(screen.getByTestId('home-give'), 'Annemin doğum günü hediyesine bak'); });
+  await act(async () => { fireEvent(screen.getByTestId('home-give'), 'submitEditing'); });
+  expect(screen.getByText('Üzerinde çalışıyorum: Annemin doğum günü hediyesine bak')).toBeTruthy();
+  expect(mockPush).not.toHaveBeenCalledWith('/beemy');
+});
+
+it('v4 · done list: what Beemy did, each with Undo', async () => {
+  await render(wrap(<DoneScreen />));
+  await fireEvent.press(screen.getByTestId('done-undo-subscription'));
+  expect(screen.getByTestId('done-subscription-undone')).toBeTruthy();
 });
 
 it('v3 · messages: what Beemy did with undo, the trip, and "Why this hotel?" answered in its own words', async () => {

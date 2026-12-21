@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components';
 import { useApp } from '@/features/start-profile/app-context';
@@ -10,8 +10,8 @@ import { firstName, greeting, useProfile } from '@/features/start-profile/lib/gr
 import { fonts } from '@/theme/typography';
 import { formatMoney } from '@/utils/formatMoney';
 import { TalkingBeemy } from '../components/TalkingBeemy';
-import { approveItem, askingItems, doneItems, ITEMS, itemStatus, skipItem, undoItem, useBrief } from '../data/brief';
-import { BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, type AgentState } from '../data/vacation';
+import { addTask, approveItem, askingItems, doneItems, ITEMS, itemStatus, skipItem, undoItem, useBrief } from '../data/brief';
+import { bookHoliday, BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, VACATION_TASK_ID, type AgentState } from '../data/vacation';
 import { briefLine, inPlace, say } from '../speech';
 import { useAgent } from '../useAgent';
 
@@ -62,16 +62,50 @@ function useHello(tr: boolean) {
   return `${greeting(new Date().getHours(), tr)}, ${firstName(profile.name)}`;
 }
 
-/** 09 · Home, v3: the stage. */
+/** The headline on Home: what Beemy wants you to know, in a few words. */
+export function homeHeadline(agent: AgentState, tr: boolean): string {
+  if (agent.phase === 'working') return tr ? 'Tatilin için çalışıyorum.' : "I'm on your holiday.";
+  if (agent.phase === 'waiting_payment') return tr ? 'Onayını bekliyorum.' : 'Waiting for your OK.';
+  if (agent.phase === 'booked' && agent.auto) return tr ? 'Otelini ayırdım.' : 'I booked your hotel.';
+  if (agent.phase === 'booked') return tr ? 'Tatilin hazır.' : 'Your holiday is set.';
+  return tr ? 'Bir kararın var.' : 'One decision for you.';
+}
+
+const LAV = '#EEEBFF';
+const VIOLET = '#7C5CFA';
+
+/** A chunky, pressable "toy" button (the companion style the team picked on 21 Dec). */
+function Toy({ label, onPress, kind = 'main', id }: { label: string; onPress: () => void; kind?: 'main' | 'soft'; id?: string }) {
+  const main = kind === 'main';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      testID={id}
+      style={({ pressed }) => [st.toy, main ? st.toyMain : st.toySoft, pressed && { borderBottomWidth: 2, transform: [{ translateY: 3 }] }]}
+    >
+      <T f="display" size={18} color={main ? C.white : VIOLET} lh={1.2}>{label}</T>
+    </Pressable>
+  );
+}
+
+/**
+ * 09 · Home, v4 (21 Dec, the "companion" style the team picked from the Figma AI tries): one calm
+ * colour, Beemy in the middle, one headline, one card with the one thing that needs you, chunky
+ * buttons. Tap Beemy and it tells you the rest. "4 done" opens what it did. No chat: the box at the
+ * bottom hands Beemy a new job.
+ */
 export function StageHome({ footer }: { footer?: React.ReactNode }) {
   const { language } = useApp();
   const tr = language === 'tr';
   const toast = useToast();
   const agent = useAgent();
-  useBrief();
+  const brief = useBrief();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const hello = useHello(tr);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
   const spoken = useRef<string | null>(null);
   useEffect(() => {
     if ((agent.phase === 'ready' || agent.phase === 'booked') && spoken.current !== agent.phase) {
@@ -80,65 +114,109 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
     }
   }, [agent, tr, hello]);
 
-  const line = stageLine(agent, tr);
+  const h = hotelById(agent.bookedId) ?? hotelById(agent.pickId) ?? ranking().pick;
   const done = doneItems().length + (agent.phase === 'booked' ? 1 : 0);
-  const mascot = Math.max(210, Math.min(width - 56, height * 0.36, 360));
-  const open = () => router.push('/beemy' as Href);
-  const primary =
-    agent.phase === 'working'
-      ? { label: tr ? 'Ne yaptığını gör' : 'See what I’m doing', go: () => router.push('/plan' as Href) }
-      : agent.phase === 'booked' && agent.auto
-        ? { label: tr ? 'Harika, kalsın' : 'Great, keep it', go: () => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.') }
-        : agent.phase === 'booked'
-          ? { label: tr ? 'Beemy’nin mesajları' : 'Beemy’s messages', go: open }
-          : { label: tr ? 'Kararı gör' : 'See the choice', go: () => router.push('/plan/decide' as Href) };
-  const secondary =
-    agent.phase === 'booked' && agent.auto
-      ? { label: tr ? 'Geri al' : 'Undo', go: () => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.')), id: 'stage-undo' }
-      : { label: tr ? 'Beemy’ye yaz' : 'Message Beemy', go: open, id: 'stage-message' };
+  const mascot = Math.max(180, Math.min(width * 0.62, height * 0.29, 270));
+  const until = cancelDay(h, tr ? 'tr' : 'en');
+  const short = `${h.name.split(' ').slice(0, 2).join(' ')}, ${tr ? h.place.tr : h.place.en}`;
+  const photoUri = h.photos.find((p) => p.uri)?.uri;
+
+  const book = async () => {
+    setBusy(true);
+    try {
+      const out = await bookHoliday(h.id);
+      if (out.kind === 'approve') router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(out.actionId)}` as Href);
+      else if (out.kind === 'blocked') toast(out.reason ?? (tr ? 'Engellendi' : 'Blocked'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const give = () => {
+    const t = draft.trim();
+    if (!t) return;
+    addTask(t);
+    setDraft('');
+    void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
+    toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
+  };
+  const lastTask = brief.tasks[brief.tasks.length - 1];
 
   return (
-    <View style={[st.stage, { paddingTop: insets.top + 14 }]} testID="stage">
-      <View style={st.top}>
-        <T f="display" size={28} color={C.white} lh={1.1}>Beemy</T>
-        <View style={st.pill}><T f="round" size={13} color="#EEEBFF">{done ? (tr ? `Bugün ${done} iş bitti` : `${done} done today`) : tr ? 'Çalışıyorum' : 'Working'}</T></View>
-      </View>
-      <T f="round" size={14} color="#B4AEE6" style={{ marginTop: 6, marginHorizontal: 24 }}>{hello}</T>
+    <View style={[st.home, { paddingTop: insets.top + 26 }]} testID="stage">
+      <T f="display" size={34} color={NIGHT} lh={1.1} style={{ textAlign: 'center', paddingHorizontal: 24 }}>{homeHeadline(agent, tr)}</T>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Beemy’nin mesajlarını aç' : 'Open Beemy’s messages'} onPress={open} style={st.bubble} testID="stage-bubble">
-        <T f="displayBold" size={23} lh={1.15}>{line.title}</T>
-        {line.sub ? <T size={16} color={SUB} style={{ marginTop: 6 }}>{line.sub}</T> : null}
-        <View style={st.tail} />
+      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Beemy’yi dinle' : 'Listen to Beemy'} onPress={() => void say(briefLine(agent, tr, hello), tr)} style={{ alignItems: 'center', marginTop: 8 }} testID="stage-beemy">
+        <View style={[st.ring, { width: mascot, height: mascot, borderRadius: mascot / 2 }]}>
+          <TalkingBeemy mood="home" width={mascot * 0.84} style={{ marginTop: mascot * 0.06 }} />
+        </View>
       </Pressable>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Beemy ile konuş' : 'Talk to Beemy'} onPress={open} style={{ alignItems: 'center', marginTop: 4 }}>
-        <TalkingBeemy mood="home" width={mascot} />
-      </Pressable>
-
-      <View style={st.chips}>
-        {ITEMS.map((i) => {
-          const s = itemStatus(i);
-          if (s === 'skipped' || s === 'undone') return null;
-          return (
-            <Pressable key={i.id} accessibilityRole="button" onPress={open} style={[st.chip, s === 'asks' && st.chipAsk]} testID={`stage-chip-${i.id}`}>
-              <T f="round" size={13} color={s === 'asks' ? NIGHT : '#EEEBFF'}>{s === 'asks' ? (tr ? `${i.chip.tr}?` : `${i.chip.en}?`) : tr ? i.chip.tr : i.chip.en}</T>
-            </Pressable>
-          );
-        })}
+      <View style={st.card} testID={`home-card-${agent.phase}`}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/done' as Href)} style={st.badge} testID="home-done">
+          <T f="roundHeavy" size={13} color={C.white} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</T>
+        </Pressable>
+        {agent.phase === 'working' ? (
+          <>
+            <View style={st.cardRow}>
+              <View style={st.thumb}><Ionicons name="airplane" size={30} color={C.white} /></View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <T f="display" size={21} lh={1.1}>{tr ? 'Haziran tatili' : 'June holiday'}</T>
+                <T f="round" size={14} color={SUB}>{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</T>
+                <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
+              </View>
+            </View>
+            <View style={st.toys}><Toy kind="soft" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" /></View>
+          </>
+        ) : (
+          <>
+            <View style={st.cardRow}>
+              <View style={st.thumb}>{photoUri ? <Image source={{ uri: photoUri }} style={st.thumbImg} accessibilityIgnoresInvertColors /> : <Ionicons name="image" size={30} color={C.white} />}</View>
+              <View style={{ flex: 1, gap: 6 }}>
+                <T f="display" size={21} lh={1.1}>{short}</T>
+                <View style={st.meta}><Ionicons name="calendar-outline" size={17} color={VIOLET} /><T f="round" size={15} color={SUB}>{tr ? '14–18 Haziran' : '14–18 June'}</T></View>
+                <View style={st.meta}><View style={st.lira}><T f="roundHeavy" size={11} color={C.white} lh={1}>₺</T></View><T f="round" size={15} color={SUB}>{formatMoney(priceNow(h))}</T></View>
+              </View>
+            </View>
+            {agent.phase === 'booked' && agent.auto && until ? <T f="round" size={13} color={SUB}>{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</T> : null}
+            <View style={st.toys}>
+              {agent.phase === 'ready' ? (
+                <>
+                  <Toy label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" />
+                  <Toy kind="soft" label={tr ? 'Başka' : 'Other'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
+                </>
+              ) : agent.phase === 'waiting_payment' ? (
+                <Toy label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
+              ) : agent.auto ? (
+                <>
+                  <Toy label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
+                  <Toy kind="soft" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
+                </>
+              ) : (
+                <Toy kind="soft" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
+              )}
+            </View>
+          </>
+        )}
       </View>
 
-      <View style={st.sheet}>
-        <View style={st.row}>
-          <Pressable accessibilityRole="button" onPress={primary.go} style={st.primary} testID="stage-primary">
-            <T f="display" size={19} color={C.white} lh={1.2}>{primary.label}</T>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Sesli konuş' : 'Speak'} onPress={() => router.push('/voice' as Href)} style={st.mic}>
-            <Ionicons name="mic" size={24} color={C.white} />
+      <View style={{ marginTop: 'auto', paddingHorizontal: 20, paddingBottom: 14, gap: 10 }}>
+        {lastTask ? <T f="round" size={14} color={SUB} style={{ textAlign: 'center' }}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</T> : null}
+        <View style={st.give}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={give}
+            returnKeyType="send"
+            placeholder={tr ? 'Beemy’ye bir iş ver' : 'Give Beemy a job'}
+            placeholderTextColor="#9C95CF"
+            accessibilityLabel={tr ? 'Beemy’ye bir iş ver' : 'Give Beemy a job'}
+            style={st.giveInput}
+            testID="home-give"
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel={draft.trim() ? (tr ? 'Gönder' : 'Send') : tr ? 'Sesli söyle' : 'Say it'} onPress={() => (draft.trim() ? give() : router.push('/voice' as Href))} style={st.giveMic}>
+            <Ionicons name={draft.trim() ? 'arrow-up' : 'mic'} size={22} color={C.white} />
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={secondary.go} style={st.secondary} testID={secondary.id}>
-          <T f="roundHeavy" size={16} color={NIGHT} lh={1.2}>{secondary.label}</T>
-        </Pressable>
         {footer}
       </View>
     </View>
@@ -271,6 +349,24 @@ export function MessagesScreen() {
 }
 
 const st = StyleSheet.create({
+  home: { flex: 1, backgroundColor: C.white },
+  ring: { backgroundColor: LAV, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  card: { marginHorizontal: 20, marginTop: 22, backgroundColor: C.white, borderRadius: 26, padding: 18, paddingTop: 20, gap: 14, borderWidth: 2, borderColor: '#E6E1FF', borderBottomWidth: 6, borderBottomColor: '#D7CEFF' },
+  badge: { position: 'absolute', top: -14, right: 18, backgroundColor: VIOLET, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, zIndex: 2 },
+  cardRow: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  thumb: { width: 84, height: 84, borderRadius: 20, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumbImg: { width: 84, height: 84 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  lira: { width: 18, height: 18, borderRadius: 9, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: LAV, overflow: 'hidden', marginTop: 4 },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: VIOLET },
+  toys: { flexDirection: 'row', gap: 10 },
+  toy: { flex: 1, height: 54, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 5 },
+  toyMain: { backgroundColor: NIGHT, borderBottomColor: '#17134A' },
+  toySoft: { backgroundColor: C.white, borderWidth: 2, borderColor: VIOLET, borderBottomColor: VIOLET },
+  give: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: LAV, borderRadius: 30, paddingLeft: 20, paddingRight: 6, height: 60 },
+  giveInput: { flex: 1, fontFamily: fonts.round, fontSize: 16, color: INK },
+  giveMic: { width: 48, height: 48, borderRadius: 24, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' },
   stage: { flex: 1, backgroundColor: NIGHT },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24 },
   pill: { backgroundColor: '#ffffff1f', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
@@ -298,3 +394,50 @@ const st = StyleSheet.create({
   compose: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 16, paddingTop: 10, backgroundColor: '#F6F5FB' },
   input: { flex: 1, height: 52, borderRadius: 26, backgroundColor: C.white, borderWidth: 2, borderColor: '#EEEBFF', paddingHorizontal: 18, fontFamily: fonts.roundText, fontSize: 16, color: INK },
 });
+
+/** "4 done" on Home: what Beemy did on its own, each with Undo, and your limits. Same calm colour. */
+export function DoneScreen() {
+  const { language } = useApp();
+  const tr = language === 'tr';
+  const toast = useToast();
+  const agent = useAgent();
+  useBrief();
+  const insets = useSafeAreaInsets();
+  const h = hotelById(agent.bookedId);
+  const rows = ITEMS.filter((i) => itemStatus(i) !== 'skipped');
+  return (
+    <View style={[st.home, { paddingTop: insets.top + 12, paddingHorizontal: 20 }]} testID="done">
+      <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri' : 'Back'} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home' as Href))} style={[st.back, { backgroundColor: C.white }]}>
+        <Ionicons name="chevron-back" size={22} color={NIGHT} />
+      </Pressable>
+      <T f="display" size={32} color={NIGHT} lh={1.1} style={{ marginTop: 14 }}>{tr ? 'Yaptıklarım' : 'What I did'}</T>
+      <View style={[st.card, { marginHorizontal: 0, marginTop: 16, gap: 0, paddingVertical: 6 }]}>
+        {agent.phase === 'booked' && h ? (
+          <View style={st.item}>
+            <Ionicons name="airplane" size={18} color={VIOLET} />
+            <T f="round" size={15} style={{ flex: 1 }}>{tr ? `${h.name} ayrıldı` : `${h.name} booked`}</T>
+          </View>
+        ) : null}
+        {rows.map((i) => {
+          const s = itemStatus(i);
+          return (
+            <View key={i.id} style={[st.item, { borderTopWidth: 1, borderTopColor: LAV }]} testID={`done-${i.id}-${s}`}>
+              <Ionicons name={s === 'done' ? 'checkmark' : s === 'undone' ? 'arrow-undo-outline' : 'help'} size={18} color={s === 'done' ? '#067647' : s === 'undone' ? C.muted : C.amber} />
+              <T f="round" size={15} color={s === 'undone' ? C.muted : INK} style={{ flex: 1 }}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</T>
+              {s === 'done' ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} testID={`done-undo-${i.id}`}>
+                  <T f="roundHeavy" size={13} color={VIOLET}>{tr ? 'Geri al' : 'Undo'}</T>
+                </Pressable>
+              ) : s === 'asks' ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => approveItem(i.id)}><T f="roundHeavy" size={13} color={VIOLET}>{tr ? 'Yap' : 'Do it'}</T></Pressable>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+      <View style={[st.toys, { marginTop: 18 }]}>
+        <Toy kind="soft" label={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} id="done-limits" />
+      </View>
+    </View>
+  );
+}

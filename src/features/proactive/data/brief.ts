@@ -82,8 +82,8 @@ export const ITEMS: BriefItem[] = [
 ];
 
 export type ItemStatus = 'done' | 'asks' | 'undone' | 'skipped';
-type Store = { perms: Record<Exclude<PermId, 'holiday'>, boolean>; undone: string[]; approved: string[]; skipped: string[] };
-const fresh = (): Store => ({ perms: { meetings: true, subscriptions: true, deliveries: true }, undone: [], approved: [], skipped: [] });
+type Store = { perms: Record<Exclude<PermId, 'holiday'>, boolean>; undone: string[]; approved: string[]; skipped: string[]; tasks: string[] };
+const fresh = (): Store => ({ perms: { meetings: true, subscriptions: true, deliveries: true }, undone: [], approved: [], skipped: [], tasks: [] });
 let store: Store = fresh();
 let snapshot = { ...store, holiday: readMandate().on };
 const listeners = new Set<() => void>();
@@ -123,6 +123,15 @@ export function skipItem(id: string) {
   store = { ...store, skipped: [...store.skipped, id] };
   emit();
 }
+/** A job Elif hands over by typing or speaking ("Beemy'ye bir iş ver"). Beemy takes it on; no chat. */
+export function addTask(text: string) {
+  const t = text.trim();
+  if (!t) return;
+  store = { ...store, tasks: [...store.tasks, t] };
+  emit();
+}
+export const readTasks = () => store.tasks;
+
 export function resetBrief() {
   store = fresh();
   emit();

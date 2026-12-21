@@ -45,10 +45,10 @@ describe('Home "Other tasks" follows My tasks (phone test 17 Dec; Beemy\'s own w
   it('shows the first task that needs you and opens it like My tasks does', async () => {
     await renderHome();
     expect(await screen.findByText('Other tasks · Approve: Antalya hotel')).toBeTruthy();
-    // v3: Home is the stage; Beemy says what it is on in its speech bubble, and tapping it opens its messages.
-    expect(screen.getByText("I'm working on your June holiday.")).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('stage-bubble'));
-    expect(mockPush).toHaveBeenCalledWith('/beemy');
+    // v4: one headline, Beemy, one card; "done" opens what Beemy did.
+    expect(screen.getByText("I'm on your holiday.")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-done'));
+    expect(mockPush).toHaveBeenCalledWith('/done');
     await fireEvent.press(screen.getByRole('button', { name: 'Other tasks' }));
     expect(mockPush).toHaveBeenCalledWith('/task/task-antalya/approve?actionId=book-antalya');
   });
