@@ -30,6 +30,7 @@ export function HomeScreen() {
   // v3 (21 Dec): the stage. Beemy is the screen; "Other tasks" stays as one quiet line at the bottom.
   return (
     <StageHome
+      deck
       footer={next ? (
         <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Diğer işler' : 'Other tasks'} onPress={() => router.push(taskHref(next) as Href)} style={styles.otherRow}>
           <Label color={C.muted} size={13} style={styles.flexOne}>{tr ? `Diğer işler · ${nextTitle}` : `Other tasks · ${nextTitle}`}</Label>

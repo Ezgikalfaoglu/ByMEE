@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { PeekBeemy } from './PeekBeemy';
 
 export type StateViewProps =
   | { state: 'loading'; message?: string }
@@ -32,6 +33,7 @@ export function StateView(props: StateViewProps) {
 
   return (
     <View style={styles.wrap}>
+      <PeekBeemy />
       <AppText
         center
         color={props.state === 'error' ? colors.danger : colors.ink}

@@ -86,3 +86,25 @@ it('v3 · messages: what Beemy did with undo, the trip, and "Why this hotel?" an
   await act(async () => { fireEvent(screen.getByTestId('msg-input'), 'submitEditing'); });
   expect(screen.getAllByTestId('msg-me')).toHaveLength(2);
 });
+
+it('v5 · on opening, what waits for you comes as cards: yes and no buttons answer them one by one', async () => {
+  await render(wrap(<StageHome deck />));
+  expect(screen.getByTestId('deck-card-meeting')).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByTestId('deck-no')); await new Promise((r) => setTimeout(r, 300)); });
+  expect(screen.getByTestId('deck-card-subscription')).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByTestId('deck-close')); });
+  expect(screen.queryByTestId('deck')).toBeNull();
+  // the first card was answered "Undo"
+  expect(screen.getByTestId('home-job-meeting-undone')).toBeTruthy();
+});
+
+it('v5 · a new job makes the helper Beemys slide in, and each job has its own coloured tab', async () => {
+  await render(wrap(<StageHome />));
+  expect(screen.getByTestId('strip-hotels')).toBeTruthy(); // the holiday helpers while Beemy works
+  await act(async () => { fireEvent.changeText(screen.getByTestId('home-give'), 'Hediye bak'); });
+  await act(async () => { fireEvent(screen.getByTestId('home-give'), 'submitEditing'); });
+  expect(screen.getByText('Araştırıyorum: Hediye bak')).toBeTruthy();
+  expect(screen.getByTestId('home-tab-subscription')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('home-undo-subscription'));
+  expect(screen.getByTestId('home-job-subscription-undone')).toBeTruthy();
+});

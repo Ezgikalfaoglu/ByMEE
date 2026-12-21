@@ -51,6 +51,9 @@ export function SideStage({
   line,
   back = false,
   onBeemy,
+  onLongBeemy,
+  onSlideFull,
+  tint = SIDE.bg,
   children,
   bottom,
   testID,
@@ -62,6 +65,12 @@ export function SideStage({
   line?: string;
   back?: boolean;
   onBeemy?: () => void;
+  /** Press and hold Beemy (e.g. to talk). */
+  onLongBeemy?: () => void;
+  /** The handle was pulled all the way to the right: Beemy takes the screen (e.g. it listens). */
+  onSlideFull?: () => void;
+  /** The colour behind Beemy, so each job can have its own. */
+  tint?: string;
   children: React.ReactNode;
   bottom?: React.ReactNode;
   testID?: string;
@@ -76,17 +85,35 @@ export function SideStage({
   const sideRef = useRef(side);
   const minRef = useRef(min);
   const maxRef = useRef(max);
+  const fullRef = useRef(onSlideFull);
+  fullRef.current = onSlideFull;
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => { start.current = sideRef.current; },
-      onPanResponderMove: (_, g) => setSide(Math.max(minRef.current, Math.min(maxRef.current, start.current + g.dx))),
+      onPanResponderMove: (_, g) => setSide(Math.max(minRef.current, Math.min(maxRef.current + 40, start.current + g.dx))),
+      onPanResponderRelease: (_, g) => {
+        if (start.current + g.dx >= maxRef.current + 24 && fullRef.current) {
+          setSide(start.current);
+          fullRef.current();
+        } else setSide(Math.max(minRef.current, Math.min(maxRef.current, start.current + g.dx)));
+      },
     }),
   ).current;
   sideRef.current = side;
   minRef.current = min;
   maxRef.current = max;
+
+  // A little bounce when you touch Beemy, so it feels alive.
+  const pop = useRef(new Animated.Value(1)).current;
+  const touch = () => {
+    Animated.sequence([
+      Animated.timing(pop, { toValue: 1.06, duration: 110, useNativeDriver: false }),
+      Animated.spring(pop, { toValue: 1, friction: 3, tension: 120, useNativeDriver: false }),
+    ]).start();
+    onBeemy?.();
+  };
 
   // Beemy is drawn bigger than the column, its face kept a little below the middle of the screen.
   const big = Math.min(Math.max(height * 0.74, 520), 720);
@@ -104,8 +131,8 @@ export function SideStage({
 
   return (
     <View style={st.root} testID={testID}>
-      <Pressable accessibilityRole="button" accessibilityLabel={line ?? 'Beemy'} onPress={onBeemy} disabled={!onBeemy} style={[st.side, { width: side }]} testID={testID ? `${testID}-beemy` : 'side-beemy'}>
-        {art}
+      <Pressable accessibilityRole="button" accessibilityLabel={line ?? 'Beemy'} accessibilityHint={onLongBeemy ? 'Basılı tutarsan seni dinler' : undefined} onPress={touch} onLongPress={onLongBeemy} disabled={!onBeemy && !onLongBeemy} style={[st.side, { width: side, backgroundColor: tint }]} testID={testID ? `${testID}-beemy` : 'side-beemy'}>
+        <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ scale: pop }] }} pointerEvents="none">{art}</Animated.View>
         <View style={[st.top, { paddingTop: insets.top + 22 }]} pointerEvents="box-none">
           <View style={st.labelRow}>
             {back ? (
@@ -121,7 +148,7 @@ export function SideStage({
       </Pressable>
       <View style={[st.divider, { left: side - 1 }]} />
       {drag ? (
-        <View {...pan.panHandlers} style={[st.handle, { left: side - 18, top: height * 0.47 }]} accessibilityLabel="Beemy’yi kaydır" testID="side-handle">
+        <View {...pan.panHandlers} style={[st.handle, { left: side - 18, top: height * 0.47 }]} accessibilityLabel="Beemy’yi kaydır; sonuna kadar çekersen seni dinler" testID="side-handle">
           <Ionicons name="code-outline" size={18} color={SIDE.violet} />
         </View>
       ) : null}
@@ -181,7 +208,7 @@ export function Btn({ label, onPress, kind = 'dark', id, disabled }: { label: st
 
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF', flexDirection: 'row' },
-  side: { backgroundColor: SIDE.bg, overflow: 'hidden' },
+  side: { overflow: 'hidden' },
   top: { paddingHorizontal: 16 },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   back: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFFB3', alignItems: 'center', justifyContent: 'center' },
@@ -197,3 +224,4 @@ const st = StyleSheet.create({
   check: { width: 20, height: 20, borderRadius: 10, backgroundColor: SIDE.greenBg, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   btn: { minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
 });
+

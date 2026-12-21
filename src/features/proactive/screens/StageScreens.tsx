@@ -10,6 +10,8 @@ import { firstName, greeting, useProfile } from '@/features/start-profile/lib/gr
 import { fonts } from '@/theme/typography';
 import { formatMoney } from '@/utils/formatMoney';
 import { Btn, Check, GiveBar, SIDE, SideStage, T as ST } from '../components/SideStage';
+import { SwipeDeck, type DeckCard } from '../components/SwipeDeck';
+import { WorkStrips, type Strip } from '../components/WorkStrips';
 import { TalkingBeemy } from '../components/TalkingBeemy';
 import { addTask, approveItem, askingItems, doneItems, ITEMS, itemStatus, minutesSaved, skipItem, undoItem, useBrief } from '../data/brief';
 import { bookHoliday, BUDGET, cancelBooking, cancelDay, hotelById, LEAVE, priceNow, ranking, VACATION_TASK_ID, type AgentState } from '../data/vacation';
@@ -75,12 +77,31 @@ export function homeHeadline(agent: AgentState, tr: boolean): string {
 const LAV = '#EEEBFF';
 const VIOLET = '#7C5CFA';
 
+/** Each job has its own colour (21 Dec: "add a few colours"; no yellow). Behind Beemy it shows as a soft tint. */
+export const JOB_COLORS = {
+  holiday: { main: '#2E7FC0', tint: '#D6E9F8' },
+  meeting: { main: '#D2553A', tint: '#F9DDD3' },
+  subscription: { main: '#17834D', tint: '#D3EFDF' },
+  delivery: { main: '#A2449F', tint: '#EFD9EF' },
+} as const;
+type JobId = keyof typeof JOB_COLORS;
+const JOB_NAMES: Record<JobId, { tr: string; en: string }> = {
+  holiday: { tr: 'Tatil', en: 'Holiday' },
+  meeting: { tr: 'Toplantı', en: 'Meeting' },
+  subscription: { tr: 'Abonelik', en: 'Plan' },
+  delivery: { tr: 'Kargo', en: 'Parcel' },
+};
+
+let greeted = false;
+let deckSeen = false;
+
 /**
  * 09 · Home, v5 (21 Dec, Ezgi's sketch, approved): Beemy big on the left, cut off by the screen edge,
- * saying one sentence; slide the handle to show more or less of it. On the right: what it did, then
- * the one thing that needs you. The box at the bottom hands Beemy a new job (not a chat).
+ * saying one sentence. On the right Beemy's jobs, one per page, each in its own colour: swipe left
+ * for the next one or tap its name. Touch Beemy to hear it, hold it (or pull the handle all the way
+ * right) to talk. The box at the bottom hands Beemy a new job (not a chat).
  */
-export function StageHome({ footer }: { footer?: React.ReactNode }) {
+export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: boolean }) {
   const { language } = useApp();
   const tr = language === 'tr';
   const toast = useToast();
@@ -88,19 +109,35 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
   const brief = useBrief();
   const hello = useHello(tr);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
+  const [pageW, setPageW] = useState(0);
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [deckOpen, setDeckOpen] = useState(() => deck && !deckSeen);
+  const [taskStrips, setTaskStrips] = useState<Strip[]>([]);
+  const [taskShow, setTaskShow] = useState(false);
+  const stripTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (stripTimer.current) clearTimeout(stripTimer.current); }, []);
   const spoken = useRef<string | null>(null);
   useEffect(() => {
     if ((agent.phase === 'ready' || agent.phase === 'booked') && spoken.current !== agent.phase) {
       spoken.current = agent.phase;
       void say(briefLine(agent, tr, hello), tr);
+    } else if (!greeted && agent.phase === 'working') {
+      // Good morning on opening: one sentence, the way a person would say it.
+      greeted = true;
+      const n = doneItems().length;
+      void say(n ? (tr ? `${hello}. Gece ${n} iş hallettim, şimdi tatilin için çalışıyorum.` : `${hello}. I did ${n} things overnight; now I'm on your holiday.`) : `${hello}.`, tr);
     }
   }, [agent, tr, hello]);
 
   const h = hotelById(agent.bookedId) ?? hotelById(agent.pickId) ?? ranking().pick;
-  const did = doneItems();
-  const done = did.length + (agent.phase === 'booked' ? 1 : 0);
+  const items = ITEMS.filter((i) => itemStatus(i) !== 'skipped');
+  const done = doneItems().length + (agent.phase === 'booked' ? 1 : 0);
   const until = cancelDay(h, tr ? 'tr' : 'en');
   const short = `${h.name.split(' ').slice(0, 2).join(' ')}, ${tr ? h.place.tr : h.place.en}`;
+  const jobs: JobId[] = ['holiday', ...(items.map((i) => i.id) as JobId[])];
+  const job = jobs[Math.min(page, jobs.length - 1)];
+  const item = items.find((i) => i.id === job);
 
   const book = async () => {
     setBusy(true);
@@ -116,67 +153,161 @@ export function StageHome({ footer }: { footer?: React.ReactNode }) {
     addTask(t);
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
+    // The helpers split the new job and slide in, then slide out again.
+    setTaskStrips([
+      { id: 'look', text: tr ? `Araştırıyorum: ${t}` : `Looking into: ${t}`, color: 'blue' },
+      { id: 'compare', text: tr ? 'Seçenekleri karşılaştırıyorum' : 'Comparing the options', color: 'green' },
+      { id: 'back', text: tr ? 'Sana tek kararla döneceğim' : "I'll come back with one choice", color: 'pink' },
+    ]);
+    setTaskShow(true);
+    if (stripTimer.current) clearTimeout(stripTimer.current);
+    stripTimer.current = setTimeout(() => setTaskShow(false), 7000);
+  };
+  // While Beemy works on the holiday, three helpers each do one part of it.
+  const holidayStrips: Strip[] = agent.phase === 'working'
+    ? [
+        { id: 'hotels', text: tr ? 'Otelleri arıyorum' : 'Looking for hotels', color: 'blue' },
+        { id: 'mail', text: tr ? 'Otele e-posta yazıyorum' : 'Writing to the hotel', color: 'coral' },
+        { id: 'sites', text: tr ? 'Siteleri geziyorum' : 'Checking the sites', color: 'green' },
+      ]
+    : [];
+  const strips = taskShow ? taskStrips : holidayStrips;
+
+  // What waits for you, as cards to swipe when the app opens.
+  const cards: DeckCard[] = [];
+  if (agent.phase === 'ready') cards.push({ id: 'holiday', tag: tr ? 'Tatil' : 'Holiday', color: 'blue', text: tr ? `${h.name} senin için uygun. ${formatMoney(priceNow(h))}.` : `${h.name} fits you. ${formatMoney(priceNow(h))}.`, yes: { label: tr ? 'Onayla' : 'Approve', run: () => void book() }, no: { label: tr ? 'Sonra' : 'Later', run: () => undefined } });
+  if (agent.phase === 'booked' && agent.auto) cards.push({ id: 'holiday', tag: tr ? 'Tatil' : 'Holiday', color: 'blue', text: tr ? `${h.name} otelini senin için ayırdım.` : `I booked ${h.name} for you.`, yes: { label: tr ? 'Harika' : 'Great', run: () => undefined }, no: { label: tr ? 'Geri al' : 'Undo', run: () => void cancelBooking() } });
+  for (const i of ITEMS) {
+    const s0 = itemStatus(i);
+    const color = ({ meeting: 'coral', subscription: 'green', delivery: 'pink' } as const)[i.id as 'meeting'] ?? 'coral';
+    const tag = tr ? JOB_NAMES[i.id as JobId]?.tr ?? '' : JOB_NAMES[i.id as JobId]?.en ?? '';
+    if (s0 === 'asks') cards.push({ id: i.id, tag, color, text: tr ? i.ask.tr : i.ask.en, yes: { label: tr ? 'Yap' : 'Do it', run: () => approveItem(i.id) }, no: { label: tr ? 'Geç' : 'Skip', run: () => skipItem(i.id) } });
+    else if (s0 === 'done') cards.push({ id: i.id, tag, color, text: tr ? i.done.tr : i.done.en, yes: { label: tr ? 'Tamam' : 'OK', run: () => undefined }, no: { label: tr ? 'Geri al' : 'Undo', run: () => undoItem(i.id) } });
+  }
+  // The stack is fixed when it opens, so answering a card doesn't reshuffle the ones after it.
+  const deckCards = useRef<DeckCard[] | null>(null);
+  if (deckOpen && !deckCards.current && cards.length) deckCards.current = cards;
+  const closeDeck = () => {
+    deckSeen = true;
+    setDeckOpen(false);
+  };
+  const goTo = (n: number) => {
+    setPage(n);
+    pager.current?.scrollTo({ x: n * pageW, animated: true });
   };
   const lastTask = brief.tasks[brief.tasks.length - 1];
+  const line = job === 'holiday' || !item ? homeHeadline(agent, tr) : itemStatus(item) === 'asks' ? (tr ? 'Buna senin cevabın lazım.' : 'I need your answer on this.') : itemStatus(item) === 'undone' ? (tr ? 'Bunu geri aldım.' : 'I undid this.') : tr ? 'Bunu da hallettim.' : 'I did this too.';
 
   return (
+    <View style={{ flex: 1 }}>
     <SideStage
       testID="stage"
       drag
-      pose={agent.phase === 'working' ? 'research' : 'home'}
-      label={tr ? 'Beemy' : 'Beemy'}
-      line={homeHeadline(agent, tr)}
-      onBeemy={() => void say(briefLine(agent, tr, hello), tr)}
-      bottom={<GiveBar placeholder={tr ? 'Beemy’ye bir iş ver…' : 'Give Beemy a job…'} onGive={give} testID="home-give" />}
+      tint={page === 0 ? SIDE.bg : JOB_COLORS[job].tint}
+      pose={page === 0 && agent.phase === 'working' ? 'research' : 'home'}
+      label="Beemy"
+      line={line}
+      onBeemy={() => void say(job === 'holiday' || !item ? briefLine(agent, tr, hello) : tr ? item.said.tr : item.said.en, tr)}
+      onLongBeemy={() => router.push('/voice' as Href)}
+      onSlideFull={() => router.push('/voice' as Href)}
+      bottom={
+        <>
+          <WorkStrips strips={strips} show={taskShow || agent.phase === 'working'} />
+          <GiveBar placeholder={tr ? 'Beemy’ye bir iş ver…' : 'Give Beemy a job…'} onGive={give} testID="home-give" />
+        </>
+      }
     >
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/done' as Href)} style={st.doneHead} testID="home-done">
-          <ST f="bold" size={13} color={SIDE.sub}>{tr ? 'Yaptıklarım' : 'What I did'}</ST>
-          <View style={st.count}><ST f="bold" size={12} color={SIDE.night} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</ST></View>
-        </Pressable>
-        {did.slice(0, 3).map((i) => (
-          <View key={i.id} style={st.didRow}>
-            <Check />
-            <ST f="bold" size={14} style={{ flex: 1 }}>{tr ? i.done.tr : i.done.en}</ST>
-          </View>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/done' as Href)} style={st.doneHead} testID="home-done">
+        <ST f="bold" size={13} color={SIDE.sub}>{tr ? 'Bugün yaptıklarım' : 'Done today'}</ST>
+        <View style={st.count}><ST f="bold" size={12} color={SIDE.night} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</ST></View>
+      </Pressable>
+      <View style={st.tabs} accessibilityRole="tablist">
+        {jobs.map((j, n) => (
+          <Pressable key={j} accessibilityRole="tab" accessibilityState={{ selected: n === page }} onPress={() => goTo(n)} style={[st.tab, { borderColor: JOB_COLORS[j].main }, n === page && { backgroundColor: JOB_COLORS[j].main }]} testID={`home-tab-${j}`}>
+            <ST f="bold" size={12} lh={1.2} color={n === page ? C.white : JOB_COLORS[j].main}>{tr ? JOB_NAMES[j].tr : JOB_NAMES[j].en}</ST>
+          </Pressable>
         ))}
+      </View>
 
-        <ST f="bold" size={13} color={SIDE.sub} style={{ marginTop: 10 }}>{agent.phase === 'working' ? (tr ? 'Şu an' : 'Right now') : agent.phase === 'booked' ? (tr ? 'Tatilin' : 'Your holiday') : tr ? 'Senin sıran' : 'Your turn'}</ST>
-        <View style={st.turn} testID={`home-card-${agent.phase}`}>
-          {agent.phase === 'working' ? (
-            <>
-              <ST f="bold" size={16} color={C.white}>{tr ? 'Haziran tatili' : 'June holiday'}</ST>
-              <ST f="medium" size={13} color="#C9C3F5">{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</ST>
-              <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
-              <Btn kind="white" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" />
-            </>
-          ) : (
-            <>
-              <ST f="bold" size={16} color={C.white}>{short}</ST>
-              <ST f="medium" size={13} color="#C9C3F5">{`${tr ? '14–18 Haz' : '14–18 Jun'} · ${formatMoney(priceNow(h))}`}</ST>
-              {agent.phase === 'booked' && agent.auto && until ? <ST f="medium" size={13} color="#E4DEFF">{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</ST> : null}
-              {agent.phase === 'ready' ? (
+      <View style={{ flex: 1 }} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
+        <ScrollView
+          ref={pager}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => pageW && setPage(Math.round(e.nativeEvent.contentOffset.x / pageW))}
+          onScroll={(e) => { if (pageW) { const n = Math.round(e.nativeEvent.contentOffset.x / pageW); if (n !== page) setPage(n); } }}
+          scrollEventThrottle={32}
+          testID="home-pager"
+        >
+          <ScrollView style={{ width: pageW || undefined }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 12, paddingRight: 2 }}>
+            <View style={[st.turn, { backgroundColor: agent.phase === 'working' ? JOB_COLORS.holiday.main : SIDE.night }]} testID={`home-card-${agent.phase}`}>
+              <ST f="bold" size={12} color="#FFFFFFCC">{agent.phase === 'working' ? (tr ? 'Şu an' : 'Right now') : agent.phase === 'booked' ? (tr ? 'Tatilin' : 'Your holiday') : tr ? 'Senin sıran' : 'Your turn'}</ST>
+              {agent.phase === 'working' ? (
                 <>
-                  <Btn kind="white" label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" disabled={busy} />
-                  <Btn kind="ghost" label={tr ? 'Başka seçenek' : 'Other option'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
-                </>
-              ) : agent.phase === 'waiting_payment' ? (
-                <Btn kind="white" label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
-              ) : agent.auto ? (
-                <>
-                  <Btn kind="white" label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
-                  <Btn kind="ghost" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
+                  <ST f="bold" size={17} color={C.white}>{tr ? 'Haziran tatili' : 'June holiday'}</ST>
+                  <ST f="medium" size={13} color="#FFFFFFD9">{tr ? (agent.current?.tr ?? '') : (agent.current?.en ?? '')}</ST>
+                  <View style={st.bar}><View style={[st.barFill, { width: `${Math.round((agent.steps.length / 8) * 100)}%` }]} /></View>
+                  <Btn kind="white" label={tr ? 'Ne yaptığımı gör' : 'See what I’m doing'} onPress={() => router.push('/plan' as Href)} id="home-see" />
                 </>
               ) : (
-                <Btn kind="white" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
+                <>
+                  <ST f="bold" size={17} color={C.white}>{short}</ST>
+                  <ST f="medium" size={13} color="#C9C3F5">{`${tr ? '14–18 Haz' : '14–18 Jun'} · ${formatMoney(priceNow(h))}`}</ST>
+                  {agent.phase === 'booked' && agent.auto && until ? <ST f="medium" size={13} color="#E4DEFF">{tr ? `${until} tarihine kadar ücretsiz geri alabilirsin.` : `Free to undo until ${until}.`}</ST> : null}
+                  {agent.phase === 'ready' ? (
+                    <>
+                      <Btn kind="white" label={busy ? (tr ? 'Bir saniye…' : 'One moment…') : tr ? 'Onayla' : 'Approve'} onPress={() => void book()} id="home-approve" disabled={busy} />
+                      <Btn kind="ghost" label={tr ? 'Başka seçenek' : 'Other option'} onPress={() => router.push('/plan/decide' as Href)} id="home-other" />
+                    </>
+                  ) : agent.phase === 'waiting_payment' ? (
+                    <Btn kind="white" label={tr ? 'Onayı aç' : 'Open the OK'} onPress={() => agent.actionId && router.push(`/task/${VACATION_TASK_ID}/approve-payment?actionId=${encodeURIComponent(agent.actionId)}` as Href)} id="home-open" />
+                  ) : agent.auto ? (
+                    <>
+                      <Btn kind="white" label={tr ? 'Harika' : 'Great'} onPress={() => toast(tr ? 'Süper! İyi tatiller dilerim.' : 'Lovely! Have a great holiday.')} id="home-great" />
+                      <Btn kind="ghost" label={tr ? 'Geri al' : 'Undo'} onPress={() => void cancelBooking().then((ok) => ok && toast(tr ? 'Ücretsiz iptal ettim. Karar sende.' : 'Cancelled at no cost. Your call now.'))} id="stage-undo" />
+                    </>
+                  ) : (
+                    <Btn kind="white" label={tr ? 'Gör' : 'See it'} onPress={() => router.push('/plan/decide' as Href)} id="home-see-booked" />
+                  )}
+                </>
               )}
-            </>
-          )}
-        </View>
-        {lastTask ? <ST f="medium" size={13} color={SIDE.sub}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</ST> : null}
-        {footer}
-      </ScrollView>
+            </View>
+            {lastTask ? <ST f="medium" size={13} color={SIDE.sub}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</ST> : null}
+            {items.length ? <ST f="medium" size={12} color={SIDE.sub}>{tr ? 'Diğer işler için sola kaydır →' : 'Swipe for the other jobs →'}</ST> : null}
+            {footer}
+          </ScrollView>
+
+          {items.map((i) => {
+            const s = itemStatus(i);
+            const col = JOB_COLORS[i.id as JobId] ?? JOB_COLORS.meeting;
+            return (
+              <View key={i.id} style={{ width: pageW || undefined, gap: 10 }} testID={`home-job-${i.id}-${s}`}>
+                <View style={[st.turn, { backgroundColor: col.tint }]}>
+                  <View style={[st.jobIcon, { backgroundColor: col.main }]}><Ionicons name={i.icon} size={18} color={C.white} /></View>
+                  <ST f="bold" size={16} lh={1.25} color={SIDE.ink}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</ST>
+                  {s === 'done' ? <ST f="semibold" size={12} color={col.main}>{tr ? `~${i.minutes} dk kazandın` : `~${i.minutes} min saved`}</ST> : null}
+                  {s === 'done' ? (
+                    <Btn kind="soft" label={tr ? 'Geri al' : 'Undo'} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} id={`home-undo-${i.id}`} />
+                  ) : s === 'asks' ? (
+                    <>
+                      <Btn label={tr ? 'Yap' : 'Do it'} onPress={() => approveItem(i.id)} id={`home-yes-${i.id}`} />
+                      <Btn kind="soft" label={tr ? 'Geç' : 'Skip'} onPress={() => skipItem(i.id)} id={`home-skip-${i.id}`} />
+                    </>
+                  ) : null}
+                </View>
+              </View>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <View style={st.dots}>
+        {jobs.map((j, n) => <View key={j} style={[st.dot, n === page && { width: 18, backgroundColor: JOB_COLORS[j].main }]} />)}
+      </View>
     </SideStage>
+    {deckOpen && deckCards.current ? <SwipeDeck cards={deckCards.current} title={tr ? 'Seni bekleyenler' : 'Waiting for you'} closeLabel={tr ? 'Sonra bakarım' : 'Later'} onClose={closeDeck} /> : null}
+    </View>
   );
 }
 
@@ -324,7 +455,13 @@ const st = StyleSheet.create({
   doneHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   count: { backgroundColor: SIDE.soft, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
   didRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  turn: { backgroundColor: SIDE.night, borderRadius: 20, padding: 14, gap: 6 },
+  turn: { backgroundColor: SIDE.night, borderRadius: 20, padding: 14, gap: 8 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10, marginBottom: 12 },
+  tab: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
+  jobIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  jobDot: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', gap: 5, justifyContent: 'center', paddingVertical: 8 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D9D3F5' },
   tile: { flex: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24 },
   pill: { backgroundColor: '#ffffff1f', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
@@ -381,7 +518,7 @@ export function DoneScreen() {
           const s = itemStatus(i);
           return (
             <View key={i.id} style={st.didRow} testID={`done-${i.id}-${s}`}>
-              {s === 'done' ? <Check /> : <Ionicons name={s === 'undone' ? 'arrow-undo-outline' : 'help-circle-outline'} size={20} color={s === 'undone' ? C.muted : C.amber} />}
+              <View style={[st.jobDot, { backgroundColor: s === 'undone' ? '#ECEAF3' : (JOB_COLORS[i.id as JobId] ?? JOB_COLORS.meeting).tint }]}><Ionicons name={s === 'undone' ? 'arrow-undo-outline' : s === 'asks' ? 'help' : i.icon} size={13} color={s === 'undone' ? C.muted : (JOB_COLORS[i.id as JobId] ?? JOB_COLORS.meeting).main} /></View>
               <ST f="bold" size={14} color={s === 'undone' ? C.muted : SIDE.ink} style={{ flex: 1 }}>{s === 'asks' ? (tr ? i.ask.tr : i.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? i.done.tr : i.done.en}</ST>
               {s === 'done' ? (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { undoItem(i.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} testID={`done-undo-${i.id}`}>
