@@ -42,3 +42,4 @@ yarn-error.*
 
 # secrets (API keys stay out of the repo)
 .env
+__pycache__/
