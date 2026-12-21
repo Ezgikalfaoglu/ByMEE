@@ -39,6 +39,8 @@ export type BriefItem = {
   icon: keyof typeof Ionicons.glyphMap;
   /** One short line on Home once it is done. */
   done: Bi;
+  /** Two or three words for the chip under Beemy on Home. */
+  chip: Bi;
   /** The same thing as a question, when the limit is off. */
   ask: Bi;
   /** What Beemy says about it. */
@@ -52,6 +54,7 @@ export const ITEMS: BriefItem[] = [
     perm: 'meetings',
     icon: 'calendar-outline',
     done: B('Moved Tuesday’s team meeting to 11:30', 'Salı toplantını 11:30’a aldım'),
+    chip: B('Meeting moved', 'Toplantı kaydı'),
     ask: B('Move Tuesday’s team meeting to 11:30? It clashes with your class.', 'Salı toplantısı dersinle çakışıyor. 11:30’a alayım mı?'),
     said: B('moved Tuesday’s team meeting to half past eleven, because it clashed with your class', 'Salı toplantın dersinle çakışıyordu, on bir buçuğa aldım ve ekibe haber verdim'),
     minutes: 15,
@@ -61,6 +64,7 @@ export const ITEMS: BriefItem[] = [
     perm: 'subscriptions',
     icon: 'card-outline',
     done: B('Cancelled a music plan you have not used in 3 months', '3 aydır açmadığın müzik aboneliğini iptal ettim'),
+    chip: B('Plan cancelled', 'Abonelik kapandı'),
     ask: B('Cancel the music plan you have not used in 3 months? ₺59,99 a month.', '3 aydır açmadığın müzik aboneliğini iptal edeyim mi? Ayda ₺59,99.'),
     said: B('cancelled the music plan you had not opened in three months', 'üç aydır açmadığın müzik aboneliğini iptal ettim'),
     minutes: 10,
@@ -70,6 +74,7 @@ export const ITEMS: BriefItem[] = [
     perm: 'deliveries',
     icon: 'cube-outline',
     done: B('Your parcel was late; it comes on Thursday now', 'Kargon gecikmişti; satıcıya yazdım, Perşembe geliyor'),
+    chip: B('Parcel Thursday', 'Kargo Perşembe'),
     ask: B('Your parcel is 3 days late. Write to the seller?', 'Kargon 3 gün gecikti. Satıcıya yazayım mı?'),
     said: B('wrote to the seller about your late parcel; it now arrives on Thursday', 'geciken kargon için satıcıya yazdım, Perşembe geliyor'),
     minutes: 20,

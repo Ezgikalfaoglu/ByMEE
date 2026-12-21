@@ -6,6 +6,12 @@ export const fonts = {
   medium: 'PlusJakartaSans_500Medium',
   semibold: 'PlusJakartaSans_600SemiBold',
   bold: 'PlusJakartaSans_700Bold',
+  // Beemy v3: Beemy's own voice on screen (Home stage, messages). Rounded and warm, like the character.
+  display: 'Baloo2_800ExtraBold',
+  displayBold: 'Baloo2_700Bold',
+  round: 'Nunito_700Bold',
+  roundHeavy: 'Nunito_800ExtraBold',
+  roundText: 'Nunito_600SemiBold',
 } as const;
 
 /**
