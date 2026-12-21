@@ -9,6 +9,7 @@ import { Pressable, Switch, TextInput, View } from 'react-native';
 import { StateView, useToast } from '@/components';
 import { useApp } from '../app-context';
 import { StageHome } from '@/features/proactive/screens/StageScreens';
+import { askingItems, useBrief } from '@/features/proactive/data/brief';
 import { authService } from '../auth/auth-service';
 import { emailIsValid, validateCode, validateCredentials, validateSignUp, type FormErrors } from '../auth/validation';
 import { getVoiceAvailability } from '../voice/voice-service';
@@ -16,27 +17,23 @@ import { firstName, greeting, useProfile } from '../lib/greeting';
 import { BackTitle, C, Chip, Field, go, Label, Mascot, Page, Primary, Social, styles, TextLink, translateErrors, type AuthKind } from '../components/ScreenParts';
 
 export function HomeScreen() {
-  const { language } = useApp(); const tr = language === 'tr'; const toast = useToast();
-  const profile = useProfile();
-  // The "Next step" card shows the first task that needs you (else the first running one) and opens it,
-  // the same way its card on 20 · My tasks does. Read again when Home comes back into view.
-  const [next, setNext] = useState<MyTask | null>(null);
-  useFocusEffect(useCallback(() => {
-    let live = true;
-    listMyTasks().then(({ data }) => { if (live) setNext(data.find((t) => t.group === 'needs_you') ?? data.find((t) => t.group === 'running') ?? null); }, () => undefined);
-    return () => { live = false; };
-  }, []));
-  const nextTitle = next ? (next.action === 'approve' ? (tr ? `Onayla: ${next.title.tr}` : `Approve: ${next.title.en}`) : next.action === 'answer' ? (tr ? `Yanıtla: ${next.title.tr}` : `Answer: ${next.title.en}`) : (tr ? next.title.tr : next.title.en)) : (tr ? 'Bekleyen görev yok' : 'Nothing needs you');
-  // v3 (21 Dec): the stage. Beemy is the screen; "Other tasks" stays as one quiet line at the bottom.
+  const { language } = useApp(); const tr = language === 'tr';
+  // 22 Dec audit: "Other tasks" follows the v5 Tasks tab (the helper cards), not the old sample list,
+  // which still pointed at the Antalya hotel. It says how many things wait for you and opens Tasks.
+  useBrief();
+  const asking = askingItems().length;
+  const line = asking === 0
+    ? (tr ? 'Seni bekleyen bir şey yok' : 'Nothing is waiting for you')
+    : tr ? `${asking} iş onayını bekliyor` : `${asking} ${asking === 1 ? 'thing waits' : 'things wait'} for your OK`;
   return (
     <StageHome
       deck
-      footer={next ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Diğer işler' : 'Other tasks'} onPress={() => router.push(taskHref(next) as Href)} style={styles.otherRow}>
-          <Label color={C.muted} size={13} style={styles.flexOne}>{tr ? `Diğer işler · ${nextTitle}` : `Other tasks · ${nextTitle}`}</Label>
+      footer={
+        <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Diğer işler' : 'Other tasks'} onPress={() => router.push('/tasks' as Href)} style={styles.otherRow} testID="home-other">
+          <Label color={C.muted} size={13} style={styles.flexOne}>{tr ? `Diğer işler · ${line}` : `Other tasks · ${line}`}</Label>
           <Ionicons name="chevron-forward" size={18} color={C.muted} />
         </Pressable>
-      ) : null}
+      }
     />
   );
 }

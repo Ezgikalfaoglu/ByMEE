@@ -112,6 +112,9 @@ export function useTalking() {
 }
 
 let turn = 0;
+/** The longest a line can take to say (slow speech, about 9 letters a second, plus a start-up pause). */
+export const longest = (text: string) => 3000 + text.length * 110;
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let last: { text: string; tr: boolean } | null = null;
 /** The last thing Beemy said, for the voice bar's "say it again". */
 export function lastLine() {
@@ -136,7 +139,8 @@ export async function say(text: string, tr: boolean) {
     noteSaying(text);
     const tone = await beemySpeech(language);
     if (me !== turn) return;
-    await speakAll(sentences(forSpeech(text, language)), { language, ...tone });
+    // Some browsers never say when speech ends; the mouth and the bar must not stay open for ever.
+    await Promise.race([speakAll(sentences(forSpeech(text, language)), { language, ...tone }), wait(longest(text))]);
   } catch {
     // No sound: the caption is on screen anyway.
   } finally {

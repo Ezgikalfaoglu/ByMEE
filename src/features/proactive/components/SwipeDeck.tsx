@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MINI, type MiniColor } from './minis';
 import { SIDE, T } from './SideStage';
@@ -11,6 +11,9 @@ import { SIDE, T } from './SideStage';
  * colour. Swipe right for yes, left for the other choice; the card says what each side means
  * (22 Dec: no buttons, as plain as possible; screen readers get the two choices as actions).
  */
+// On the web the card must not select its text or scroll the page while you drag it.
+const NO_SELECT = Platform.OS === 'web' ? ({ userSelect: 'none', touchAction: 'none', cursor: 'grab' } as object) : null;
+
 export type DeckCard = {
   id: string;
   /** The helper's name, e.g. "Aşk Beemy'n". */
@@ -109,7 +112,7 @@ export function SwipeDeck({ cards, title, onClose, closeLabel }: { cards: DeckCa
           accessibilityHint={`${card.yes.label} / ${card.no.label}`}
           accessibilityActions={[{ name: 'yes', label: card.yes.label }, { name: 'no', label: card.no.label }]}
           onAccessibilityAction={(e) => finish(e.nativeEvent.actionName === 'yes' ? 1 : -1)}
-          style={[st.card, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]}
+          style={[st.card, NO_SELECT, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]}
           testID={`deck-card-${card.id}`}
         >
           <View style={[st.band, { backgroundColor: c.bg }]}>
@@ -130,8 +133,13 @@ export function SwipeDeck({ cards, title, onClose, closeLabel }: { cards: DeckCa
             {card.note ? <T f="medium" size={14} color={SIDE.sub} style={{ textAlign: 'center' }}>{card.note}</T> : null}
           </View>
           <View style={st.hint}>
-            <View style={st.hintSide}><Ionicons name="arrow-back" size={14} color="#A63F27" /><T f="semibold" size={13} color="#A63F27">{card.no.label}</T></View>
-            <View style={st.hintSide}><T f="semibold" size={13} color="#11845B">{card.yes.label}</T><Ionicons name="arrow-forward" size={14} color="#11845B" /></View>
+            {/* The two sides can also be tapped (a mouse on the web demo, or anyone who does not swipe). */}
+            <Pressable accessibilityRole="button" accessibilityLabel={card.no.label} hitSlop={10} onPress={() => finish(-1)} style={st.hintSide} testID="deck-no">
+              <Ionicons name="arrow-back" size={14} color="#A63F27" /><T f="semibold" size={13} color="#A63F27">{card.no.label}</T>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={card.yes.label} hitSlop={10} onPress={() => finish(1)} style={st.hintSide} testID="deck-yes">
+              <T f="semibold" size={13} color="#11845B">{card.yes.label}</T><Ionicons name="arrow-forward" size={14} color="#11845B" />
+            </Pressable>
           </View>
         </Animated.View>
       </View>

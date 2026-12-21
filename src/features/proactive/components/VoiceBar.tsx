@@ -92,24 +92,26 @@ export function VoiceBar() {
     setFallbackUtterance(answerUtterance);
     return () => setFallbackUtterance(null);
   }, []);
-  // The bar opens by itself while Beemy talks or listens, and goes small again a moment after.
+  // 22 Dec audit: the bar opens by itself only while you talk with Beemy (it covered screen titles
+  // every time Beemy spoke). While Beemy speaks the small button glows instead; one tap opens the bar.
+  // An open bar goes small again a few seconds after everything is quiet.
   const auto = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (auto.current) clearTimeout(auto.current);
-    if (talking || live) return;
+    if (talking || live || t.collapsed) return;
     auto.current = setTimeout(() => setCollapsed(true), 4000);
     return () => {
       if (auto.current) clearTimeout(auto.current);
     };
-  }, [talking, live]);
+  }, [talking, live, t.collapsed]);
   const opened = useRef(false);
   useEffect(() => {
-    if ((talking || live) && !opened.current) {
+    if (live && !opened.current) {
       opened.current = true;
       setCollapsed(false);
     }
-    if (!talking && !live) opened.current = false;
-  }, [talking, live]);
+    if (!live) opened.current = false;
+  }, [live]);
 
   const pan = useRef(
     PanResponder.create({
@@ -127,13 +129,13 @@ export function VoiceBar() {
 
   if (t.collapsed) {
     return (
-      <View pointerEvents="box-none" style={[st.layer, st.center, { top }]}>
+      <View pointerEvents="box-none" style={[st.layer, { top }]}>
         <Pressable
           {...pan.panHandlers}
           accessibilityRole="button"
           accessibilityLabel={tr ? 'Ses çubuğunu aç' : 'Open the voice bar'}
           onPress={() => setCollapsed(false)}
-          style={[st.mini, live && st.miniLive]}
+          style={[st.mini, talking && st.miniTalk, live && st.miniLive]}
           testID="voicebar-mini"
         >
           <Image source={MINI.violet.src} style={st.miniFace} accessibilityIgnoresInvertColors />
@@ -170,7 +172,7 @@ export function VoiceBar() {
 
 const st = StyleSheet.create({
   layer: { position: 'absolute', right: 12, zIndex: 50, alignItems: 'flex-end' },
-  // Small, in the middle at the top: the corners hold the screens' own back and settings buttons.
+  // The small button sits in the top right corner (in the middle it covered the cards' progress bar).
   center: { left: 0, right: 0, alignItems: 'center' },
   bar: { width: '100%', maxWidth: 460, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingLeft: 6, paddingRight: 8, borderRadius: 26, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   face: { width: 36, height: 36, borderRadius: 18 },
@@ -180,8 +182,9 @@ const st = StyleSheet.create({
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: SIDE.soft },
   iconOn: { backgroundColor: SIDE.night },
   talkOn: { backgroundColor: '#E0457B' },
-  mini: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, alignItems: 'center', justifyContent: 'center', shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
+  mini: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: SIDE.line, alignItems: 'center', justifyContent: 'center', shadowColor: '#2A2470', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
+  miniTalk: { borderColor: SIDE.violet, borderWidth: 2 },
   miniLive: { borderColor: '#E0457B', borderWidth: 2 },
-  miniFace: { width: 30, height: 30, borderRadius: 15 },
+  miniFace: { width: 28, height: 28, borderRadius: 14 },
   badge: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: SIDE.night, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
 });
