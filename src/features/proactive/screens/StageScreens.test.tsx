@@ -87,11 +87,11 @@ it('v3 · messages: what Beemy did with undo, the trip, and "Why this hotel?" an
   expect(screen.getAllByTestId('msg-me')).toHaveLength(2);
 });
 
-it('v5.2 · on opening, what waits for you comes as cards from Beemy’s helpers; yes and no answer them one by one', async () => {
+it('v5.2 · on opening, what waits for you comes as cards from Beemy’s helpers; swiping (or the card’s two actions) answers them one by one', async () => {
   await render(wrap(<StageHome deck />));
   expect(screen.getByTestId('deck-card-love')).toBeTruthy();
   expect(screen.getAllByText('Aşk Beemy’n').length).toBeGreaterThan(0);
-  await act(async () => { fireEvent.press(screen.getByTestId('deck-no')); await new Promise((r) => setTimeout(r, 300)); });
+  await act(async () => { screen.getByTestId('deck-card-love').props.onAccessibilityAction({ nativeEvent: { actionName: 'no' } }); await new Promise((r) => setTimeout(r, 300)); });
   expect(screen.getByTestId('deck-card-meeting')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getByTestId('deck-close')); });
   expect(screen.queryByTestId('deck')).toBeNull();

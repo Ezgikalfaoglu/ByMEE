@@ -8,8 +8,8 @@ import { SIDE, T } from './SideStage';
 /**
  * v5.2 (22 Dec, Ezgi): when the app opens, what is waiting for you comes as a stack of cards. Each
  * card says which of Beemy's helpers did it ("Love Beemy", "Work Beemy") with that helper's face and
- * colour. Swipe right for yes, left for the other choice (the card says what each side means), or
- * use the two big buttons. When the stack is empty, Home is there.
+ * colour. Swipe right for yes, left for the other choice; the card says what each side means
+ * (22 Dec: no buttons, as plain as possible; screen readers get the two choices as actions).
  */
 export type DeckCard = {
   id: string;
@@ -25,7 +25,7 @@ export type DeckCard = {
 
 const OUT = 110;
 
-export function SwipeDeck({ cards, title, sub, onClose, closeLabel }: { cards: DeckCard[]; title: string; sub: string; onClose: () => void; closeLabel: string }) {
+export function SwipeDeck({ cards, title, onClose, closeLabel }: { cards: DeckCard[]; title: string; onClose: () => void; closeLabel: string }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -80,7 +80,6 @@ export function SwipeDeck({ cards, title, sub, onClose, closeLabel }: { cards: D
       </View>
       <View style={st.head}>
         <T f="bold" size={24} lh={1.15} color={SIDE.night}>{title}</T>
-        <T f="medium" size={14} color={SIDE.sub}>{sub}</T>
       </View>
 
       <View style={st.stack}>
@@ -103,7 +102,16 @@ export function SwipeDeck({ cards, title, sub, onClose, closeLabel }: { cards: D
             />
           );
         })}
-        <Animated.View {...pan.panHandlers} style={[st.card, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]} testID={`deck-card-${card.id}`}>
+        <Animated.View
+          {...pan.panHandlers}
+          accessible
+          accessibilityLabel={`${card.who}: ${card.text}`}
+          accessibilityHint={`${card.yes.label} / ${card.no.label}`}
+          accessibilityActions={[{ name: 'yes', label: card.yes.label }, { name: 'no', label: card.no.label }]}
+          onAccessibilityAction={(e) => finish(e.nativeEvent.actionName === 'yes' ? 1 : -1)}
+          style={[st.card, { transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] }]}
+          testID={`deck-card-${card.id}`}
+        >
           <View style={[st.band, { backgroundColor: c.bg }]}>
             <View style={[st.blob, { backgroundColor: c.main, opacity: 0.12, right: -30, top: -40 }]} />
             <View style={[st.blob, { backgroundColor: c.main, opacity: 0.08, left: -50, bottom: -70, width: 160, height: 160 }]} />
@@ -128,20 +136,6 @@ export function SwipeDeck({ cards, title, sub, onClose, closeLabel }: { cards: D
         </Animated.View>
       </View>
 
-      <View style={st.buttons}>
-        <View style={st.btnWrap}>
-          <Pressable accessibilityRole="button" accessibilityLabel={card.no.label} onPress={() => finish(-1)} style={[st.round, { backgroundColor: '#FFFFFF', borderColor: '#F3C9BD' }]} testID="deck-no">
-            <Ionicons name="close" size={30} color="#A63F27" />
-          </Pressable>
-          <T f="semibold" size={12} color={SIDE.sub}>{card.no.label}</T>
-        </View>
-        <View style={st.btnWrap}>
-          <Pressable accessibilityRole="button" accessibilityLabel={card.yes.label} onPress={() => finish(1)} style={[st.round, { backgroundColor: SIDE.night, borderColor: SIDE.night }]} testID="deck-yes">
-            <Ionicons name="checkmark" size={32} color="#FFFFFF" />
-          </Pressable>
-          <T f="semibold" size={12} color={SIDE.sub}>{card.yes.label}</T>
-        </View>
-      </View>
       <Pressable accessibilityRole="button" onPress={onClose} style={st.close} testID="deck-close">
         <T f="bold" size={14} color={SIDE.sub}>{closeLabel}</T>
       </Pressable>
@@ -154,7 +148,7 @@ const st = StyleSheet.create({
   progress: { flexDirection: 'row', gap: 5 },
   bar: { flex: 1, height: 4, borderRadius: 2 },
   head: { marginTop: 18, gap: 4 },
-  stack: { flex: 1, justifyContent: 'center', marginTop: 14, marginBottom: 22 },
+  stack: { flex: 1, justifyContent: 'center', marginTop: 10, marginBottom: 10 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 32, overflow: 'hidden', minHeight: 400, elevation: 8, shadowColor: '#2A2470', shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } },
   under: { position: 'absolute', left: 0, right: 0, height: 400, elevation: 2, shadowOpacity: 0.06 },
   band: { height: 150, overflow: 'hidden' },
@@ -170,8 +164,5 @@ const st = StyleSheet.create({
   stamp: { position: 'absolute', top: 24, borderWidth: 2.5, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#FFFFFFE6', zIndex: 2 },
   stampYes: { left: 22, borderColor: '#11845B', transform: [{ rotate: '-10deg' }] },
   stampNo: { right: 22, borderColor: '#A63F27', transform: [{ rotate: '10deg' }] },
-  buttons: { flexDirection: 'row', justifyContent: 'center', gap: 48 },
-  btnWrap: { alignItems: 'center', gap: 6 },
-  round: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
   close: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20, marginTop: 6 },
 });

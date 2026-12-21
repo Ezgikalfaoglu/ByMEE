@@ -237,7 +237,7 @@ export function StageHome({ footer, deck = false }: { footer?: React.ReactNode; 
           {footer}
         </ScrollView>
       </SideStage>
-      {deckOpen && deckCards.current ? <SwipeDeck cards={deckCards.current} title={tr ? 'Seni bekleyenler' : 'Waiting for you'} sub={tr ? 'Sağa kaydır: evet · Sola: diğer seçenek' : 'Swipe right: yes · Left: the other choice'} closeLabel={tr ? 'Sonra bakarım' : 'Later'} onClose={closeDeck} /> : null}
+      {deckOpen && deckCards.current ? <SwipeDeck cards={deckCards.current} title={tr ? 'Seni bekleyenler' : 'Waiting for you'} closeLabel={tr ? 'Sonra bakarım' : 'Later'} onClose={closeDeck} /> : null}
     </View>
   );
 }
