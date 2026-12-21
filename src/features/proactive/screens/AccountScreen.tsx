@@ -13,6 +13,12 @@ import { MINI } from '../components/minis';
 import { SIDE, T } from '../components/SideStage';
 import { addCard, loadAccount, removeCard, setNotify, useAccount, type Brand, type Card, type Notify } from '../data/account';
 
+const MORE: { id: string; icon: keyof typeof Ionicons.glyphMap; en: string; tr: string; path: string }[] = [
+  { id: 'settings', icon: 'options-outline', en: 'Live mode and voice', tr: 'Canlı mod ve ses', path: '/profile/settings' },
+  { id: 'sources', icon: 'logo-google', en: 'Connected accounts', tr: 'Bağlı hesaplar', path: '/profile/sources' },
+  { id: 'research', icon: 'flask-outline', en: 'Research runs', tr: 'Araştırma koşuları', path: '/research' },
+];
+
 const CARD_BG: Record<Brand, [string, string]> = {
   visa: ['#2A2470', '#6A4BF0'],
   mastercard: ['#B8419B', '#E86A5A'],
@@ -189,6 +195,21 @@ export function AccountScreen() {
                 <T f="semibold" size={15} style={{ flex: 1 }}>{n.t}</T>
                 <Switch value={account.notify[n.k]} onValueChange={(v) => void notify(n.k, v)} trackColor={{ true: SIDE.violet, false: '#DDD8EE' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} accessibilityLabel={n.t} testID={`account-notify-${n.k}`} />
               </View>
+            </View>
+          ))}
+        </View>
+
+        {/* 22 Dec audit: the simple Profile still reaches the rest of Beemy (live mode and voice, the
+            Google account, the research runs), one quiet row each. */}
+        <View style={st.box}>
+          {MORE.map((m, i) => (
+            <View key={m.path}>
+              {i ? <View style={st.line} /> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel={tr ? m.tr : m.en} onPress={() => router.push(m.path as never)} style={st.row} testID={`account-more-${m.id}`}>
+                <Ionicons name={m.icon} size={19} color={SIDE.violet} />
+                <T f="semibold" size={15} style={{ flex: 1 }}>{tr ? m.tr : m.en}</T>
+                <Ionicons name="chevron-forward" size={18} color={SIDE.sub} />
+              </Pressable>
             </View>
           ))}
         </View>

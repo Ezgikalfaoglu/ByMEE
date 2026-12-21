@@ -47,12 +47,13 @@ function layout(W: number, H: number, facts: Fact[]) {
   const nodes: Record<string, P> = {};
   REGION_ORDER.forEach((r, i) => {
     const a = -Math.PI / 2 + (i / REGION_ORDER.length) * Math.PI * 2;
-    hubs[r] = { x: c.x + Math.cos(a) * W * 0.28, y: c.y + Math.sin(a) * H * 0.3 };
+    // 22 Dec phone test: on a narrow phone the outer things were pushed to the edge and sat on each other.
+    hubs[r] = { x: c.x + Math.cos(a) * W * 0.25, y: c.y + Math.sin(a) * H * 0.3 };
     const mine = facts.filter((f) => f.region === r);
     mine.forEach((f, k) => {
       const spread = mine.length > 4 ? 0.62 : 0.8;
       const ang = a + (k - (mine.length - 1) / 2) * spread;
-      const rad = 60 + (mine.length > 4 && k % 2 ? 22 : 0);
+      const rad = W * 0.15 + (mine.length > 4 && k % 2 ? 18 : 0);
       nodes[f.id] = {
         x: Math.max(NODE / 2 + 4, Math.min(W - NODE / 2 - 4, hubs[r].x + Math.cos(ang) * rad)),
         y: Math.max(NODE / 2 + 4, Math.min(H - NODE / 2 - 16, hubs[r].y + Math.sin(ang) * rad)),
@@ -145,11 +146,11 @@ export function MemoryScreen() {
           const p = hubs[r];
           const R = REGIONS[r];
           return (
-            <Animated.View key={r} style={{ position: 'absolute', left: p.x - HUB / 2, top: p.y - HUB / 2, alignItems: 'center', opacity: dim(r), transform: [{ translateY: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, i % 2 ? 3 : -3, 0] }) }] }}>
+            <Animated.View key={r} style={{ position: 'absolute', left: p.x - 50, width: 100, top: p.y - HUB / 2, alignItems: 'center', opacity: dim(r), transform: [{ translateY: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, i % 2 ? 3 : -3, 0] }) }] }}>
               <Pressable accessibilityRole="button" accessibilityLabel={L(R.name)} onPress={() => { setSheet({ kind: 'region', region: r }); setFocus(r); }} style={[st.hub, { borderColor: R.main }]} testID={`memory-region-${r}`}>
                 <Image source={FACE[R.color]} style={{ width: HUB - 8, height: HUB - 8, borderRadius: (HUB - 8) / 2 }} accessibilityIgnoresInvertColors />
               </Pressable>
-              <View style={[st.hubTag, { backgroundColor: R.main }]}><T f="bold" size={10} lh={1.2} color="#FFFFFF">{L(R.name)}</T></View>
+              <View style={[st.hubTag, { backgroundColor: R.main }]}><T f="bold" size={10} lh={1.2} color="#FFFFFF" lines={1}>{L(R.name)}</T></View>
             </Animated.View>
           );
         })}

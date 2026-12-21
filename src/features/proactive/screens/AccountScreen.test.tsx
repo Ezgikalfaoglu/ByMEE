@@ -52,3 +52,14 @@ it('v5.5 · Profile: link a card, change the email, switch a notification, all f
   await act(async () => { fireEvent(screen.getByTestId('account-notify-morning'), 'valueChange', false); });
   expect(readAccount().notify.morning).toBe(false);
 });
+
+it('reaches live mode and voice, connected accounts and the research runs (audit 22 Dec)', async () => {
+  const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+  await render(wrap(<AccountScreen />));
+  await fireEvent.press(await screen.findByTestId('account-more-settings'));
+  expect(router.push).toHaveBeenCalledWith('/profile/settings');
+  await fireEvent.press(screen.getByTestId('account-more-sources'));
+  expect(router.push).toHaveBeenCalledWith('/profile/sources');
+  await fireEvent.press(screen.getByTestId('account-more-research'));
+  expect(router.push).toHaveBeenCalledWith('/research');
+});
