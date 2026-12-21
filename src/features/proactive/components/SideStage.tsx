@@ -27,7 +27,9 @@ export type Pose = 'home' | 'research';
 const POSES: Record<Exclude<Pose, 'home'>, { src: number; aspect: number; fx: number; fy: number }> = {
   research: { src: require('../assets/beemy-researching-hd.png'), aspect: 1108 / 1276, fx: 0.56, fy: 0.45 },
 };
-const HOME_FACE = { fx: 0.534, fy: 0.474 };
+const HOME_FACE = { fx: 0.533, fy: 0.471 };
+/** Poses that already have a render in the v5.5 smooth skin (add 'research' when it exists). */
+const NEW_SKIN_POSES: Pose[] = [];
 
 function Waves() {
   const a = useRef(new Animated.Value(0)).current;
@@ -122,7 +124,8 @@ export function SideStage({
   const big = Math.min(Math.max(height * 0.74, 520), 720);
   const faceY = height * 0.56;
   let art: React.ReactNode;
-  if (pose === 'home') {
+  // v5.5 (22 Dec): only the smooth home render is in the new skin so far, so every pose uses it.
+  if (pose === 'home' || !NEW_SKIN_POSES.includes(pose)) {
     const h = big * 0.875;
     art = <TalkingBeemy mood="home" width={big} style={{ position: 'absolute', left: side / 2 - HOME_FACE.fx * big, top: faceY - HOME_FACE.fy * h }} />;
   } else {

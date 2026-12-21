@@ -8,11 +8,12 @@ import { useSpokenLine, useTalking } from '../speech';
  * The Beemy render, talking (21 Dec). The render itself is unchanged; small pieces cut from the same
  * picture sit over the mouth and eyes: four mouth shapes that follow the sentence being said, and a
  * blink every few seconds. While talking it also bobs and leans a little.
- * Sprites are made from mascot-home.png (380×333) by the talk script; boxes are in those pixels.
+ * Sprites are made from mascot-home.png by scripts/beemy-talk/make_sprites_v2.py (v5.5 smooth render,
+ * 22 Dec); boxes are in the 380×333 units of the app frame.
  */
 const ART = { w: 380, h: 333 };
-const MOUTH_BOX = [177, 173, 211, 196] as const;
-const EYES_BOX = [110, 96, 296, 220] as const;
+const MOUTH_BOX = [176.5, 173, 211.2, 205] as const;
+const EYES_BOX = [112.8, 96, 290, 217] as const;
 const MOUTHS: Record<Exclude<Mouth, 'rest'>, number> = {
   m1: require('@/features/start-profile/assets/beemy-talk-m1.png'),
   m2: require('@/features/start-profile/assets/beemy-talk-m2.png'),
