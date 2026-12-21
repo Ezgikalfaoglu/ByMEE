@@ -14,7 +14,7 @@ const icon =
   );
 
 /**
- * BM-006: tabs (Figma component "Sekme çubuğu"): Home → 09, Tasks → 20, Memory (v5.3, what Beemy knows about you). Log (45) and Profile (11) are hidden tabs since v5.4.
+ * BM-006: tabs (Figma component "Sekme çubuğu"): Home → 09, Tasks → 20, Memory (v5.3, what Beemy knows about you). Log (45) is a hidden tab since v5.4; Profile (11) is the simple v5.5 screen.
  * Labels come from en.json / tr.json (tabs.*). Voice is not a tab:
  * the mic on Home (09) and the "+" on My tasks (20) open 18 Voice assistant.
  * Each tab folder has its own Stack, so tapping the active tab again returns to its first screen.
@@ -35,10 +35,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: t('tabs.home'), tabBarIcon: icon('home-outline') }} />
       <Tabs.Screen name="tasks" options={{ title: t('tabs.tasks'), tabBarIcon: icon('list-outline') }} />
       <Tabs.Screen name="memory" options={{ title: t('tabs.memory'), tabBarIcon: icon('sparkles-outline') }} />
-      {/* v5.4 (22 Dec): no Log or Profile tab. What Beemy did lives on the helper cards (Tasks); you, your
-          limits and settings open from your face in the middle of Memory. The routes stay for links. */}
+      {/* v5.4 (22 Dec): no Log tab; what Beemy did lives on the helper cards (Tasks). The route stays for links.
+          v5.5: Profile is back, simple (cards, email, password, notifications). */}
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('person-outline') }} />
       <Tabs.Screen name="log" options={{ href: null, title: t('tabs.log') }} />
-      <Tabs.Screen name="profile" options={{ href: null, title: t('tabs.profile') }} />
     </Tabs>
   );
 }

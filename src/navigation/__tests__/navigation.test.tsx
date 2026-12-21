@@ -54,11 +54,11 @@ describe('Navigation shell (BM-006)', () => {
     await markSetupCompleted();
     await renderApp('en');
     await waitFor(() => expect(screen.getByText('Home screen')).toBeTruthy());
-    for (const label of ['Home', 'Tasks', 'Memory']) {
+    for (const label of ['Home', 'Tasks', 'Memory', 'Profile']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    // v5.4: Log and Profile are no longer tabs (their content lives on the Tasks cards and in Memory).
-    for (const label of ['Log', 'Profile']) expect(screen.queryByText(label)).toBeNull();
+    // v5.4: Log is no longer a tab (what Beemy did lives on the Tasks cards).
+    expect(screen.queryByText('Log')).toBeNull();
   });
 
   it('Given the app is in Turkish, when the tabs show, then the tab labels are in Turkish', async () => {
@@ -66,9 +66,9 @@ describe('Navigation shell (BM-006)', () => {
     await setAppLanguage('tr');
     await renderApp('tr');
     await waitFor(() => expect(screen.getByText('Home screen')).toBeTruthy());
-    for (const label of ['Ana sayfa', 'Görevler', 'Hafıza']) {
+    for (const label of ['Ana sayfa', 'Görevler', 'Hafıza', 'Profil']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    for (const label of ['Kayıtlar', 'Profil']) expect(screen.queryByText(label)).toBeNull();
+    expect(screen.queryByText('Kayıtlar')).toBeNull();
   });
 });

@@ -215,7 +215,7 @@ export function MemoryScreen() {
               <View style={st.row}>
                 <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geçmiş' : 'History'} onPress={() => router.push('/done' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-history"><Ionicons name="time-outline" size={22} color={SIDE.night} /></Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Yetkilerim' : 'My limits'} onPress={() => router.push('/plan/rules' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-limits"><Ionicons name="shield-checkmark-outline" size={22} color={SIDE.night} /></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Ayarlar' : 'Settings'} onPress={() => router.push('/profile/settings' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-settings"><Ionicons name="options-outline" size={22} color={SIDE.night} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Ayarlar' : 'Settings'} onPress={() => router.push('/profile' as Href)} style={[st.btn, { backgroundColor: '#F1EEFB' }]} testID="memory-you-settings"><Ionicons name="options-outline" size={22} color={SIDE.night} /></Pressable>
               </View>
             </>
           ) : sheet.kind === 'region' ? (
