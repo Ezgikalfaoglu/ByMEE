@@ -48,10 +48,24 @@ export function agentCaption(agent: AgentState, tr: boolean): string {
 // Is Beemy talking right now? (the mascot moves while it does)
 let talking = false;
 const listeners = new Set<() => void>();
-const set = (v: boolean) => {
+let line = '';
+const set = (v: boolean, text = '') => {
   talking = v;
+  line = v ? text : '';
   listeners.forEach((l) => l());
 };
+/** What Beemy is saying right now ('' when quiet), for the lip sync. */
+export function useSpokenLine() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => line,
+    () => line,
+  );
+}
+
 export function useTalking() {
   return useSyncExternalStore(
     (l) => {
@@ -67,7 +81,7 @@ export function useTalking() {
 export async function say(text: string, tr: boolean) {
   try {
     await stopSpeaking();
-    set(true);
+    set(true, text);
     await speak(text, { language: tr ? 'tr' : 'en', rate: 1.02 });
   } catch {
     // No sound: the caption is on screen anyway.
