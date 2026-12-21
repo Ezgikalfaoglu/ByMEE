@@ -1,3 +1,4 @@
+import { isDemo } from '@/edition';
 import { appendLog } from '@/execution';
 import { readLearned, removeLearned } from '@/features/authority/data/learned.mock';
 
@@ -42,7 +43,8 @@ const insightSeed: InsightItem[] = [
 ];
 
 let facts = factSeed.map((x) => ({ ...x }));
-let sources = sourceSeed.map((x) => ({ ...x }));
+// The working app (main) lists no sample sources; the real Google account is the live card above the list.
+let sources = (isDemo ? sourceSeed : []).map((x) => ({ ...x }));
 let rules = ruleSeed.map((x) => ({ ...x }));
 let insights = insightSeed.map((x) => ({ ...x }));
 let decisionValues = [35, 60, 25];
@@ -160,7 +162,7 @@ export function rankOptions(values = readDecisionValues()) {
 }
 export function resetPersonalization() {
   facts = factSeed.map((x) => ({ ...x }));
-  sources = sourceSeed.map((x) => ({ ...x }));
+  sources = (isDemo ? sourceSeed : []).map((x) => ({ ...x }));
   rules = ruleSeed.map((x) => ({ ...x }));
   insights = insightSeed.map((x) => ({ ...x }));
   decisionValues = [35, 60, 25];
