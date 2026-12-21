@@ -61,13 +61,16 @@ export function AgentActivityScreen() {
   );
 }
 
+const CAPTION_TR: Record<string, string> = { 'Sea view': 'Deniz manzarası', Pool: 'Havuz', Room: 'Oda', Breakfast: 'Kahvaltı', Garden: 'Bahçe', Harbour: 'Liman' };
+
 function HotelCard({ h, tr, primary }: { h: Hotel; tr: boolean; primary: boolean }) {
   const checks = checksFor(h);
+  const photos = tr ? h.photos.map((p) => ({ ...p, caption: CAPTION_TR[p.caption] ?? p.caption })) : h.photos;
   const drop = h.prices[0] - priceNow(h);
   return (
     <View style={st.card} testID={`hotel-${h.id}`}>
       {primary ? (
-        <PhotoGallery kind="hotel" photos={h.photos} texts={{ photo: (n, total) => (tr ? `Fotoğraf ${n}/${total}` : `Photo ${n} of ${total}`), prev: tr ? 'Önceki' : 'Previous', next: tr ? 'Sonraki' : 'Next', sample: tr ? 'Örnek fotoğraf · Unsplash' : 'Sample photo · Unsplash' }} height={190} />
+        <PhotoGallery kind="hotel" photos={photos} texts={{ photo: (n, total) => (tr ? `Fotoğraf ${n}/${total}` : `Photo ${n} of ${total}`), prev: tr ? 'Önceki' : 'Previous', next: tr ? 'Sonraki' : 'Next', sample: tr ? 'Örnek fotoğraf · Unsplash' : 'Sample photo · Unsplash' }} height={190} />
       ) : null}
       <View style={parts.meta}>
         <View style={{ flex: 1, gap: 2 }}>
