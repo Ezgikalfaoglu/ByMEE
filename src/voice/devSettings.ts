@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_SAMPLE_ID } from './sampleTranscripts';
+import { webRecognitionAvailable } from './webRecognizer';
 
 /**
  * Dev-only voice settings (BM-015). Shown by <SampleTranscriptSwitch /> and the
@@ -17,7 +18,8 @@ export type VoiceDevSettings = {
 };
 
 const defaults: VoiceDevSettings = {
-  useSampleTranscript: true,
+  // 22 Dec: in a browser that can listen, the real microphone is the default; samples stay a switch.
+  useSampleTranscript: !webRecognitionAvailable(),
   sampleId: DEFAULT_SAMPLE_ID,
   simulateDeniedPermission: false,
 };

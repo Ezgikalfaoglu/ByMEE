@@ -106,13 +106,24 @@ async function voices(): Promise<VoiceInfo[]> {
   return list;
 }
 
-const chosen: Partial<Record<SpeechLanguage, Promise<string | undefined>>> = {};
-/** The voice Beemy uses for a language (looked up once). */
-export function beemyVoice(language: SpeechLanguage): Promise<string | undefined> {
+const chosen: Partial<Record<SpeechLanguage, Promise<VoiceInfo | undefined>>> = {};
+function chosenVoice(language: SpeechLanguage): Promise<VoiceInfo | undefined> {
   chosen[language] ??= voices()
-    .then((list) => pickVoice(list, language)?.identifier)
+    .then((list) => pickVoice(list, language))
     .catch(() => undefined);
   return chosen[language]!;
+}
+
+/** The voice Beemy uses for a language (looked up once). */
+export async function beemyVoice(language: SpeechLanguage): Promise<string | undefined> {
+  return (await chosenVoice(language))?.identifier;
+}
+
+/** A neural / online voice already sounds like a person: changing its pitch or speed makes it sound off. */
+export function isNaturalVoice(v: Pick<VoiceInfo, 'name' | 'identifier' | 'quality'> | undefined): boolean {
+  if (!v) return false;
+  const n = `${v.name} ${v.identifier}`.toLowerCase();
+  return /natural|neural|wavenet|online|premium/.test(n) || String(v.quality).toLowerCase() === 'enhanced';
 }
 
 /** Beemy's tone: a touch brighter and a touch slower than the phone's default. */
@@ -120,3 +131,12 @@ export const BEEMY_TONE: Record<SpeechLanguage, { rate: number; pitch: number }>
   tr: { rate: 0.96, pitch: 1.12 },
   en: { rate: 0.98, pitch: 1.1 },
 };
+
+/**
+ * The voice and tone for one reply (22 Dec, "ses tonu akıcı değil"): a natural voice is used as it
+ * is (rate 1, pitch 1), only the phone's plain voices get Beemy's brighter tone.
+ */
+export async function beemySpeech(language: SpeechLanguage): Promise<{ voice?: string; rate: number; pitch: number }> {
+  const v = await chosenVoice(language);
+  return isNaturalVoice(v) ? { voice: v?.identifier, rate: 1, pitch: 1 } : { voice: v?.identifier, ...BEEMY_TONE[language] };
+}

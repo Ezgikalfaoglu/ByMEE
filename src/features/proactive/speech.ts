@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { speak, stopSpeaking } from '@/voice/speak';
-import { BEEMY_TONE, beemyVoice, forSpeech, sentences } from '@/voice/beemyVoice';
+import { speakAll, stopSpeaking } from '@/voice/speak';
+import { beemySpeech, forSpeech, sentences } from '@/voice/beemyVoice';
+import { connectSpeech, noteSaying, readTalk } from '@/voice/conversation';
 import { askingItems, doneItems } from './data/brief';
 import { cancelDay, hotelById, LEAVE, priceNow, ranking, type AgentState } from './data/vacation';
 
@@ -111,26 +112,44 @@ export function useTalking() {
 }
 
 let turn = 0;
+let last: { text: string; tr: boolean } | null = null;
+/** The last thing Beemy said, for the voice bar's "say it again". */
+export function lastLine() {
+  return last;
+}
+
 /**
- * Says it in Beemy's voice, a sentence at a time; never throws (a browser may refuse sound until the
- * user taps once). A newer say() or quiet() ends the old one between sentences.
+ * Says it in Beemy's voice; never throws (a browser may refuse sound until the user taps once).
+ * 22 Dec: the sentences go to the speech engine together, so they flow without a gap between them,
+ * and a natural voice keeps its own pitch. Muted (voice bar): nothing is said, the caption stays.
+ * A newer say() or quiet() ends the old one.
  */
 export async function say(text: string, tr: boolean) {
   const me = ++turn;
   const language = tr ? 'tr' : 'en';
+  last = { text, tr };
+  if (readTalk().muted) return;
   try {
     await stopSpeaking();
+    if (me !== turn) return;
     set(true, text);
-    const voice = await beemyVoice(language);
-    for (const s of sentences(forSpeech(text, language))) {
-      if (me !== turn) return;
-      await speak(s, { language, voice, ...BEEMY_TONE[language] });
-    }
+    noteSaying(text);
+    const tone = await beemySpeech(language);
+    if (me !== turn) return;
+    await speakAll(sentences(forSpeech(text, language)), { language, ...tone });
   } catch {
     // No sound: the caption is on screen anyway.
   } finally {
-    if (me === turn) set(false);
+    if (me === turn) {
+      set(false);
+      noteSaying('');
+    }
   }
+}
+
+/** Says the last line again (the voice bar's listen button), even when it was muted before. */
+export async function sayAgain() {
+  if (last) await say(last.text, last.tr);
 }
 
 export async function quiet() {
@@ -139,5 +158,20 @@ export async function quiet() {
     await stopSpeaking();
   } finally {
     set(false);
+    noteSaying('');
   }
 }
+
+/** A short "mm-hmm" while you talk: no lip sync, and it never cuts in on a longer reply. */
+async function murmur(text: string, language: 'tr' | 'en') {
+  try {
+    const tone = await beemySpeech(language);
+    await speakAll([text], { language, ...tone, rate: (tone.rate ?? 1) * 1.05 });
+  } catch {
+    // quiet is fine
+  } finally {
+    noteSaying('');
+  }
+}
+
+connectSpeech({ interrupt: () => void quiet(), murmur: (t, l) => void murmur(t, l) });

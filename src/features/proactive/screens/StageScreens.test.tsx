@@ -16,7 +16,7 @@ const mockPush = jest.fn();
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => ({ router: { push: (href: string) => mockPush(href), back: jest.fn(), canGoBack: () => true, replace: jest.fn() } }));
 jest.mock('@/features/start-profile/components/BeemyIllustration', () => ({ BeemyIllustration: () => null }));
-jest.mock('@/voice/speak', () => ({ speak: jest.fn(async () => undefined), stopSpeaking: jest.fn(async () => undefined) }));
+jest.mock('@/voice/speak', () => ({ speak: jest.fn(async () => undefined), speakAll: jest.fn(async () => undefined), stopSpeaking: jest.fn(async () => undefined) }));
 
 const wrap = (ui: React.ReactElement) => (
   <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>

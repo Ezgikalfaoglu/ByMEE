@@ -2,6 +2,8 @@ import { getVoiceDevSettings } from './devSettings';
 import { getSampleTranscript } from './sampleTranscripts';
 import { SimulatedSpeechEngine } from './simulatedEngine';
 import type { SpeechEngine, SpeechLanguage } from './types';
+import { WebSpeechEngine } from './webEngine';
+import { webRecognitionAvailable } from './webRecognizer';
 
 /**
  * Picks the speech engine for useSpeech() (BM-015).
@@ -11,7 +13,8 @@ import type { SpeechEngine, SpeechLanguage } from './types';
  * the dev switch “Use sample transcript” is off; the screens do not change.
  */
 export function nativeEngineAvailable(): boolean {
-  return false;
+  // 22 Dec: the browser's own speech recognition (web demo). The phone still needs a dev build (BM-101).
+  return webRecognitionAvailable();
 }
 
 export class NoSpeechEngineError extends Error {
@@ -33,5 +36,5 @@ export function createSpeechEngine(appLanguage: SpeechLanguage = 'en', sampleTex
       appLanguage,
     });
   }
-  throw new NoSpeechEngineError();
+  return new WebSpeechEngine(appLanguage);
 }

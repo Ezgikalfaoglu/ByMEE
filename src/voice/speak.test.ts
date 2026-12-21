@@ -18,7 +18,7 @@ const Speech = jest.requireMock('expo-speech') as {
 const mockSpeak = Speech.speak;
 const mockStop = Speech.stop;
 
-import { isSpeaking, speak, stopSpeaking } from './speak';
+import { isSpeaking, speak, speakAll, stopSpeaking } from './speak';
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -61,5 +61,17 @@ describe('speak (BM-015)', () => {
     await stopSpeaking();
     expect(mockStop).toHaveBeenCalled();
     expect(await isSpeaking()).toBe(false);
+  });
+});
+
+describe('speakAll (22 Dec: one flowing reply)', () => {
+  it('queues every sentence at once and resolves after the last one', async () => {
+    const calls: { text: string; options: SpeakOptions }[] = [];
+    mockSpeak.mockImplementation((text, options) => { calls.push({ text, options }); });
+    const done = speakAll(['Merhaba.', 'Tatilin hazır.'], { language: 'tr' });
+    expect(calls.map((c) => c.text)).toEqual(['Merhaba.', 'Tatilin hazır.']);
+    expect(calls[0].options.onDone).toBeUndefined();
+    calls[1].options.onDone?.();
+    await expect(done).resolves.toBeUndefined();
   });
 });

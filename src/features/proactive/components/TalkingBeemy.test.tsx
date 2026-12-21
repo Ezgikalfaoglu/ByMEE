@@ -7,6 +7,7 @@ jest.mock('@/features/start-profile/components/BeemyIllustration', () => ({ Beem
 let mockFinish: () => void = () => {};
 jest.mock('@/voice/speak', () => ({
   speak: jest.fn(() => new Promise<void>((r) => { mockFinish = r; })),
+  speakAll: jest.fn(() => new Promise<void>((r) => { mockFinish = r; })),
   stopSpeaking: jest.fn(async () => mockFinish()),
 }));
 

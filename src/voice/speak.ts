@@ -44,3 +44,29 @@ export async function stopSpeaking(): Promise<void> {
 export function isSpeaking(): Promise<boolean> {
   return Speech.isSpeakingAsync();
 }
+
+/**
+ * Says several sentences as one flowing reply (22 Dec, Ezgi: the voice "is not fluent"). All
+ * sentences go to the speech engine at once, so it queues them itself and there is no gap while
+ * the app waits for one sentence to end before it starts the next. Resolves after the last one.
+ */
+export function speakAll(parts: string[], options: SpeakOptions = {}): Promise<void> {
+  const list = parts.map((p) => p.trim()).filter(Boolean);
+  if (!list.length) return Promise.resolve();
+  const language = options.language ?? detectLanguage(list.join(' '));
+  return new Promise<void>((resolve, reject) => {
+    list.forEach((text, i) => {
+      const last = i === list.length - 1;
+      Speech.speak(text, {
+        language: speechLocale(language),
+        voice: options.voice,
+        rate: options.rate,
+        pitch: options.pitch,
+        onDone: last ? () => resolve() : undefined,
+        // Stopped mid-way (a newer reply, the user talking, mute): the whole reply ends.
+        onStopped: () => resolve(),
+        onError: (error) => reject(error),
+      });
+    });
+  });
+}

@@ -20,6 +20,7 @@ import { connectPermissions } from '@/features/task-tools/data/permissions.mock'
 import { connectEvaluationSummary } from '@/features/task-tools/data/evaluationSource';
 import { restoreLiveMode } from '@/features/start-profile/lib/liveMode';
 import { connectDeviceStorage } from '@/storage/deviceStorage';
+import { VoiceBar } from '@/features/proactive/components/VoiceBar';
 
 // BM-006: language and "setup completed" are kept on the phone (AsyncStorage), before anything reads them.
 connectDeviceStorage();
@@ -63,6 +64,8 @@ export default function RootLayout() {
           <ToastProvider>
             <StatusBar style="dark" />
             <RootStack />
+            {/* 22 Dec: Beemy's voice bar on top of every screen (listen, mute, talk at the same time). */}
+            <VoiceBar />
           </ToastProvider>
         </AppProvider>
       </I18nProvider>
