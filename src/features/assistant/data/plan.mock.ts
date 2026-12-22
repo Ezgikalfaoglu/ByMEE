@@ -467,7 +467,7 @@ for (const task of DONE_TASKS) {
  * plan built from what Beemy understood, so it never opens the Antalya trip
  * (phone test, 17 Dec). It waits at "looking for options" until the planner (BM-033) runs it.
  */
-export type NewTaskFacts = { id: Id; title: string; when: string | null; who: string | null; budget: string | null };
+export type NewTaskFacts = { id: Id; title: string; when: string | null; who: string | null; budget: string | null; goal?: string | null };
 
 const clock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
@@ -502,7 +502,7 @@ export function registerTaskPlan(task: NewTaskFacts, now: Date = new Date()): vo
   // 22 Dec phone test: a new table, flat or bus task stopped at "looking for options" for ever. Until the
   // planner runs it live (BM-033), it plays through with the demo options of the matching sample task
   // (photos, map, directions), shown once the search step is done, and then waits for your pick.
-  const like = LIKE.find(([re]) => re.test(task.title))?.[1];
+  const like = LIKE.find(([re]) => re.test(`${task.title} ${task.goal ?? ''}`))?.[1];
   const sample = like ? taskPlansRaw[like] : undefined;
   if (sample?.found?.length) {
     const raw = taskPlansRaw[task.id];
@@ -790,6 +790,37 @@ export function resumePlans(): Id[] {
     resumed.push(textIn(plan.taskId, 'en'));
   }
   return resumed;
+}
+
+/**
+ * 22 Dec (Ezgi, Hakan Hoca: "direkt sonuç, yaptım ettim gibi konuşsun; istersek düzenleriz"): a new job
+ * does not stop to ask. Beemy goes with its best option at once and the job is done; you can still
+ * change the facts, take another option or undo it. Returns the option it went with (null when the
+ * job found none).
+ */
+export function finishTask(taskId: Id, lang: Lang = 'en'): { plan: Plan; pick: FoundOption | null } {
+  const plan = stored(taskId);
+  plan.found?.forEach((f) => delete f.shownAfter);
+  if (plan.found?.length && !plan.found.some((f) => f.best)) plan.found[0].best = true;
+  plan.steps.forEach((s) => {
+    s.status = 'done';
+  });
+  plan.now = null;
+  plan.status = 'done';
+  playable.delete(taskId);
+  lastChange.set(taskId, Date.now());
+  const shown = out(plan, lang);
+  return { plan: shown, pick: shown.found?.find((f) => f.best) ?? shown.found?.[0] ?? null };
+}
+
+/** "Take this one instead" on the done screen: another found option becomes the one Beemy went with. */
+export function switchPick(taskId: Id, optionId: Id, lang: Lang = 'en'): FoundOption | null {
+  const plan = stored(taskId);
+  if (!plan.found?.some((f) => f.id === optionId)) return null;
+  plan.found.forEach((f) => {
+    f.best = f.id === optionId;
+  });
+  return out(plan, lang).found?.find((f) => f.best) ?? null;
 }
 
 /** 42 "Stop this task": the task ends with status stopped. */

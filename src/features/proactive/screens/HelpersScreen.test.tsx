@@ -54,5 +54,8 @@ it('v5.4 · a new job goes to the helper it fits', async () => {
   await act(async () => { fireEvent.changeText(screen.getByTestId('helpers-give'), 'Cuma toplantısını hazırla'); });
   await act(async () => { fireEvent(screen.getByTestId('helpers-give'), 'submitEditing'); });
   expect(readTasks()).toContain('Cuma toplantısını hazırla');
-  expect(screen.getByTestId('helper-row-task-0-busy')).toBeTruthy();
+  // 22 Dec (Hakan Hoca): no questions; the job opens already done, and its row shows it done.
+  const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+  expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/task\/task-\d+\/done$/));
+  expect(screen.getByTestId('helper-row-task-0-done')).toBeTruthy();
 });

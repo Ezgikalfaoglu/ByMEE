@@ -23,7 +23,7 @@ export default function TypeModeRoute() {
         onBooked={() => router.push(`/task/${chatId}`)}
         onStartTask={(draft) => {
           const task = createTaskFromDraft(draft);
-          router.push(`/task/${task.id}/summary`);
+          router.push(`/task/${task.id}/done`);
         }}
         onAttach={pickAttachment}
       />

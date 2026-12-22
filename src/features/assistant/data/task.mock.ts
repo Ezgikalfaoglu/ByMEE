@@ -170,7 +170,7 @@ export function startTask(id: Id, lang: Lang = 'en'): Promise<Result<TaskDefinit
     task.status = 'running';
     if (createdIds.has(id)) {
       const t = localize<TaskDefinition>(task, 'en');
-      registerTaskPlan({ id, title: t.title, when: t.when, who: t.who, budget: t.budget });
+      registerTaskPlan({ id, title: t.title, when: t.when, who: t.who, budget: t.budget, goal: t.goal });
     }
     appendAuthorityLog(id, `Task started: ${textIn(task.title, 'en')}`);
     return localize<TaskDefinition>(task, lang);
@@ -208,7 +208,7 @@ export function createTaskFromDraft(draft: TaskDraft): TaskDefinition {
   createdIds.add(task.id);
   // Its own header on 35 and its own plan on 22, never the Antalya sample.
   registerAuthorityTask(task.id, task.title);
-  registerTaskPlan({ id: task.id, title: task.title, when: task.when, who: task.who, budget: task.budget });
+  registerTaskPlan({ id: task.id, title: task.title, when: task.when, who: task.who, budget: task.budget, goal: task.goal });
   return task;
 }
 
