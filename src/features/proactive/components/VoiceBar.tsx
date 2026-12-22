@@ -24,7 +24,7 @@ import { SIDE } from './SideStage';
  * Hidden where the screen is about voice already (18) and before sign-in.
  */
 
-const HIDDEN = [/^\/$/, /^\/onboarding/, /^\/auth/, /^\/voice/];
+const HIDDEN = [/^\/$/, /^\/onboarding/, /^\/auth/, /^\/voice/, /^\/start/];
 
 /** What the bar says about the voice right now, in a few words. */
 export function barText(t: TalkState, talking: boolean, line: string, tr: boolean): string {

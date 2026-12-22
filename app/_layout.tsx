@@ -92,6 +92,7 @@ function RootStack() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="onboarding" />
+      <Stack.Screen name="start" />
       <Stack.Screen name="auth" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal' }} />

@@ -22,13 +22,13 @@ export function webBase(): string {
 }
 
 /** Where the provider sends the person back: 05 Log in, in the web demo or in the app. */
-export function returnAddress(): string {
+export function returnAddress(path = '/auth/log-in'): string {
   // 22 Dec test: the phone demo lives under /ByMEE (or /ByMEE/live), so Google must come back there.
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}${webBase()}/auth/log-in`;
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}${webBase()}${path}`;
   try {
-    return Linking.createURL('/auth/log-in');
+    return Linking.createURL(path);
   } catch {
-    return 'bymee://auth/log-in';
+    return `bymee:/${path}`;
   }
 }
 
@@ -39,10 +39,10 @@ const openUrl: Open = (url) => {
 };
 
 /** Opens the provider's sign-in page. Resolves 'redirecting' when the page is opening. */
-export async function startSocialSignIn(provider: SocialAuthProvider, serverUrl = LIVE_SERVER_URL, open: Open = openUrl, fetchFn: typeof fetch = fetch): Promise<AuthResult> {
+export async function startSocialSignIn(provider: SocialAuthProvider, serverUrl = LIVE_SERVER_URL, open: Open = openUrl, fetchFn: typeof fetch = fetch, backTo = '/auth/log-in'): Promise<AuthResult> {
   let res: Response;
   try {
-    res = await fetchFn(`${serverUrl}/auth/${provider}/start`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnTo: returnAddress() }) });
+    res = await fetchFn(`${serverUrl}/auth/${provider}/start`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnTo: returnAddress(backTo) }) });
   } catch {
     return { ok: false, reason: 'unavailable' };
   }
