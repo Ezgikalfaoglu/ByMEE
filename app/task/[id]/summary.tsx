@@ -13,7 +13,7 @@ export default function TaskSummaryRoute() {
       <TaskSummaryScreen
         taskId={id}
         // 22 Dec: opened with Edit from the done screen, Save goes back to it with the new facts.
-        onStart={(target) => (target === 'authority' ? router.push(`/task/${id}/authority`) : router.replace(from === 'done' ? `/task/${id}/done` : `/task/${id}`))}
+        onStart={(target) => (target === 'authority' ? router.push(`/task/${id}/authority`) : router.replace(`/task/${id}/done`))}
         startLabel={from === 'done' ? t('taskSummary.save') : undefined}
         onCorrectByVoice={() => router.push({ pathname: '/voice', params: { taskId: id } })}
         onEditPermissions={() => router.push({ pathname: '/task/[id]/authority', params: { id, from: 'summary' } })}

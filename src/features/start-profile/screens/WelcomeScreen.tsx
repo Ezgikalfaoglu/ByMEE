@@ -15,14 +15,15 @@ export function WelcomeScreen() {
   const { language } = useApp();
   const tr = language === 'tr';
   const [slide, setSlide] = useState(0);
+  // 22 Dec (Ezgi, Hakan Hoca): Beemy does the job and shows it; it does not ask first. You can edit or undo.
   const slides = tr ? [
-    ['Bana bırakın.\nBeemy halleder.', 'İhtiyacınızı söyleyin. Planlar, harekete geçmeden önce sorar ve işi tamamlarım.'],
-    ['Önce planlarım.', 'İhtiyacınızı söyleyin. Sizin için bir plan hazırlayayım.'],
-    ['Önce size sorarım.', 'Harekete geçmeden önce onayınızı alır, işi tamamlarım.'],
+    ['Bana bırak.\nBeemy halleder.', 'Ne istediğini söyle; işi yapıp sana göstereyim.'],
+    ['Sonuç hemen gelir.', 'Soru sormam, yaptığımı gösteririm.'],
+    ['İstersen düzenle.', 'Beğenmezsen tek dokunuşla değiştir ya da geri al.'],
   ] : [
-    ['Hand it off.\nBeemy gets it done.', 'Say what you need. I plan it, ask before I act and finish the job.'],
-    ['I plan it.', 'Say what you need. I will make a plan for you.'],
-    ['I ask before I act.', 'I ask for your approval before acting and finish the job.'],
+    ['Hand it off.\nBeemy gets it done.', 'Say what you need; I do it and show you.'],
+    ['The result comes first.', 'No questions. I show you what I did.'],
+    ['Edit it if you like.', 'Not right? Change it or undo it with one tap.'],
   ];
   return (
     <Page dark safeTop>

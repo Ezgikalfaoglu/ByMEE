@@ -8,6 +8,7 @@
  * Goes through `run('tasks', …)` like every mock; subscribe polls every 3 s.
  */
 
+import { isDemo } from '@/edition';
 import { readProposal } from '@/execution/executor';
 import { readLog } from '@/execution/log';
 import type { AgentName } from '@/execution/types';
@@ -502,7 +503,8 @@ export function registerTaskPlan(task: NewTaskFacts, now: Date = new Date()): vo
   // 22 Dec phone test: a new table, flat or bus task stopped at "looking for options" for ever. Until the
   // planner runs it live (BM-033), it plays through with the demo options of the matching sample task
   // (photos, map, directions), shown once the search step is done, and then waits for your pick.
-  const like = LIKE.find(([re]) => re.test(`${task.title} ${task.goal ?? ''}`))?.[1];
+  // The working app (live) never shows the demo's invented places as if Beemy had found them (audit 22 Dec).
+  const like = isDemo ? LIKE.find(([re]) => re.test(`${task.title} ${task.goal ?? ''}`))?.[1] : undefined;
   const sample = like ? taskPlansRaw[like] : undefined;
   if (sample?.found?.length) {
     const raw = taskPlansRaw[task.id];
