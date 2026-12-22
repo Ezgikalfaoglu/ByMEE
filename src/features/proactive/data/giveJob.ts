@@ -11,8 +11,10 @@ export function giveJob(text: string, language: 'tr' | 'en'): string | null {
   const t = text.trim();
   if (!t) return null;
   const draft = draftTaskDefinition(t, language);
-  const id = draft.goal ? createTaskFromDraft(draft).id : null;
-  if (id) linkTask(t, id);
+  // 22 Dec (Hakan Hoca: direct results): every job becomes a task that opens done, even when the
+  // words gave no clear goal; then the job itself is the goal.
+  const id = createTaskFromDraft(draft.goal ? draft : { ...draft, goal: t }).id;
+  linkTask(t, id);
   addTask(t);
   return id;
 }

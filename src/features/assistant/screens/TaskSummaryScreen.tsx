@@ -43,6 +43,8 @@ export type TaskSummaryScreenProps = {
   onBack: () => void;
   /** Shield tile → 35 Authority setup, to change what Beemy may do alone. */
   onEditPermissions?: (task: TaskDefinition) => void;
+  /** "Save" when opened with Edit from the done screen; "Looks good, start" otherwise. */
+  startLabel?: string;
 };
 
 type FeatherName = ComponentProps<typeof Feather>['name'];
@@ -76,7 +78,7 @@ const rowValue = (task: TaskDefinition, field: TaskField): string | null => {
   return value;
 };
 
-export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack, onEditPermissions }: TaskSummaryScreenProps) {
+export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack, onEditPermissions, startLabel }: TaskSummaryScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = taskSummaryTexts(tr);
   const ROWS = rowsFor(t);
@@ -225,7 +227,7 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack, o
             <RoundIconButton size={52} filled accessibilityLabel={t.mic} onPress={() => onCorrectByVoice(task)} testID="mic">
               <Feather name="mic" size={22} color={colors.surface} />
             </RoundIconButton>
-            <MainPill label={t.start} onPress={() => void start()} disabled={missing.length > 0} busy={starting} />
+            <MainPill label={startLabel ?? t.start} onPress={() => void start()} disabled={missing.length > 0} busy={starting} />
           </View>
         ) : null
       }

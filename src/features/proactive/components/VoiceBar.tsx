@@ -1,6 +1,6 @@
 import { giveJob } from '../data/giveJob';
 import { Ionicons } from '@expo/vector-icons';
-import { usePathname } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -53,8 +53,9 @@ export async function answerUtterance(text: string, language: SpeechLanguage) {
     const goal = data.reply.task?.goal;
     if (goal) {
       // Hakan Hoca: fewer questions. Beemy takes the job and starts.
-      giveJob(goal, language);
-      await say(tr ? `Tamam, ${goal} işine bakıyorum.` : `OK, I'm on it: ${goal}.`, tr);
+      const id = giveJob(goal, language);
+      if (id) router.push(`/task/${id}/done` as Href);
+      await say(tr ? `Tamam, ${goal} işini hallettim. İstersen düzenle.` : `Done: ${goal}. Edit it if you like.`, tr);
     } else await say(data.reply.text, tr);
   } catch {
     await say(tr ? 'Şu an cevap veremedim, bir daha söyler misin?' : "I couldn't answer just now. Could you say it again?", tr);

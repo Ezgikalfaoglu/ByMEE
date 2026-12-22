@@ -21,10 +21,10 @@ export default function VoiceAssistantRoute() {
         sampleText={correctionSample(taskId, lang)}
         onDone={async (draft) => {
           await applyVoiceCorrection(taskId, draft, lang);
-          router.replace(`/task/${taskId}/summary`);
+          router.replace(`/task/${taskId}/done`);
         }}
-        onKeyboard={() => router.replace(`/task/${taskId}/summary`)}
-        onClose={() => (router.canGoBack() ? router.back() : router.replace(`/task/${taskId}/summary`))}
+        onKeyboard={() => router.replace(`/task/${taskId}/done`)}
+        onClose={() => (router.canGoBack() ? router.back() : router.replace(`/task/${taskId}/done`))}
         onAttach={pickAttachment}
       />
     );
@@ -36,7 +36,7 @@ export default function VoiceAssistantRoute() {
         // Live mode: the language model reads the transcript again (BM-088); otherwise the rules' draft.
         const read = draft.transcript ? await understandRequest(draft.transcript, draft.language).catch(() => draft) : draft;
         const task = createTaskFromDraft(read.goal ? read : draft);
-        router.replace(`/task/${task.id}/summary`);
+        router.replace(`/task/${task.id}/done`);
       }}
       onKeyboard={(transcript) => router.replace({ pathname: '/chat/[chatId]', params: { chatId: 'new', text: transcript } })}
       onClose={() => router.back()}

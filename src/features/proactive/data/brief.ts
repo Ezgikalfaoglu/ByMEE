@@ -164,6 +164,13 @@ export const readTasks = () => store.tasks;
 const links = new Map<string, string>();
 export const linkTask = (text: string, taskId: string) => void links.set(text.trim(), taskId);
 export const taskIdFor = (text: string) => links.get(text.trim()) ?? null;
+/** 22 Dec: a job Beemy took back with Undo on its done screen. Its row shows it as undone. */
+const undoneJobs = new Set<string>();
+export function markJobUndone(taskId: string) {
+  undoneJobs.add(taskId);
+  emit();
+}
+export const jobUndone = (taskId: string | null) => !!taskId && undoneJobs.has(taskId);
 
 const HELPER_HINTS: [Helper, RegExp][] = [
   ['travel', /^(tatil|holiday):|tatil|otel|uçak|uçuş|bilet|seyahat|holiday|hotel|flight|trip|travel/i],
@@ -179,6 +186,7 @@ export function guessHelper(text: string): Helper {
 
 export function resetBrief() {
   links.clear();
+  undoneJobs.clear();
   store = fresh();
   emit();
 }

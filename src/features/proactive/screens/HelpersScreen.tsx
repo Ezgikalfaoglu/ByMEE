@@ -9,7 +9,7 @@ import { MINI } from '../components/minis';
 import { GiveBar, SIDE, T } from '../components/SideStage';
 import { isDemo } from '@/edition';
 import { giveJob } from '../data/giveJob';
-import { approveItem, guessHelper, taskIdFor, HELPERS, itemStatus, ITEMS, skipItem, undoItem, useBrief, type Helper } from '../data/brief';
+import { approveItem, guessHelper, jobUndone, taskIdFor, HELPERS, itemStatus, ITEMS, skipItem, undoItem, useBrief, type Helper } from '../data/brief';
 import { cancelBooking, hotelById, ranking } from '../data/vacation';
 import { useAgent } from '../useAgent';
 
@@ -92,14 +92,21 @@ export function HelpersScreen() {
     brief.tasks.forEach((t, n) => {
       if (guessHelper(t) !== h) return;
       const taskId = taskIdFor(t);
-      out.push({ id: `task-${n}`, kind: 'busy', text: t.replace(/^(Tatil|Holiday):\s*/, ''), open: taskId ? () => router.push(`/task/${taskId}/summary` as Href) : undefined });
+      const kind: Row['kind'] = jobUndone(taskId) ? 'off' : taskId && isDemo ? 'done' : 'busy';
+      out.push({ id: `task-${n}`, kind, text: t.replace(/^(Tatil|Holiday):\s*/, ''), open: taskId ? () => router.push(`/task/${taskId}/done` as Href) : undefined });
     });
     return out;
   };
 
   const give = (text: string) => {
     const h = guessHelper(text);
-    giveJob(text, tr ? 'tr' : 'en');
+    const id = giveJob(text, tr ? 'tr' : 'en');
+    // 22 Dec (Hakan Hoca): no questions; the job opens already done, to edit if you want.
+    if (id) {
+      setOpen(h);
+      router.push(`/task/${id}/done` as Href);
+      return;
+    }
     LayoutAnimation.configureNext(LayoutAnimation.create(260, 'easeInEaseOut', 'opacity'));
     setOpen(h);
     toast(tr ? `${HELPERS[h].name.tr} üstlendi.` : `${HELPERS[h].name.en} is on it.`);

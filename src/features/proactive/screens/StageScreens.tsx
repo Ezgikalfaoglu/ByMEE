@@ -145,7 +145,12 @@ function LiveHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const give = (t: string) => {
-    giveJob(t, tr ? 'tr' : 'en');
+    // 22 Dec (Hakan Hoca): no questions; the job opens already done, to edit if you want.
+    const id = giveJob(t, tr ? 'tr' : 'en');
+    if (id) {
+      router.push(`/task/${id}/done` as Href);
+      return;
+    }
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
   };
@@ -189,7 +194,7 @@ function LiveHome() {
             const c = MINI[hp.color];
             const id = taskIdFor(j);
             return (
-              <Pressable key={j} accessibilityRole="button" disabled={!id} onPress={() => id && router.push(`/task/${id}/summary` as Href)} style={[st.did, { backgroundColor: c.bg }]} testID="home-job">
+              <Pressable key={j} accessibilityRole="button" disabled={!id} onPress={() => id && router.push(`/task/${id}/done` as Href)} style={[st.did, { backgroundColor: c.bg }]} testID="home-job">
                 <View style={st.didTop}>
                   <Image source={c.src} style={st.didFace} accessibilityIgnoresInvertColors />
                   <ST f="bold" size={12} color={c.ink} style={{ flex: 1 }}>{tr ? hp.name.tr : hp.name.en}</ST>
@@ -246,7 +251,12 @@ function DemoHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: b
     }
   };
   const give = (t: string) => {
-    giveJob(t, tr ? 'tr' : 'en');
+    // 22 Dec (Hakan Hoca): no questions; the job opens already done, to edit if you want.
+    const id = giveJob(t, tr ? 'tr' : 'en');
+    if (id) {
+      router.push(`/task/${id}/done` as Href);
+      return;
+    }
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
   };
