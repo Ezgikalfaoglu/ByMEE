@@ -4,7 +4,8 @@
  * Must have (src/features/task-tools/README.md):
  * - Short view of their email
  * - Draft card with a violet border, editable text
- * - Tone chips Formal / Friendly / Shorter re-write the draft
+ * - 22 Dec (Ezgi): no tone chips. Beemy picks the tone from who wrote (toneFor: a teacher or an office
+ *   gets a formal reply, a friend a friendly one); the draft stays editable by hand or by voice.
  * - Attached file shown as a pill
  * - Mic to edit by voice; "Approve and send" goes through approval rules
  * The draft comes from the BM-052 messaging tool, in the language of the e-mail. "Approve and send"
@@ -28,7 +29,6 @@ import { AppText, StateView } from "@/components";
 import { useI18n } from "@/i18n";
 import { isServiceError } from "@/services";
 import { colors, fonts, radius, spacing, touchTarget } from "@/theme";
-import { TONES, type Tone } from "@/tools/messaging";
 import type { Id } from "@/types/common";
 import {
   getReply,
@@ -75,7 +75,6 @@ export function ReplyDraftScreen({
 }: ReplyDraftScreenProps) {
   const { t, lang } = useI18n();
   const insets = useSafeAreaInsets();
-  const [tone, setTone] = useState<Tone>("formal");
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [text, setText] = useState("");
   const [height, setHeight] = useState(176);
@@ -85,15 +84,15 @@ export function ReplyDraftScreen({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const status = useMemo(() => replyStatus(mailId), [mailId, refreshKey, note]);
 
-  // Only the latest request may update the screen (tapping tones quickly must not show an older draft).
+  // Only the latest request may update the screen.
   const latest = useRef(0);
 
   const fetchDraft = useCallback(
-    async (nextTone: Tone) => {
+    async () => {
       const request = ++latest.current;
       setLoad((prev) => (prev.state === "ready" ? prev : { state: "loading" }));
       try {
-        const { data } = await getReply(mailId, nextTone, lang);
+        const { data } = await getReply(mailId, undefined, lang);
         if (request !== latest.current) return;
         if (!data) {
           setLoad({ state: "missing" });
@@ -113,9 +112,8 @@ export function ReplyDraftScreen({
   );
 
   useEffect(() => {
-    fetchDraft(tone);
-    // A new tone re-writes the draft from the tool (the user's edits are replaced, like on frame 30).
-  }, [fetchDraft, tone]);
+    fetchDraft();
+  }, [fetchDraft]);
 
   const send = async () => {
     if (load.state !== "ready" || sending) return;
@@ -211,7 +209,7 @@ export function ReplyDraftScreen({
               state="error"
               message={load.message}
               actionLabel={t("reply.retry")}
-              onAction={() => fetchDraft(tone)}
+              onAction={() => fetchDraft()}
             />
           ) : load.state === "missing" || !ready ? (
             <StateView
@@ -252,35 +250,6 @@ export function ReplyDraftScreen({
                     )
                   }
                 />
-              </View>
-
-              <View style={styles.chips} accessibilityRole="radiogroup">
-                {TONES.map((x) => {
-                  const on = x === tone;
-                  return (
-                    <Pressable
-                      key={x}
-                      onPress={() => setTone(x)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={t("reply.toneA11y", {
-                        tone: t(`reply.tone.${x}`),
-                      })}
-                      style={({ pressed }) => [
-                        styles.chip,
-                        on && styles.chipOn,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <AppText
-                        style={styles.chipText}
-                        color={on ? colors.onPrimary : colors.ink}
-                      >
-                        {t(`reply.tone.${x}`)}
-                      </AppText>
-                    </Pressable>
-                  );
-                })}
               </View>
 
               {ready.draft.attachments.map((file) => (

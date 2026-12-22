@@ -4,6 +4,7 @@ import { resetCondition, ruleFromAuthority, setCondition } from '@/execution/pol
 import { I18nProvider } from '@/i18n';
 import { failNextCall, setMockDelay } from '@/services';
 import { INBOX_NOW, INBOX_TASK_ID, readInbox, resetInboxMock, sampleMails } from '../data/inbox.mock';
+import { toneFor } from '@/tools/messaging';
 import { ReplyDraftScreen } from './ReplyDraftScreen';
 
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
@@ -46,24 +47,20 @@ const DRAFT =
   "Dear Prof. Hakan,\n\nThank you for the reminder. I'll send the draft report on Thursday evening so you have time to review it.\n\nBest regards,\nElif";
 
 describe('30 · Reply draft (BM-055)', () => {
-  it('shows their email, my draft, the tone chips and the attachment of frame 30', async () => {
+  it('shows their email, my draft and the attachment; no tone chips, Beemy picks the tone', async () => {
     await renderScreen();
     expect(screen.getByText('Reply draft')).toBeTruthy();
     expect(screen.getByText('To Prof. Hakan')).toBeTruthy();
     expect(screen.getByText('Could you send the draft report by Friday 17:00?')).toBeTruthy();
     expect(screen.getByLabelText('Reply text, you can edit it').props.value).toBe(DRAFT);
-    expect(screen.getByRole('radio', { name: 'Tone: Formal' }).props.accessibilityState.checked).toBe(true);
+    expect(screen.queryByRole('radio', { name: 'Tone: Formal' })).toBeNull();
     expect(screen.getByText('Report_draft_v2.pdf')).toBeTruthy();
   });
 
-  it('a tone chip re-writes the draft', async () => {
-    await renderScreen();
-    const value = () => screen.getByLabelText('Reply text, you can edit it').props.value as string;
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tone: Shorter' }));
-    await waitFor(() => expect(value()).toBe("Hi Prof. Hakan,\nI'll send the draft report on Thursday evening.\nElif"));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tone: Friendly' }));
-    await waitFor(() => expect(value()).toMatch(/^Hi Prof\. Hakan,\n\n.*\n\nThanks,\nElif$/s));
-    expect(screen.getByRole('radio', { name: 'Tone: Friendly' }).props.accessibilityState.checked).toBe(true);
+  it('Beemy picks the tone from who wrote: a professor gets a formal reply, a friend a friendly one', () => {
+    expect(toneFor({ from: 'hakan.demir@university.edu.tr', name: 'Prof. Hakan' })).toBe('formal');
+    expect(toneFor({ from: 'hr@acme-software.com', name: 'Acme HR', kind: 'work' })).toBe('formal');
+    expect(toneFor({ from: 'zeynep@gmail.com', name: 'Zeynep', kind: 'personal' })).toBe('friendly');
   });
 
   it('Given no permission for this task, "Approve and send" goes to the approval sheet (36)', async () => {
@@ -112,7 +109,6 @@ describe('30 · Reply draft (BM-055)', () => {
     expect(screen.getByText('Alıcı: Prof. Hakan')).toBeTruthy();
     expect(screen.getByText('Gelen e-posta')).toBeTruthy();
     expect(screen.getByLabelText('Cevap metni, düzenleyebilirsin').props.value).toBe(DRAFT);
-    expect(screen.getByRole('radio', { name: 'Ton: Resmî' })).toBeTruthy();
   });
 
   it('the mic says voice editing is not available when no voice handler is set', async () => {
