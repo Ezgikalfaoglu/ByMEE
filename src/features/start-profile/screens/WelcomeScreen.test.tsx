@@ -17,16 +17,16 @@ it('paginates horizontal swipes, clamps boundaries and leaves vertical scroll al
 it('handles consecutive touch swipes in both directions', async () => {
   await render(<I18nProvider initialLang="en"><AppProvider><WelcomeScreen /></AppProvider></I18nProvider>);
   const swipe = async (from: number, to: number) => {
-    const title = screen.getByText(/^(Hand it off\.|I plan it\.|I ask before I act\.)/);
+    const title = screen.getByText(/^(Hand it off\.|The result comes first\.|Edit it if you like\.)/);
     await fireEvent(title, 'touchStart', { nativeEvent: { changedTouches: [{ pageX: from, pageY: 200 }] } });
     await fireEvent(title, 'touchEnd', { nativeEvent: { changedTouches: [{ pageX: to, pageY: 200 }] } });
   };
   await swipe(300, 60);
-  expect(screen.getByText('I plan it.')).toBeTruthy();
+  expect(screen.getByText('The result comes first.')).toBeTruthy();
   await swipe(300, 60);
-  expect(screen.getByText('I ask before I act.')).toBeTruthy();
+  expect(screen.getByText('Edit it if you like.')).toBeTruthy();
   await swipe(60, 300);
-  expect(screen.getByText('I plan it.')).toBeTruthy();
+  expect(screen.getByText('The result comes first.')).toBeTruthy();
   await swipe(60, 300);
   expect(screen.getByText(/Hand it off/)).toBeTruthy();
 });

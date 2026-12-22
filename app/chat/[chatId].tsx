@@ -20,7 +20,7 @@ export default function TypeModeRoute() {
         onNeedsApproval={(actionId) =>
           router.push({ pathname: '/task/[id]/approve-payment', params: { id: chatId, actionId } })
         }
-        onBooked={() => router.push(`/task/${chatId}`)}
+        onBooked={() => router.push(`/task/${chatId}/done`)}
         onStartTask={(draft) => {
           const task = createTaskFromDraft(draft);
           router.push(`/task/${task.id}/done`);

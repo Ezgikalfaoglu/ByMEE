@@ -21,7 +21,6 @@ const MORE: { id: string; icon: keyof typeof Ionicons.glyphMap; en: string; tr: 
   { id: 'workflows', icon: 'repeat-outline', en: 'Learned workflows', tr: 'Öğrenilen iş akışları', path: '/workflows' },
   { id: 'rules', icon: 'notifications-outline', en: 'Rules', tr: 'Kurallar', path: '/profile/rules' },
   { id: 'permissions', icon: 'shield-checkmark-outline', en: 'Spending permissions', tr: 'Harcama izinleri', path: '/profile/permissions' },
-  { id: 'research', icon: 'flask-outline', en: 'Research runs', tr: 'Araştırma koşuları', path: '/research' },
 ];
 
 const CARD_BG: Record<Brand, [string, string]> = {
@@ -155,7 +154,10 @@ export function AccountScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 30, paddingHorizontal: 16, gap: 14 }} showsVerticalScrollIndicator={false}>
         <View style={st.hero}>
           <View style={st.heroBlob} />
-          <View style={st.faceRing}><Image source={MINI.violet.src} style={st.face} accessibilityIgnoresInvertColors /></View>
+          {/* The research runs (A/B, evaluation) are for the thesis, not for you: a long press on the face opens them. */}
+          <Pressable onLongPress={() => router.push('/research' as never)} delayLongPress={800} accessible={false} testID="account-research">
+            <View style={st.faceRing}><Image source={MINI.violet.src} style={st.face} accessibilityIgnoresInvertColors /></View>
+          </Pressable>
           <View style={{ flex: 1 }}>
             <T f="bold" size={20} color="#FFFFFF">{me.name || (tr ? 'Adını ekle' : 'Add your name')}</T>
             <T f="medium" size={13} color="#FFFFFFCC">{me.email}</T>
@@ -163,32 +165,12 @@ export function AccountScreen() {
           <Round icon="pencil" label={tr ? 'Adını düzenle' : 'Edit name'} onPress={() => open({ kind: 'name' })} bg="#FFFFFF33" id="account-edit-name" />
         </View>
 
-        <View style={st.box}>
-          <View style={st.boxHead}>
-            <Ionicons name="card-outline" size={18} color={SIDE.violet} />
-            <T f="bold" size={15} style={{ flex: 1 }}>{tr ? 'Kartlarım' : 'My cards'}</T>
-            <Round icon="add" label={tr ? 'Kart bağla' : 'Link a card'} onPress={() => open({ kind: 'card' })} bg={SIDE.violet} id="account-add-card" />
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
-            {account.cards.map((c) => <PayCard key={c.id} card={c} onPress={() => setSheet({ kind: 'cardInfo', card: c })} />)}
-            {account.cards.length === 0 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Kart bağla' : 'Link a card'} onPress={() => open({ kind: 'card' })} style={[st.pay, st.payEmpty]}>
-                <Ionicons name="add" size={26} color={SIDE.violet} />
-              </Pressable>
-            ) : null}
-          </ScrollView>
-        </View>
-
+        {/* 22 Dec audit: no saved cards and no password here. Beemy pays nothing itself, and you sign in
+            with Google, Apple or the access code, so there is no password to change. */}
         <View style={st.box}>
           <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'E-postayı değiştir' : 'Change email'} onPress={() => open({ kind: 'email' })} style={st.row} testID="account-email">
             <Ionicons name="mail-outline" size={19} color={SIDE.violet} />
             <T f="semibold" size={15} style={{ flex: 1 }} lines={1}>{me.email || (tr ? 'E-posta ekle' : 'Add your email')}</T>
-            <Ionicons name="pencil" size={16} color={SIDE.sub} />
-          </Pressable>
-          <View style={st.line} />
-          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Şifreyi değiştir' : 'Change password'} onPress={() => open({ kind: 'password' })} style={st.row} testID="account-password">
-            <Ionicons name="lock-closed-outline" size={19} color={SIDE.violet} />
-            <T f="semibold" size={15} style={{ flex: 1, letterSpacing: 2 }}>••••••••</T>
             <Ionicons name="pencil" size={16} color={SIDE.sub} />
           </Pressable>
         </View>
@@ -207,7 +189,7 @@ export function AccountScreen() {
         </View>
 
         {/* 22 Dec audit: the simple Profile still reaches the rest of Beemy (live mode and voice, the
-            Google account, the research runs), one quiet row each. */}
+            Google account), one quiet row each. */}
         <View style={st.box}>
           {MORE.map((m, i) => (
             <View key={m.path}>

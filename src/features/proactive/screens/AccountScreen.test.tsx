@@ -31,17 +31,11 @@ it('v5.5 · a card keeps only its last four digits, and a wrong number is refuse
   expect(JSON.stringify(readAccount())).not.toContain('5555 5555');
 });
 
-it('v5.5 · Profile: link a card, change the email, switch a notification, all from small sheets', async () => {
+it('v5.5 · Profile: change the email, switch a notification; no cards or password (audit 22 Dec)', async () => {
   await render(wrap(<AccountScreen />));
-  expect(screen.getByText('Kartlarım')).toBeTruthy();
-  expect(screen.getByTestId('account-card-4417')).toBeTruthy();
-
-  await fireEvent.press(screen.getByTestId('account-add-card'));
-  await act(async () => { fireEvent.changeText(screen.getByTestId('account-input-a'), '4111111111111111'); });
-  await act(async () => { fireEvent.changeText(screen.getByTestId('account-input-b'), '1230'); });
-  expect(screen.getByTestId('account-input-b').props.value).toBe('12/30');
-  await fireEvent.press(screen.getByTestId('account-save'));
-  expect(screen.getByTestId('account-card-1111')).toBeTruthy();
+  expect(screen.queryByText('Kartlarım')).toBeNull();
+  expect(screen.queryByTestId('account-card-4417')).toBeNull();
+  expect(screen.queryByTestId('account-password')).toBeNull();
 
   await fireEvent.press(screen.getByTestId('account-email'));
   await act(async () => { fireEvent.changeText(screen.getByTestId('account-input-a'), 'elif@yeni.com'); });
@@ -53,13 +47,14 @@ it('v5.5 · Profile: link a card, change the email, switch a notification, all f
   expect(readAccount().notify.morning).toBe(false);
 });
 
-it('reaches live mode and voice, connected accounts and the research runs (audit 22 Dec)', async () => {
+it('reaches live mode and voice and connected accounts; the research runs open only by a long press on the face', async () => {
   const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
   await render(wrap(<AccountScreen />));
   await fireEvent.press(await screen.findByTestId('account-more-settings'));
   expect(router.push).toHaveBeenCalledWith('/profile/settings');
   await fireEvent.press(screen.getByTestId('account-more-sources'));
   expect(router.push).toHaveBeenCalledWith('/profile/sources');
-  await fireEvent.press(screen.getByTestId('account-more-research'));
+  expect(screen.queryByTestId('account-more-research')).toBeNull();
+  await fireEvent(screen.getByTestId('account-research'), 'longPress');
   expect(router.push).toHaveBeenCalledWith('/research');
 });

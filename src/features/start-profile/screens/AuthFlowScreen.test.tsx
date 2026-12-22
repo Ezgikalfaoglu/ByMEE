@@ -38,12 +38,12 @@ describe('Sprint 3 authentication screens', () => {
   it('Welcome copy, language control and links match Figma and navigate to the correct routes', async () => {
     await renderScreen(<WelcomeScreen />);
     expect(screen.getByText('Hand it off.\nBeemy gets it done.')).toBeTruthy();
-    expect(screen.getByText('Say what you need. I plan it, ask before I act and finish the job.')).toBeTruthy();
+    expect(screen.getByText('Say what you need; I do it and show you.')).toBeTruthy();
     expect(screen.queryByLabelText('Beemy welcome')).toBeNull();
     expect(screen.root?.queryAll((node) => node.props.source != null && node.props.accessible === false).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Intro page 1 of 3' }).props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Intro page 2 of 3' }));
-    expect(screen.getByText('I plan it.')).toBeTruthy();
+    expect(screen.getByText('The result comes first.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Intro page 1 of 3' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
     expect(router.push).toHaveBeenLastCalledWith('/onboarding/language');
@@ -55,7 +55,7 @@ describe('Sprint 3 authentication screens', () => {
 
   it('Welcome Turkish copy and login link are localized', async () => {
     await renderScreen(<WelcomeScreen />, 'tr');
-    expect(screen.getByText('Bana bırakın.\nBeemy halleder.')).toBeTruthy();
+    expect(screen.getByText('Bana bırak.\nBeemy halleder.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zaten hesabım var' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Zaten hesabım var' }));
     expect(router.push).toHaveBeenLastCalledWith('/auth/log-in');
