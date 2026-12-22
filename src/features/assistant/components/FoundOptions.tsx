@@ -96,12 +96,7 @@ export function OptionCard({ option, texts, onPress }: { option: FoundOption; te
             </AppText>
           </View>
         ) : null}
-        <View style={styles.sourceRow}>
-          <Feather name="globe" size={11} color={soft} />
-          <AppText color={soft} style={styles.source} numberOfLines={1}>
-            {texts.source(option.source)}
-          </AppText>
-        </View>
+        {/* 22 Dec audit (too much text): where it was found is said once, on the option's own page. */}
       </View>
       <View style={styles.end}>
         {price ? (

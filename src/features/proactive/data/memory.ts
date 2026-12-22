@@ -37,7 +37,7 @@ const SEED: Fact[] = [
   { id: 'sport', region: 'habits', label: B('Sport', 'Spor'), value: B('Pilates 3 days a week', 'Haftada 3 gün pilates'), source: B('Your calendar', 'Takviminden') },
   { id: 'food', region: 'likes', label: B('Food', 'Yemek'), value: B('Favourite: mantı', 'En sevdiğin: mantı'), source: B('You told me', 'Sen söyledin') },
   { id: 'series', region: 'likes', label: B('Series', 'Dizi'), value: B('Science fiction', 'Bilim kurgu'), source: B('What you watch', 'İzlediklerinden') },
-  { id: 'love', region: 'people', label: B('Love', 'Sevgilin'), value: B('Can; good morning every day', 'Can; her sabah günaydın'), source: B('Your messages', 'Mesajlarından') },
+  { id: 'love', region: 'people', label: B('Love', 'Sevgilin'), value: B('Can; anniversary on Saturday', 'Can; yıldönümü cumartesi'), source: B('Your messages', 'Mesajlarından') },
   { id: 'mum', region: 'people', label: B('Mum', 'Annen'), value: B('Ayşe; birthday 12 March', 'Ayşe; doğum günü 12 Mart'), source: B('Your contacts', 'Rehberinden') },
   { id: 'school', region: 'work', label: B('School', 'Okul'), value: B('Computer engineering, final year', 'Bilgisayar mühendisliği, 4. sınıf'), source: B('Your profile', 'Profilinden') },
   { id: 'classes', region: 'work', label: B('Classes', 'Dersler'), value: B('Tuesday and Thursday', 'Salı ve Perşembe'), source: B('Your calendar', 'Takviminden') },

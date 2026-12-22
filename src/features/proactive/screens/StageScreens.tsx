@@ -84,36 +84,10 @@ const VIOLET = '#7C5CFA';
 let greeted = false;
 let deckSeen = false;
 
-/** One thing Beemy did today, on its own coloured card with the helper who did it. */
-function DidCard({ item, tr, toast }: { item: (typeof ITEMS)[number]; tr: boolean; toast: (m: string) => void }) {
-  const s = itemStatus(item);
-  const h = HELPERS[item.helper];
-  const c = MINI[h.color];
-  return (
-    <View style={[st.did, { backgroundColor: s === 'undone' ? '#F1F0F5' : c.bg }]} testID={`home-job-${item.id}-${s}`}>
-      <View style={st.didTop}>
-        <Image source={c.src} style={st.didFace} accessibilityIgnoresInvertColors />
-        <ST f="bold" size={12} color={s === 'undone' ? C.muted : c.ink} style={{ flex: 1 }}>{tr ? h.name.tr : h.name.en}</ST>
-      </View>
-      <ST f="bold" size={14} lh={1.3} color={s === 'undone' ? C.muted : SIDE.ink}>{s === 'asks' ? (tr ? item.ask.tr : item.ask.en) : s === 'undone' ? (tr ? 'Geri aldım.' : 'Undone.') : tr ? item.done.tr : item.done.en}</ST>
-      {s === 'done' ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geri al' : 'Undo'} hitSlop={10} onPress={() => { undoItem(item.id); toast(tr ? 'Geri aldım.' : 'Undone.'); }} style={st.didLink} testID={`home-undo-${item.id}`}>
-          <Ionicons name="arrow-undo" size={18} color={c.ink} />
-        </Pressable>
-      ) : s === 'asks' ? (
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Yap' : 'Do it'} hitSlop={10} onPress={() => approveItem(item.id)} style={[st.didLink, { backgroundColor: c.main }]} testID={`home-yes-${item.id}`}><Ionicons name="checkmark" size={18} color="#FFFFFF" /></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr ? 'Geç' : 'Skip'} hitSlop={10} onPress={() => skipItem(item.id)} style={st.didLink} testID={`home-skip-${item.id}`}><Ionicons name="close" size={18} color={C.muted} /></Pressable>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 /**
  * 09 · Home, v5.2 (22 Dec, Ezgi): Beemy big on the left, cut off by the screen edge, saying one
- * sentence. On the right, the holiday first, then what Beemy's helpers did today as three coloured
- * cards one under the other ("Love Beemy: sent your love a good morning"). Touch Beemy to hear it,
+ * sentence. On the right, the holiday first, then one "Done today" row with the count that opens the
+ * list (audit 22 Dec: Home was too crowded). Touch Beemy to hear it,
  * hold it (or pull the handle all the way right) to talk. The box at the bottom hands Beemy a job.
  * When the app opens, what waits for you comes first as cards to swipe.
  */
@@ -235,7 +209,6 @@ function DemoHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: b
   }, [agent, tr, hello]);
 
   const h = hotelById(agent.bookedId) ?? hotelById(agent.pickId) ?? ranking().pick;
-  const items = ITEMS.filter((i) => itemStatus(i) !== 'skipped');
   const done = doneItems().length + (agent.phase === 'booked' ? 1 : 0);
   const until = cancelDay(h, tr ? 'tr' : 'en');
   const short = `${h.name.split(' ').slice(0, 2).join(' ')}, ${tr ? h.place.tr : h.place.en}`;
@@ -260,7 +233,6 @@ function DemoHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: b
     void say(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.", tr);
     toast(tr ? 'Tamam, buna bakıyorum.' : "OK, I'm on it.");
   };
-  const lastTask = brief.tasks[brief.tasks.length - 1];
 
   // What waits for you, as cards to swipe when the app opens.
   const travel = HELPERS.travel;
@@ -336,8 +308,7 @@ function DemoHome({ footer, deck = false }: { footer?: React.ReactNode; deck?: b
             <ST f="bold" size={13} color={SIDE.sub}>{tr ? 'Bugün yaptıklarım' : 'Done today'}</ST>
             <View style={st.count}><ST f="bold" size={12} color={SIDE.night} lh={1.2}>{tr ? `${done} iş bitti` : `${done} done`}</ST></View>
           </Pressable>
-          {items.slice(0, 3).map((i) => <DidCard key={i.id} item={i} tr={tr} toast={toast} />)}
-          {lastTask ? <ST f="medium" size={13} color={SIDE.sub}>{tr ? `Üzerinde çalışıyorum: ${lastTask}` : `On it: ${lastTask}`}</ST> : null}
+          {/* 22 Dec audit (Home too crowded): the Done today row opens the list; no rows under it here. */}
           {footer}
         </ScrollView>
       </SideStage>

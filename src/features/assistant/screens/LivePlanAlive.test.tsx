@@ -50,14 +50,16 @@ describe('22 · Live plan shows what was found, as a chat too (demo feedback, 17
     expect(screen.getAllByTestId('picture-home', { includeHiddenElements: true })).toHaveLength(3);
     expect(within(screen.getByTestId('option-flat-kizilay')).getByText('2+1 near Kızılay, 90 m²')).toBeTruthy();
     expect(screen.getByText('Best match')).toBeTruthy();
-    expect(screen.getAllByText('Found on: Rental flat listings · demo data')).toHaveLength(3);
+    // 22 Dec audit: no source line on each card; it is still read out and on the option's page.
+    expect(screen.queryAllByText('Found on: Rental flat listings · demo data')).toHaveLength(0);
+    expect(screen.getAllByLabelText(/Found on: Rental flat listings · demo data/)).toHaveLength(3);
     expect(screen.getByText('₺21.500 / month')).toBeTruthy();
   });
 
-  it('every demo source says it is demo data, in Turkish too', async () => {
+  it('every demo source still says it is demo data (read out), in Turkish too', async () => {
     await show('task-kadikoy', 'tr');
     expect(screen.getByText('3 seçenek bulundu')).toBeTruthy();
-    expect(screen.getAllByText('Bulunduğu yer: Restoran rezervasyon ilanları · demo veri')).toHaveLength(3);
+    expect(screen.getAllByLabelText(/Bulunduğu yer: Restoran rezervasyon ilanları · demo veri/)).toHaveLength(3);
     expect(screen.getAllByTestId('picture-table', { includeHiddenElements: true })).toHaveLength(3);
   });
 

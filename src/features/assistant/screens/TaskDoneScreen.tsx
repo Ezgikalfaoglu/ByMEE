@@ -20,6 +20,7 @@ import { formatMoney } from '@/utils/formatMoney';
 import { cardSt, HelperCard, MainPill, PAGE, TopBar, Tx } from '../../proactive/components/HelperCard';
 import { MINI } from '../../proactive/components/minis';
 import { guessHelper, HELPERS, markJobUndone } from '../../proactive/data/brief';
+import { rememberUndone } from '../../proactive/data/giveJob';
 import { finishTask, stopPlan, switchPick, type FoundOption, type OptionKind } from '../data/plan.mock';
 import { getTask, startTask } from '../data/task.mock';
 import type { TaskDefinition } from '../types';
@@ -101,6 +102,7 @@ export function TaskDoneScreen({ taskId, onEdit, onOpenOption, onBack }: TaskDon
   const undo = () => {
     stopPlan(taskId);
     markJobUndone(taskId);
+    rememberUndone(taskId);
     setUndone(true);
   };
 

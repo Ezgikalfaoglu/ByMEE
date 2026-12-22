@@ -78,7 +78,7 @@ it('v2 · Home card after an auto booking: says it was inside your limits, with 
 it('v2 · Beemy tells the brief the way a person would', async () => {
   await restartVacationAgent({ instant: true });
   const line = briefLine(readAgent(), true, 'Günaydın Elif');
-  expect(line.startsWith('Günaydın Elif. Sen yokken dört iş hallettim: sevgiline her sabahki gibi günaydın yazdım, Salı toplantın dersinle çakışıyordu')).toBe(true);
+  expect(line.startsWith('Günaydın Elif. Sen yokken dört iş hallettim: cumartesi yıldönümünüzü takvimine ekledim, Salı toplantın dersinle çakışıyordu')).toBe(true);
   expect(line).toContain('Haziran tatilini senin sınırlarının içinde rezerve ettim: Mavi Koy Butik Otel, Kaş, toplam 12.200 lira.');
   expect(line).toContain('İstemezsen');
 });

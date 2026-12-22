@@ -21,6 +21,8 @@ import { connectEvaluationSummary } from '@/features/task-tools/data/evaluationS
 import { restoreLiveMode } from '@/features/start-profile/lib/liveMode';
 import { connectDeviceStorage } from '@/storage/deviceStorage';
 import { VoiceBar } from '@/features/proactive/components/VoiceBar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { connectJobStorage, restoreJobs } from '@/features/proactive/data/giveJob';
 
 // BM-006: language and "setup completed" are kept on the phone (AsyncStorage), before anything reads them.
 connectDeviceStorage();
@@ -29,6 +31,9 @@ connectPermissions();
 connectEvaluationSummary();
 // BM-090: a live session saved on this device (Settings → Live mode) is used again while it is valid.
 void restoreLiveMode();
+// Audit 22 Dec (BM-114): the jobs you gave come back after a reload.
+connectJobStorage(AsyncStorage);
+void restoreJobs();
 SplashScreen.preventAutoHideAsync();
 
 /**
