@@ -156,7 +156,7 @@ export function AgentDecisionScreen() {
 
   return (
     <Shell
-      title={tr ? 'Senden tek bir karar' : 'One decision for you'}
+      title={booked ? (tr ? 'Haziran tatilin' : 'Your June holiday') : tr ? 'Senden tek bir karar' : 'One decision for you'}
       heading={booked ? (tr ? 'Tatilin hazır' : 'Your holiday is set') : tr ? 'Bunu sana uygun buldum' : 'I found this for you'}
       sub={booked ? (tr ? 'Rezerve ettim, takvimine ekledim.' : 'Booked and added to your calendar.') : tr ? 'Neden uygun olduğunu dinle.' : 'Listen to why it fits you.'}
       listen={agentLine(agent, tr)}
