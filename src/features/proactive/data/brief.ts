@@ -24,7 +24,7 @@ export const PERMS: Perm[] = [
   { id: 'meetings', icon: 'calendar-outline', title: B('Move clashing meetings', 'Çakışan toplantıyı kaydırmak'), limit: B('Work meetings only; I tell everyone', 'Yalnızca iş toplantıları; herkese haber veririm') },
   { id: 'subscriptions', icon: 'card-outline', title: B('Cancel unused subscriptions', 'Kullanılmayan aboneliği iptal'), limit: B('Unused for 3 months, ends at the period end', '3 aydır kullanılmayan; dönem sonunda biter') },
   { id: 'deliveries', icon: 'cube-outline', title: B('Chase late deliveries', 'Geciken kargoyu takip'), limit: B('Write to the seller; no refunds or returns', 'Satıcıya yazarım; iade ya da para işi yok') },
-  { id: 'messages', icon: 'heart-outline', title: B('Small notes to your people', 'Sevdiklerine küçük mesajlar'), limit: B('Only the kinds of notes you OK’d, like good morning', 'Yalnızca onayladığın türden; günaydın gibi') },
+  { id: 'messages', icon: 'heart-outline', title: B('Your people’s special days', 'Sevdiklerinin özel günleri'), limit: B('Reminders to you only; I write to no one for you', 'Yalnızca sana hatırlatırım; senin adına kimseye yazmam') },
 ];
 
 /** What Beemy never does on its own, whatever the limits say. */
@@ -67,10 +67,11 @@ const SAMPLE_ITEMS: BriefItem[] = [
     helper: 'love',
     perm: 'messages',
     icon: 'heart-outline',
-    done: B('Sent your love a good morning', 'Sevgiline günaydın yazdım'),
-    chip: B('Good morning sent', 'Günaydın gitti'),
-    ask: B('Send your love a good morning?', 'Sevgiline günaydın yazayım mı?'),
-    said: B('sent your love a good morning, the way you usually do', 'sevgiline her sabahki gibi günaydın yazdım'),
+    // 22 Dec audit: Beemy sends no personal note in your name; it reminds you of your people's days.
+    done: B('Your anniversary is Saturday; it is on your calendar', 'Yıldönümünüz cumartesi; takvimine ekledim'),
+    chip: B('Anniversary added', 'Yıldönümü eklendi'),
+    ask: B('Add your anniversary on Saturday to your calendar?', 'Cumartesi yıldönümünüzü takvimine ekleyeyim mi?'),
+    said: B('put your anniversary on Saturday on your calendar', 'cumartesi yıldönümünüzü takvimine ekledim'),
     minutes: 2,
   },
   {

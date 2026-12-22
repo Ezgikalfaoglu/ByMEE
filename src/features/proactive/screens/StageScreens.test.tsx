@@ -8,7 +8,8 @@ import { resetActionsMock } from '@/features/authority/data/actions.mock';
 import { AppProvider } from '@/features/start-profile/app-context';
 import { resetPersonalization } from '@/features/start-profile/data/personalization';
 import { createMemoryBackend, setStorageBackend } from '@/storage/settings';
-import { resetBrief } from '../data/brief';
+import { ITEMS, itemStatus, resetBrief } from '../data/brief';
+const readItemStatus = (id: string) => itemStatus(ITEMS.find((i) => i.id === id)!);
 import { readAgent, resetVacationAgent, restartVacationAgent, setMandate } from '../data/vacation';
 import { DoneScreen, homeHeadline, MessagesScreen, StageHome, stageLine, whyLine } from './StageScreens';
 
@@ -63,7 +64,8 @@ it('v4 · "Give Beemy a job" takes a job without opening a chat', async () => {
   await render(wrap(<StageHome />));
   await act(async () => { fireEvent.changeText(screen.getByTestId('home-give'), 'Annemin doğum günü hediyesine bak'); });
   await act(async () => { fireEvent(screen.getByTestId('home-give'), 'submitEditing'); });
-  expect(screen.getByText('Üzerinde çalışıyorum: Annemin doğum günü hediyesine bak')).toBeTruthy();
+  // 22 Dec (Hakan Hoca): the job opens already done.
+  expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/task\/task-\d+\/done$/));
   expect(mockPush).not.toHaveBeenCalledWith('/beemy');
 });
 
@@ -96,15 +98,12 @@ it('v5.2 · on opening, what waits for you comes as cards from Beemy’s helpers
   await act(async () => { fireEvent.press(screen.getByTestId('deck-close')); });
   expect(screen.queryByTestId('deck')).toBeNull();
   // the first card was answered "Undo"
-  expect(screen.getByTestId('home-job-love-undone')).toBeTruthy();
+  expect(readItemStatus('love')).toBe('undone');
 });
 
-it('v5.2 · Home shows what Beemy did today as three helper cards, each with Undo', async () => {
+it('v5.2 · Home stays light (audit 22 Dec): one Done today row with the count, no rows under it', async () => {
   await render(wrap(<StageHome />));
-  expect(screen.getByText('Sevgiline günaydın yazdım')).toBeTruthy();
-  expect(screen.getByText('İş Beemy’n')).toBeTruthy();
-  expect(screen.getByText('Kişisel Beemy’n')).toBeTruthy();
-  expect(screen.queryByTestId('home-job-delivery-done')).toBeNull(); // the fourth is on the done list
-  await fireEvent.press(screen.getByTestId('home-undo-subscription'));
-  expect(screen.getByTestId('home-job-subscription-undone')).toBeTruthy();
+  expect(screen.getByTestId('home-done')).toBeTruthy();
+  expect(screen.queryByText('Yıldönümünüz cumartesi; takvimine ekledim')).toBeNull();
+  expect(screen.queryByTestId('home-undo-subscription')).toBeNull();
 });
