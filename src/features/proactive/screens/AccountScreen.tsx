@@ -16,6 +16,9 @@ import { addCard, loadAccount, removeCard, setNotify, useAccount, type Brand, ty
 const MORE: { id: string; icon: keyof typeof Ionicons.glyphMap; en: string; tr: string; path: string }[] = [
   { id: 'settings', icon: 'options-outline', en: 'Live mode and voice', tr: 'Canlı mod ve ses', path: '/profile/settings' },
   { id: 'sources', icon: 'logo-google', en: 'Connected accounts', tr: 'Bağlı hesaplar', path: '/profile/sources' },
+  { id: 'workflows', icon: 'repeat-outline', en: 'Learned workflows', tr: 'Öğrenilen iş akışları', path: '/workflows' },
+  { id: 'rules', icon: 'notifications-outline', en: 'Rules', tr: 'Kurallar', path: '/profile/rules' },
+  { id: 'permissions', icon: 'shield-checkmark-outline', en: 'Spending permissions', tr: 'Harcama izinleri', path: '/profile/permissions' },
   { id: 'research', icon: 'flask-outline', en: 'Research runs', tr: 'Araştırma koşuları', path: '/research' },
 ];
 

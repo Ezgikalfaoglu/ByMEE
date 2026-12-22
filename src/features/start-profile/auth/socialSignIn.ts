@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import { restoreLive } from '@/model';
@@ -12,9 +13,18 @@ import type { AuthResult, SocialAuthProvider } from './auth-service';
  * code's, so live mode, Gmail and the calendar work right after signing in.
  */
 
+/** The web build's base path ('' locally, '/ByMEE' or '/ByMEE/live' on GitHub Pages). */
+export function webBase(): string {
+  const base = (Constants.expoConfig?.experiments as { baseUrl?: string } | undefined)?.baseUrl ?? '';
+  if (base) return base.replace(/\/+$/, '');
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  return path.match(/^\/ByMEE(\/live)?(?=\/|$)/)?.[0] ?? '';
+}
+
 /** Where the provider sends the person back: 05 Log in, in the web demo or in the app. */
 export function returnAddress(): string {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}/auth/log-in`;
+  // 22 Dec test: the phone demo lives under /ByMEE (or /ByMEE/live), so Google must come back there.
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}${webBase()}/auth/log-in`;
   try {
     return Linking.createURL('/auth/log-in');
   } catch {
