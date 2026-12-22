@@ -178,6 +178,7 @@ export function AuthorityScreen({ taskId, onSaved, onBack }: AuthorityScreenProp
                   trackColor={{ false: '#FFFFFF40', true: '#FFFFFF' }}
                   thumbColor={rule[sw.key] ? MINI[helper.color].main : '#FFFFFF'}
                   ios_backgroundColor="#FFFFFF40"
+                  {...({ activeThumbColor: MINI[helper.color].main, activeTrackColor: '#FFFFFF' } as object)}
                 />
               </View>
             ))}
