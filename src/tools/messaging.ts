@@ -158,9 +158,24 @@ export function replySubject(subject: string): string {
   return /^(re|ynt|cvp):/i.test(subject.trim()) ? subject.trim() : `Re: ${subject.trim()}`;
 }
 
-/** The reply in the mail's language and the chosen tone. `sender` signs it (the user's first name). */
+/**
+ * The tone Beemy picks by itself from who wrote (22 Dec, Ezgi: "frendly olup olmadığını kendisi anlaması
+ * gerekiyor, bana sormamalı"): a teacher, a title, a school, an office or a company address gets a formal
+ * reply; a person you write to as yourself, like a friend or family, gets a friendly one.
+ */
+export function toneFor(mail: Pick<Mail, 'from' | 'name' | 'kind'>): Tone {
+  const name = mail.name ?? '';
+  const from = (mail.from ?? '').toLowerCase();
+  if (/\b(prof|dr|doç|hoca|sayın|bey|hanım|mr|mrs|ms)\b\.?/i.test(name)) return 'formal';
+  if (/\.(edu|gov|ac)(\.|$)|\.edu\.|\.gov\.|\.k12\./.test(from)) return 'formal';
+  if (/^(hr|info|billing|support|noreply|no-reply|admin|office|contact|sales|team|hello|destek|bilgi|ik)@/.test(from)) return 'formal';
+  if (mail.kind === 'work') return 'formal';
+  return 'friendly';
+}
+
+/** The reply in the mail's language and a tone that fits who wrote (or the one asked). `sender` signs it (the user's first name). */
 export function draftReply(mail: Mail, opts: { tone?: Tone; sender: string; lang?: Lang; attachments?: string[] }): ReplyDraft {
-  const tone = opts.tone ?? 'formal';
+  const tone = opts.tone ?? toneFor(mail);
   const lang = mail.lang ?? opts.lang ?? 'en';
   const name = nameOf(mail);
   const f = FRAME[lang][tone];

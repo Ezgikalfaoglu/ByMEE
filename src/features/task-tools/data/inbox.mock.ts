@@ -235,7 +235,7 @@ export type ReplyLoad = { mail: Mail; draft: ReplyDraft };
 
 export function getReply(
   mailId: Id,
-  tone: Tone,
+  tone: Tone | undefined,
   lang: Lang,
 ): Promise<Result<ReplyLoad | null>> {
   return run("tools", () => {
