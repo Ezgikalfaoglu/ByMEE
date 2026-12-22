@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { isDemo } from '@/edition';
+import { disconnectLiveMode } from '@/features/start-profile/lib/liveMode';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -132,7 +134,9 @@ export function AccountScreen() {
     try {
       await markSignedOut();
       router.dismissAll?.();
-      router.replace('/onboarding' as never);
+      // The working app also leaves live mode and goes back to its sign-in.
+      if (!isDemo) await disconnectLiveMode();
+      router.replace((isDemo ? '/onboarding' : '/start') as never);
     } catch {
       toast(tr ? 'Çıkış yapılamadı.' : 'Could not sign out.');
     }
