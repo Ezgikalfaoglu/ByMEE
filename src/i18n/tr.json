@@ -117,7 +117,11 @@
     "loading": "Yükleniyor…",
     "loadError": "Yükleyemedim. Tekrar dene.",
     "retry": "Tekrar dene",
-    "actionFailed": "Olmadı. Hiçbir şey değişmedi."
+    "actionFailed": "Olmadı. Hiçbir şey değişmedi.",
+    "permission": "Kendi başıma",
+    "permissionValue": "En çok {limit}",
+    "permissionHint": "Değiştirmek için dokun",
+    "add": "Ekle"
   },
   "approve": {
     "back": "Geri",

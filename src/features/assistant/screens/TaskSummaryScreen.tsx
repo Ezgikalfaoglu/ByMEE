@@ -1,34 +1,37 @@
 /**
  * 21 · BM-020 · Task summary · Berfin  —  route /task/[id]/summary
  *
- * Beemy shows what it understood in six rows (Goal, When, Who, Budget, Must
- * have, Avoid). A row is edited by tap (sheet) or by voice (mic → 18). A
- * missing required row is amber with its question and "Looks good, start"
- * stays disabled. Start opens 35 Authority setup when the task has no rule
- * yet, otherwise 22 Live plan. Back returns to 18 with the transcript kept.
+ * 22 Dec, new design (Ezgi: "o ekranları tamamen değiştirmeli, yeni tasarıma uyarlamalıyız"; Hakan
+ * Hoca: "çok yazı"). The job sits in the coloured card of the helper Beemy that takes it, like on
+ * Tasks: its face, the goal in big words, then one small chip per fact (when, who, budget, must have,
+ * avoid) and a shield chip for what Beemy may do alone. No labels, no hint lines. A chip is edited by
+ * tap (sheet) or by voice (mic → 18). A missing when or budget is a white "?" chip; Beemy can still
+ * start, only a missing goal holds it. Start goes straight to 22 Live plan: the permissions step (35)
+ * opens only from the shield chip. Back returns to 18 with the transcript kept.
  */
 
-import { Feather } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useI18n } from '@/i18n';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { AppText, Button, Screen, StateView } from '@/components';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText, Screen, StateView } from '@/components';
 import { isServiceError } from '@/services';
-import { colors, fonts, spacing } from '@/theme';
+import { colors } from '@/theme';
 import type { Id } from '@/types/common';
 import { readRule } from '../../authority/data/authority.mock';
 import { DEFAULT_LIMIT } from '../../authority/lib/authority';
 import { formatLimit } from '../../authority/lib/format';
-import { ColourPanel } from '../components/ColourPanel';
 import { EditSheet } from '../components/EditSheet';
 import { RoundIconButton } from '../components/RoundIconButton';
-import { SummaryRow } from '../components/SummaryRow';
+import { cardSt, HelperCard, MainPill, PAGE, TopBar, Tx } from '../../proactive/components/HelperCard';
+import { MINI } from '../../proactive/components/minis';
+import { guessHelper, HELPERS } from '../../proactive/data/brief';
 import { getTask, missingFields, startTask, updateDefinition } from '../data/task.mock';
 import { taskSummaryTexts, type TaskSummaryTexts } from '../data/taskSummary.texts';
 import type { TaskDefinition, TaskField } from '../types';
 
-/** Where "Looks good, start" goes: 35 when no rule is saved for the task yet, else 22. */
+/** Where "Looks good, start" goes. Since 22 Dec always 22 Live plan; 35 opens from the shield tile. */
 export type StartTarget = 'authority' | 'plan';
 
 export type TaskSummaryScreenProps = {
@@ -38,16 +41,34 @@ export type TaskSummaryScreenProps = {
   onCorrectByVoice: (task: TaskDefinition) => void;
   /** Back → 18 Voice assistant, transcript kept. */
   onBack: () => void;
+  /** Shield tile → 35 Authority setup, to change what Beemy may do alone. */
+  onEditPermissions?: (task: TaskDefinition) => void;
 };
 
-const rowsFor = (t: TaskSummaryTexts): Array<{ field: TaskField; label: string; question?: string; list?: boolean; numeric?: boolean }> => [
-  { field: 'goal', label: t.goal, question: t.missingGoal },
-  { field: 'when', label: t.when, question: t.missingWhen },
-  { field: 'who', label: t.who },
-  { field: 'budget', label: t.budget, question: t.missingBudget },
-  { field: 'mustHave', label: t.mustHave, list: true },
-  { field: 'avoid', label: t.avoid, list: true },
+type FeatherName = ComponentProps<typeof Feather>['name'];
+type Row = { field: TaskField; label: string; question?: string; list?: boolean; icon: keyof typeof Ionicons.glyphMap };
+
+const rowsFor = (t: TaskSummaryTexts): Row[] => [
+  { field: 'goal', label: t.goal, question: t.missingGoal, icon: 'flag' },
+  { field: 'when', label: t.when, question: t.missingWhen, icon: 'calendar' },
+  { field: 'who', label: t.who, icon: 'people' },
+  { field: 'budget', label: t.budget, question: t.missingBudget, icon: 'wallet' },
+  { field: 'mustHave', label: t.mustHave, list: true, icon: 'checkmark-circle' },
+  { field: 'avoid', label: t.avoid, list: true, icon: 'ban' },
 ];
+
+/** A picture for the goal, from its words (TR and EN), like the icon tiles on the option cards. */
+export function goalIcon(goal: string | null): FeatherName {
+  const g = (goal ?? '').toLocaleLowerCase('tr');
+  if (/\b(ev|daire|kiral|flat|apartment|house|home|rent)/.test(g)) return 'home';
+  if (/(otel|hotel|tatil|holiday|weekend|hafta sonu|trip|gezi|uçak|flight|bilet|ticket|seyahat|travel|otobüs|bus)/.test(g)) return 'map';
+  if (/(masa|restoran|restaurant|yemek|dinner|lunch|kahve|coffee|table)/.test(g)) return 'coffee';
+  if (/(cv|staj|intern|iş başvur|job|ön yazı|cover letter|başvuru)/.test(g)) return 'briefcase';
+  if (/(hediye|gift|doğum günü|birthday)/.test(g)) return 'gift';
+  if (/(satın al|\bbuy\b|\border\b|sipariş|kargo|parcel|alışveriş|shopping)/.test(g)) return 'shopping-bag';
+  if (/(toplantı|meeting|randevu|appointment|takvim|calendar)/.test(g)) return 'calendar';
+  return 'star';
+}
 
 const rowValue = (task: TaskDefinition, field: TaskField): string | null => {
   const value = task[field];
@@ -55,7 +76,7 @@ const rowValue = (task: TaskDefinition, field: TaskField): string | null => {
   return value;
 };
 
-export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }: TaskSummaryScreenProps) {
+export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack, onEditPermissions }: TaskSummaryScreenProps) {
   const { t: tr, lang } = useI18n();
   const t = taskSummaryTexts(tr);
   const ROWS = rowsFor(t);
@@ -105,7 +126,7 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
     setActionError(null);
     try {
       const { data } = await startTask(task.id);
-      onStart(readRule(task.id) ? 'plan' : 'authority', data);
+      onStart('plan', data);
     } catch (e) {
       setActionError(isServiceError(e) ? e.message : t.actionFailed);
     } finally {
@@ -114,8 +135,11 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
   }, [task, onStart]);
 
   const limit = readRule(taskId)?.limitPerAction ?? DEFAULT_LIMIT;
-  const missing = task ? missingFields(task) : [];
+  const missing = task ? missingFields(task).filter((field) => field === 'goal') : [];
   const editingRow = ROWS.find((r) => r.field === editing);
+  const helper = HELPERS[guessHelper(task?.transcript || task?.goal || '')];
+  const ink = MINI[helper.color].ink;
+  const helperName = lang === 'tr' ? helper.name.tr : helper.name.en;
 
   let body;
   if (loadError) {
@@ -123,27 +147,65 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
   } else if (!task) {
     body = <StateView state="loading" message={t.loading} />;
   } else {
+    const goalRow = ROWS[0];
     body = (
       <View style={styles.content}>
-        <View style={styles.card} testID="summary-card">
-          {ROWS.map((row) => (
-            <SummaryRow
-              key={row.field}
-              label={row.label}
-              value={rowValue(task, row.field)}
-              missingQuestion={row.question}
-              edited={task.edited.includes(row.field)}
-              editedLabel={t.edited}
-              editHint={t.edit}
-              onPress={() => setEditing(row.field)}
-            />
-          ))}
-        </View>
-        <View style={styles.note} accessibilityRole="text">
-          <Feather name="shield" size={20} color={colors.primary} />
-          <AppText style={styles.noteText}>{t.permissionNote(formatLimit(limit))}</AppText>
-        </View>
-        <AppText style={styles.hint}>{t.hint}</AppText>
+        <HelperCard color={helper.color} name={helperName} line={t.heading} testID="summary-card">
+          <Pressable
+            onPress={() => setEditing('goal')}
+            accessibilityRole="button"
+            accessibilityLabel={`${goalRow.label}, ${task.goal ?? goalRow.question}`}
+            accessibilityHint={t.edit}
+            style={({ pressed }) => [styles.goal, pressed && styles.pressed]}
+            testID={`row-${goalRow.label}`}
+          >
+            <View style={styles.goalIcon}>
+              <Feather name={goalIcon(task.goal)} size={22} color={ink} />
+            </View>
+            <Tx f="display" size={26} lh={1.15} style={{ flex: 1 }} lines={3}>
+              {task.goal ?? goalRow.question}
+            </Tx>
+            {task.edited.includes('goal') ? <EditedMark label={t.edited} /> : null}
+          </Pressable>
+          <View style={styles.chips}>
+            {ROWS.slice(1).map((row) => {
+              const value = rowValue(task, row.field);
+              const asks = !value && !!row.question;
+              const empty = !value && !row.question;
+              return (
+                <Pressable
+                  key={row.field}
+                  onPress={() => setEditing(row.field)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${row.label}, ${value ?? row.question ?? t.add}`}
+                  accessibilityHint={t.edit}
+                  style={({ pressed }) => [styles.chip, asks ? styles.askChip : empty ? styles.emptyChip : cardSt.glass, pressed && styles.pressed]}
+                  testID={`row-${row.label}`}
+                >
+                  <Ionicons name={asks ? 'help-circle' : empty ? 'add' : row.icon} size={16} color={asks ? ink : '#FFFFFF'} />
+                  <Tx f={empty ? 'medium' : 'bold'} size={14} color={asks ? ink : empty ? '#FFFFFFCC' : '#FFFFFF'} lines={2} style={styles.chipText}>
+                    {value ?? (asks ? row.question : row.label)}
+                  </Tx>
+                  {task.edited.includes(row.field) ? <EditedMark label={t.edited} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            onPress={() => onEditPermissions?.(task)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.permission}, ${t.permissionValue(formatLimit(limit))}`}
+            accessibilityHint={t.permissionHint}
+            style={({ pressed }) => [styles.shield, cardSt.glass, pressed && styles.pressed]}
+            testID="permission-tile"
+          >
+            <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
+            <Tx f="semibold" size={14} style={{ flex: 1 }}>
+              {t.permission} · {t.permissionValue(formatLimit(limit))}
+            </Tx>
+            <Ionicons name="chevron-forward" size={16} color="#FFFFFFB3" />
+          </Pressable>
+        </HelperCard>
         {actionError ? (
           <AppText color={colors.danger} style={styles.error} accessibilityLiveRegion="polite">
             {actionError}
@@ -155,7 +217,7 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
 
   return (
     <Screen
-      edges={['bottom']}
+      edges={['top', 'bottom']}
       contentStyle={styles.screenContent}
       footer={
         task ? (
@@ -163,19 +225,13 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
             <RoundIconButton size={52} filled accessibilityLabel={t.mic} onPress={() => onCorrectByVoice(task)} testID="mic">
               <Feather name="mic" size={22} color={colors.surface} />
             </RoundIconButton>
-            <Button
-              label={t.start}
-              onPress={() => void start()}
-              disabled={missing.length > 0}
-              loading={starting}
-              style={styles.startButton}
-            />
+            <MainPill label={t.start} onPress={() => void start()} disabled={missing.length > 0} busy={starting} />
           </View>
         ) : null
       }
     >
       <StatusBar style="dark" />
-      <ColourPanel background={colors.cream} title={t.title} heading={t.heading} mood="thinking" backLabel={t.back} onBack={onBack} />
+      <TopBar title={t.title} backLabel={t.back} onBack={onBack} />
       {body}
       {editingRow && task ? (
         <EditSheet
@@ -193,33 +249,27 @@ export function TaskSummaryScreen({ taskId, onStart, onCorrectByVoice, onBack }:
   );
 }
 
+function EditedMark({ label }: { label: string }) {
+  return (
+    <View accessible accessibilityLabel={label} style={styles.edited}>
+      <Ionicons name="checkmark" size={12} color={PAGE.night} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screenContent: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
-  content: { paddingHorizontal: spacing.md, marginTop: -spacing.lg - spacing.sm, gap: spacing.sm + 4 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 26,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    gap: spacing.sm + 4,
-    shadowColor: colors.nightSoft,
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
-  },
-  note: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 4,
-    backgroundColor: colors.primarySoft,
-    borderRadius: 22,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-  },
-  noteText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.ink },
-  hint: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+  content: { paddingHorizontal: 14, gap: 12 },
+  pressed: { opacity: 0.8 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  goalIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, maxWidth: '100%' },
+  chipText: { flexShrink: 1 },
+  askChip: { backgroundColor: '#FFFFFF' },
+  emptyChip: { borderWidth: 1.5, borderColor: '#FFFFFF66', borderStyle: 'dashed' },
+  shield: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  edited: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   error: { textAlign: 'center' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  startButton: { flex: 1, backgroundColor: colors.nightSoft, borderRadius: 28, minHeight: 56 },
 });

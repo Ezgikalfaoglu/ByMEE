@@ -117,7 +117,11 @@
     "loading": "Loading…",
     "loadError": "Couldn't load this. Try again.",
     "retry": "Try again",
-    "actionFailed": "That didn't work. Nothing was changed."
+    "actionFailed": "That didn't work. Nothing was changed.",
+    "permission": "On my own",
+    "permissionValue": "Up to {limit}",
+    "permissionHint": "Tap to change",
+    "add": "Add"
   },
   "approve": {
     "back": "Back",

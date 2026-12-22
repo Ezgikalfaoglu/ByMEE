@@ -39,14 +39,11 @@ describe('35 · Authority setup (BM-013)', () => {
       'Antalya trip',
       'How much can I do on my own?',
       'Spending limit per action',
-      'Drag to change',
       '₺0',
       '₺10.000',
       'Book under the limit without asking',
       'Share my phone and email',
-      'Only with the hotel',
       'Pay with my saved card',
-      'I always ask first',
       'Valid for',
       'This task',
       '7 days',
@@ -55,15 +52,17 @@ describe('35 · Authority setup (BM-013)', () => {
     ]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    // The limit is shown large and next to the slider label.
-    expect(screen.getAllByText('₺5.000')).toHaveLength(2);
+    // New design: the limit is shown once, large, with − and + beside its bar.
+    expect(screen.getAllByText('₺5.000')).toHaveLength(1);
+    expect(screen.getByRole('adjustable', { name: 'Drag to change' })).toBeTruthy();
+    expect(screen.queryByText('Only with the hotel')).toBeNull();
   });
 
   it('starts with book and share on, saved card off, "This task" selected', async () => {
     await renderScreen();
     expect(screen.getByRole('switch', { name: 'Book under the limit without asking' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Share my phone and email, Only with the hotel' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Pay with my saved card, I always ask first' })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Share my phone and email' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Pay with my saved card' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'This task' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '7 days' })).not.toBeChecked();
     expect(slider().props.accessibilityValue).toMatchObject({ min: 0, max: 10000, now: 5000, text: '5,000 lira' });
@@ -72,11 +71,11 @@ describe('35 · Authority setup (BM-013)', () => {
   it('the slider moves in ₺500 steps and limit 0 shows the note', async () => {
     await renderScreen();
     await adjust('increment');
-    expect(screen.getAllByText('₺5.500')).toHaveLength(2);
+    expect(screen.getAllByText('₺5.500')).toHaveLength(1);
     expect(screen.queryByText('Beemy will ask before every action.')).toBeNull();
 
     for (let i = 0; i < 11; i += 1) await adjust('decrement');
-    expect(screen.getAllByText('₺0')).toHaveLength(3);
+    expect(screen.getAllByText('₺0')).toHaveLength(2);
     expect(screen.getByText('Beemy will ask before every action.')).toBeTruthy();
   });
 
@@ -128,7 +127,7 @@ describe('35 · Authority setup (BM-013)', () => {
 
     await screen.unmount();
     await renderScreen();
-    expect(screen.getAllByText('₺4.500')).toHaveLength(2);
+    expect(screen.getAllByText('₺4.500')).toHaveLength(1);
   });
 
   it('the back arrow calls onBack', async () => {

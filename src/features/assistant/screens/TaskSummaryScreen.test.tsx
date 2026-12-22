@@ -5,7 +5,7 @@ import { failNextCall, resetMockConfig, setMockDelay } from '@/services';
 import { readAuthorityLog, resetAuthorityMock, saveRule } from '../../authority/data/authority.mock';
 import { createDefaultRule, setLimit } from '../../authority/lib/authority';
 import { createTaskFromDraft, readTask, resetTaskMock, sampleTaskDefinition } from '../data/task.mock';
-import { TaskSummaryScreen } from './TaskSummaryScreen';
+import { goalIcon, TaskSummaryScreen } from './TaskSummaryScreen';
 
 // Every screen reads its texts through useI18n(); tests render in English.
 const I18nWrapper = ({ children }: { children: ReactNode }) => <I18nProvider initialLang="en">{children}</I18nProvider>;
@@ -37,59 +37,64 @@ async function renderScreen(taskId = 'demo') {
   const onCorrectByVoice = jest.fn();
   const onBack = jest.fn();
   await render(<TaskSummaryScreen taskId={taskId} onStart={onStart} onCorrectByVoice={onCorrectByVoice} onBack={onBack} />);
-  await screen.findByText("Here's what I understood");
+  await screen.findByText('New task');
   return { onStart, onCorrectByVoice, onBack };
 }
 
 const startButton = () => screen.getByRole('button', { name: 'Looks good, start' });
 
 describe('21 · Task summary (BM-020)', () => {
-  it('shows every quoted text and the six rows from the task definition', async () => {
+  it('shows the goal card and a tile for each part of the task definition', async () => {
     await renderScreen();
     await screen.findByText('Weekend in Antalya');
+    // New design: the helper's card with Beemy's line, the goal big, and one chip per fact.
     for (const text of [
       'New task',
+      'Travel Beemy',
       "Here's what I understood",
-      'Goal', 'Weekend in Antalya',
-      'When', 'Jun 12–15 · 3 nights',
-      'Who', '2 adults',
-      'Budget', 'Up to ₺12.000 total',
-      'Must have', 'Sea view, free cancellation',
-      'Avoid', 'Flights before 08:00',
-      "I'll ask before paying anything over ₺5.000.",
-      'Something wrong? Just say it, or tap a line to fix it.',
+      'Weekend in Antalya',
+      'Jun 12–15 · 3 nights',
+      '2 adults',
+      'Up to ₺12.000 total',
+      'Sea view, free cancellation',
+      'Flights before 08:00',
+      'On my own · Up to ₺5.000',
       'Looks good, start',
     ]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect(screen.getByRole('button', { name: 'Goal, Weekend in Antalya' })).toBeTruthy();
+    for (const name of ['Goal, Weekend in Antalya', 'When, Jun 12–15 · 3 nights', 'Who, 2 adults', 'Budget, Up to ₺12.000 total', 'Must have, Sea view, free cancellation', 'Avoid, Flights before 08:00']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
     expect(screen.getByRole('button', { name: 'Correct by voice' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    // 22 Dec (Hakan Hoca: too much text): the old hint line is gone.
+    expect(screen.queryByText('Something wrong? Just say it, or tap a line to fix it.')).toBeNull();
   });
 
-  it('Looks good, start opens 35 when the task has no permission rule and logs the start', async () => {
+  it('Looks good, start goes straight to 22 and logs the start; no permissions step in between', async () => {
     const { onStart } = await renderScreen();
     await screen.findByText('Weekend in Antalya');
     await fireEvent.press(startButton());
     await act(async () => {});
 
-    expect(onStart).toHaveBeenCalledWith('authority', expect.objectContaining({ id: 'demo', status: 'running' }));
+    expect(onStart).toHaveBeenCalledWith('plan', expect.objectContaining({ id: 'demo', status: 'running' }));
     expect(readTask('demo')?.status).toBe('running');
     expect(readAuthorityLog().map((e) => e.title)).toContain('Task started: Antalya trip');
   });
 
-  it('opens 22 when a rule exists and the note shows the real limit', async () => {
+  it('the shield tile shows the real limit and opens 35 to change it', async () => {
     await saveRule(setLimit(createDefaultRule({ ...sampleTaskDefinition, shareRecipients: [], endsAt: null }, new Date()), 8000), 'Antalya trip');
-    const { onStart } = await renderScreen();
+    const onEditPermissions = jest.fn();
+    await render(<TaskSummaryScreen taskId="demo" onStart={jest.fn()} onCorrectByVoice={jest.fn()} onBack={jest.fn()} onEditPermissions={onEditPermissions} />);
     await screen.findByText('Weekend in Antalya');
 
-    expect(screen.getByText("I'll ask before paying anything over ₺8.000.")).toBeTruthy();
-    await fireEvent.press(startButton());
-    await act(async () => {});
-    expect(onStart).toHaveBeenCalledWith('plan', expect.objectContaining({ id: 'demo' }));
+    expect(screen.getByText('On my own · Up to ₺8.000')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('permission-tile'));
+    expect(onEditPermissions).toHaveBeenCalledWith(expect.objectContaining({ id: 'demo' }));
   });
 
-  it('a missing budget is amber with its question and Start is disabled', async () => {
+  it('a missing budget is an amber tile with its question, and Beemy can still start', async () => {
     const task = createTaskFromDraft({
       goal: 'Book a hotel in Antalya',
       when: '15–18 Dec',
@@ -103,9 +108,28 @@ describe('21 · Task summary (BM-020)', () => {
     const { onStart } = await renderScreen(task.id);
     await screen.findByText("What's the budget?");
 
-    expect(startButton().props.accessibilityState.disabled).toBe(true);
+    expect(startButton().props.accessibilityState.disabled).toBe(false);
     await fireEvent.press(startButton());
-    expect(onStart).not.toHaveBeenCalled();
+    await act(async () => {});
+    expect(onStart).toHaveBeenCalledWith('plan', expect.objectContaining({ id: task.id }));
+  });
+
+  it('a missing goal holds the start', async () => {
+    const task = createTaskFromDraft({
+      goal: null, when: null, who: null, place: null, budget: null,
+      facts: [], transcript: 'hmm', language: 'en',
+    });
+    await renderScreen(task.id);
+    await screen.findByText("What's the goal?");
+    expect(startButton().props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('the goal card shows a picture that fits the goal', () => {
+    expect(goalIcon("Bana Ankara'da kiralık ev bul")).toBe('home');
+    expect(goalIcon('Weekend in Antalya')).toBe('map');
+    expect(goalIcon("Kadıköy'de cumartesi 20.00 için 4 kişilik masa ayarla")).toBe('coffee');
+    expect(goalIcon('Staj için CV hazırla')).toBe('briefcase');
+    expect(goalIcon(null)).toBe('star');
   });
 
   it('tap a row to edit it: the sheet saves the value and the row shows Edited', async () => {
@@ -118,7 +142,7 @@ describe('21 · Task summary (BM-020)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await screen.findByText('Up to ₺9.000 total');
 
-    expect(screen.getByText('Edited')).toBeTruthy();
+    expect(screen.getByLabelText('Edited')).toBeTruthy();
     expect(readTask('demo')?.edited).toEqual(['budget']);
   });
 

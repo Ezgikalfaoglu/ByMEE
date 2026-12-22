@@ -33,6 +33,10 @@ export const taskSummaryTexts = (t: Translate) => ({
   retry: t('taskSummary.retry'),
   actionFailed: t('taskSummary.actionFailed'),
   permissionNote: (limit: string) => t('taskSummary.permissionNote', { limit }),
+  permission: t('taskSummary.permission'),
+  permissionValue: (limit: string) => t('taskSummary.permissionValue', { limit }),
+  permissionHint: t('taskSummary.permissionHint'),
+  add: t('taskSummary.add'),
 });
 
 export type TaskSummaryTexts = ReturnType<typeof taskSummaryTexts>;

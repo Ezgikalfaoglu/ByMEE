@@ -78,7 +78,7 @@ describe('A new task keeps its own scenario (phone test, 17 Dec: Kadıköy table
     );
     expect(await screen.findByText(task.title)).toBeTruthy();
     expect(screen.queryByText('Antalya trip')).toBeNull();
-    expect(screen.getByText('Only with who this task needs')).toBeTruthy();
+    expect(screen.queryByText('Only with the hotel')).toBeNull();
   });
 
   it('the cards on My tasks get their own permissions header too', async () => {
